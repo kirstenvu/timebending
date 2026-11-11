@@ -53,6 +53,8 @@ import { parseBankFile, formatLabel } from "./utils/bankFormats";
 import { SECTOR_DEMO_DATA } from "./data";
 import { CustomRule, autoCategorizeAll, classifyTransaction, markOwnAccountTransfers } from "./utils/categorizer";
 import { generateForecastBudget } from "./utils/budgetEngine";
+import { getStoredOptIn } from "./components/OptInGate";
+import { revalidateSubscription } from "./utils/subscriptionGate";
 import StorageModal from "./components/StorageModal";
 import CounterpartyView from "./components/CounterpartyView";
 import { applyCounterpartyGroups, counterpartyKey } from "./utils/counterparty";
@@ -353,6 +355,13 @@ export default function App() {
 
   // Eén of meer bestanden tegelijk inlezen (bv. drie kwartaalafschriften)
   const processFiles = async (fileList: File[]) => {
+    // Op de achtergrond, zonder te wachten: bij het inladen van een bestand
+    // is er toch al internet nodig (het komt net van de bank), dus dit is
+    // een goed moment om stilletjes te checken of de inschrijving nog geldig
+    // is. Dit blokkeert het inladen zelf niet en heeft pas effect bij de
+    // eerstvolgende keer dat de tool wordt geopend.
+    revalidateSubscription(getStoredOptIn()?.email);
+
     setErrorMessage(null);
     let allTxs = transactions;
     let allFiles = files;

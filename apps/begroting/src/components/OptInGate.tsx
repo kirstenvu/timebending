@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Shield, ArrowRight, Loader2 } from "lucide-react";
+import { markJustVerified } from "../utils/subscriptionGate";
 
 const STORAGE_KEY = "begrotingsapp_optin_v1";
 
@@ -59,6 +60,9 @@ export default function OptInGate({ onComplete }: OptInGateProps) {
       }).catch(() => null);
     } finally {
       storeOptIn({ ...payload, completedAt: new Date().toISOString() });
+      // Iemand die het formulier invult is per definitie net (opnieuw)
+      // ingeschreven: zet de 30-dagen-klok voor de toegangscontrole meteen goed.
+      markJustVerified(payload.email);
       setIsSubmitting(false);
       onComplete();
     }
