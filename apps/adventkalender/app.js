@@ -297,7 +297,7 @@ function unwrap(d, door) {
   const sc = Math.min(W * 0.62 / bw, H * 0.42 / bh, 4.2);
   const s0 = dr.width / bw, k = sc / s0;
   const dx = W / 2 - (dr.left + dr.width / 2), dy = H * 0.42 - (dr.top + dr.height / 2);
-  const bg = (y0, hh) => 'background-image:url(jurk.jpg);background-size:' + (1080 / bw * 100) + '% auto;background-position:' +
+  const bg = (y0, hh) => 'background-image:url(/adventkalender/jurk.jpg);background-size:' + (1080 / bw * 100) + '% auto;background-position:' +
     (r[0] / (1080 - bw) * 100) + '% ' + (y0 / (1620 - hh) * 100) + '%';
   const sp = [[-110, -90], [100, -100], [-135, 0], [130, -10], [-70, -140], [65, -145], [0, -160], [-120, -50], [120, -55], [-40, 40], [45, 45]]
     .map((p, i) => '<i style="--x:' + p[0] + 'px;--y:' + p[1] + 'px;animation-delay:' + (0.9 + i * 0.03) + 's"></i>').join('');
@@ -1073,7 +1073,7 @@ ENG.les = (root, ctx) => {
     '<div class="ls">' +
     '<div class="ls-hero ls-r1"><p class="ls-over"><span>✦</span>Kirsten vertelt<span>✦</span></p><h3 class="ls-title">Sta jezelf toe om weer te dromen</h3></div>' +
     '<div class="ls-card ls-a ls-r2"><div class="ls-vid">' +
-    '<img class="ls-video ls-poster" src="media/poster.jpg" alt="">' +
+    '<img class="ls-video ls-poster" src="/adventkalender/media/poster.jpg" alt="">' +
     '<button class="ls-play" type="button" aria-label="Video afspelen"><span class="ls-pring"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg></button>' +
     '<span class="ls-dur">10:45</span></div></div>' +
     '<div class="ls-div ls-r3"><i></i><b>✦</b><i></i></div>' +
