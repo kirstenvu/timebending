@@ -1058,26 +1058,49 @@ ENG.luister = (root, ctx) => {
 };
 
 ENG.les = (root, ctx) => {
+  const YT_ID = 'z69ZuOSEsZc';
   root.innerHTML =
     '<div class="ls">' +
     '<div class="ls-hero ls-r1"><p class="ls-over"><span>✦</span>Kirsten vertelt<span>✦</span></p><h3 class="ls-title">Sta jezelf toe om weer te dromen</h3></div>' +
     '<div class="ls-card ls-a ls-r2"><div class="ls-vid">' +
-    '<video class="ls-video" playsinline preload="metadata" poster="media/poster.jpg" src="media/les.mp4"></video>' +
+    '<img class="ls-video ls-poster" src="media/poster.jpg" alt="">' +
     '<button class="ls-play" type="button" aria-label="Video afspelen"><span class="ls-pring"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg></button>' +
     '<span class="ls-dur">10:45</span></div></div>' +
     '<div class="ls-div ls-r3"><i></i><b>✦</b><i></i></div>' +
     '<div class="ls-liv ls-r4"><p class="ls-livk">Wat je hoort</p><div class="ls-hear"><p>“Dit moeten we doen.”</p><p>“Dit wordt van je verwacht.”</p><p>“Dit is de logische volgende stap.”</p></div>' +
     '<div class="ls-sep"><i></i><b>✦</b><i></i></div><p class="ls-livk ls-ans">Het antwoord</p><p class="ls-livb">Neem het gevoel van je droom nu al mee en je maakt andere keuzes.</p></div>' +
     '</div>';
-  const wrap = $('.ls', root), v = $('.ls-video', root), pb = $('.ls-play', root), dur = $('.ls-dur', root); let done = false;
-  const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const wrap = $('.ls', root), vid = $('.ls-vid', root), poster = $('.ls-poster', root), pb = $('.ls-play', root), dur = $('.ls-dur', root); let done = false; let player = null;
   const st = $('.sheet-title', ctx.sheet); if (st) st.innerHTML = '<span class="st-small">Een cadeau uit</span> <span class="st-big">Timebending® LIV</span>';
   setTimeout(() => sparkle($('.ls-hero', root)), reduce ? 0 : 500);
-  pb.addEventListener('click', () => { v.setAttribute('controls', ''); v.play(); });
-  v.addEventListener('play', () => wrap.classList.add('vplay'));
-  v.addEventListener('loadedmetadata', () => { if (isFinite(v.duration)) dur.textContent = fmt(v.duration); });
-  v.addEventListener('ended', () => { if (!done) { done = true; ctx.finish(ctx.data.end); } });
-  ctx.onClose(() => { v.pause(); });
+
+  function loadYT(cb) {
+    if (window.YT && window.YT.Player) { cb(); return; }
+    if (!window.__ytApiLoading) {
+      window.__ytApiLoading = true;
+      const tag = document.createElement('script'); tag.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(tag);
+    }
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = function () { if (prev) prev(); cb(); };
+  }
+
+  pb.addEventListener('click', () => {
+    pb.disabled = true;
+    const holder = document.createElement('div'); holder.className = 'ls-ytwrap';
+    poster.replaceWith(holder);
+    wrap.classList.add('vplay');
+    loadYT(() => {
+      player = new YT.Player(holder, {
+        videoId: YT_ID,
+        playerVars: { rel: 0, modestbranding: 1, playsinline: 1, autoplay: 1 },
+        events: {
+          onStateChange: e => { if (e.data === 0 && !done) { done = true; ctx.finish(ctx.data.end); } }
+        }
+      });
+    });
+  });
+  ctx.onClose(() => { try { if (player && player.stopVideo) player.stopVideo(); } catch (e) { } });
 };
 
 ENG.droom = (root, ctx) => {
