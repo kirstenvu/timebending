@@ -151,7 +151,12 @@
   }
 
   try {
-    if (localStorage.getItem(STORAGE_KEY) === 'ok') {
+    var previewParam = new URLSearchParams(window.location.search).get('preview');
+    if (previewParam === 'kirsten-bouwt') {
+      // Jouw eigen achterdeur om te bouwen/bekijken zonder in te loggen.
+      try { localStorage.setItem(STORAGE_KEY, 'ok'); } catch (e) {}
+      unlock();
+    } else if (localStorage.getItem(STORAGE_KEY) === 'ok') {
       unlock();
     }
   } catch (e) { /* localStorage niet beschikbaar: gewoon het formulier tonen */ }
