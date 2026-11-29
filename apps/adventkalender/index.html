@@ -154,7 +154,7 @@
     var previewParam = new URLSearchParams(window.location.search).get('preview');
     if (previewParam === 'kirsten-bouwt') {
       // Jouw eigen achterdeur om te bouwen/bekijken zonder in te loggen.
-      try { localStorage.setItem(STORAGE_KEY, 'ok'); } catch (e) {}
+      try { localStorage.setItem(STORAGE_KEY, 'ok'); localStorage.setItem('ak_bouwmodus_v1', '1'); } catch (e) {}
       unlock();
     } else if (localStorage.getItem(STORAGE_KEY) === 'ok') {
       unlock();

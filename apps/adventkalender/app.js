@@ -37,7 +37,9 @@ const gastKaart = new URLSearchParams(location.search).get('gast') === 'kaart' &
 const guest = (isFinite(scoreQ) && scoreQ >= 0 && scoreQ <= 100 && !/voorproef/.test(location.search)) || gastKaart;
 const WAIT_URL = 'https://meavia.nu/wachtlijst-timebending-kaartendek/'; /* hier komt de aanmeldlink voor de wachtlijst van het kaartendek */
 const BUY_URL = 'https://timebending.kennis.shop/pay/timebending-adventkalender'; /* hier komt de Kennis.shop-link naar de adventkalender */
-const preview = !guest && (realDay() === 0 || /voorproef/.test(location.search));
+const bouwmodus = (() => { try { return localStorage.getItem('ak_bouwmodus_v1') === '1'; } catch (e) { return false; } })();
+const preview = !guest && bouwmodus && (realDay() === 0 || /voorproef/.test(location.search));
+const notStartedYet = !guest && !preview && realDay() === 0;
 let today = gastKaart ? 2 : guest ? 1 : preview ? 9 : realDay();
 function buyGo() { if (BUY_URL) window.open(BUY_URL, '_blank', 'noopener'); else toast('De bestellink komt hier te staan.'); }
 let cleanups = [];
@@ -240,9 +242,17 @@ function refreshDoors() {
   const sg = $('#starglow'); if (sg) sg.setAttribute('opacity', (0.3 + 0.5 * Math.min(1, today / 24)).toFixed(2));
   $('#dayLabel').textContent = 'dag ' + today;
   const dm = $('#demo'); if (dm) dm.hidden = !preview;
-  let behind = 0; for (let i = 1; i < Math.min(today, 24); i++) if (!state.opened[i]) behind++;
   const cu = $('#catchup');
-  if (cu) { cu.hidden = preview || behind < 7; cu.textContent = 'Je loopt een weekje achter. Geen stress, de luikjes blijven op je wachten. Open vandaag het luikje van vandaag en laat de rest rustig liggen. Eén luikje per dag is genoeg.'; }
+  if (cu) {
+    if (notStartedYet) {
+      cu.hidden = false;
+      cu.textContent = 'Welkom! Je kalender start op 1 december. Kom dan terug voor je eerste cadeau.';
+    } else {
+      let behind = 0; for (let i = 1; i < Math.min(today, 24); i++) if (!state.opened[i]) behind++;
+      cu.hidden = preview || behind < 7;
+      cu.textContent = 'Je loopt een weekje achter. Geen stress, de luikjes blijven op je wachten. Open vandaag het luikje van vandaag en laat de rest rustig liggen. Eén luikje per dag is genoeg.';
+    }
+  }
 }
 
 function openDay(d, door) {
