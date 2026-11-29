@@ -8,7 +8,10 @@
     "api/sleutels.js": { "maxDuration": 60 },
     "api/intentie.js": { "maxDuration": 60 },
     "api/subscribe.js": { "maxDuration": 30 },
-    "api/begroting-subscribe.js": { "maxDuration": 30 }
+    "api/begroting-subscribe.js": { "maxDuration": 30 },
+    "api/adventkalender-webhook.js": { "maxDuration": 30 },
+    "api/adventkalender-request-code.js": { "maxDuration": 30 },
+    "api/adventkalender-verify.js": { "maxDuration": 30 }
   },
   "rewrites": [
     { "source": "/wheel-of-life", "destination": "/wheel-of-life.html" },
