@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timebending® Adventskalender · ontwerp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="scene.css">
+<link rel="stylesheet" href="engine.css">
+</head>
+<body class="ak-locked">
+<style>
+  body.ak-locked #world,
+  body.ak-locked #snowfront { display: none !important; }
+  #ak-gate {
+    position: fixed; inset: 0; z-index: 9999;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px; box-sizing: border-box;
+    background: radial-gradient(ellipse at 50% 0%, #3a2160 0%, #19102c 70%, #0d0818 100%);
+    font-family: 'Inter', sans-serif, Arial, Helvetica, sans-serif;
+  }
+  body:not(.ak-locked) #ak-gate { display: none; }
+  #ak-gate .ak-gate-box {
+    width: 100%; max-width: 380px; background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(235,207,146,0.35); border-radius: 18px;
+    padding: 32px 28px; box-shadow: 0 20px 60px rgba(0,0,0,0.45); text-align: center;
+  }
+  #ak-gate .ak-gate-eyebrow { color: #EBCF92; letter-spacing: .08em; text-transform: uppercase; font-size: 12px; margin: 0 0 6px; }
+  #ak-gate h1 { color: #fff; font-family: 'Playfair Display', serif; font-size: 26px; margin: 0 0 12px; }
+  #ak-gate p.ak-gate-text { color: rgba(255,255,255,0.75); font-size: 14px; line-height: 1.5; margin: 0 0 20px; }
+  #ak-gate input {
+    width: 100%; box-sizing: border-box; padding: 12px 14px; margin-bottom: 10px;
+    border-radius: 10px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08);
+    color: #fff; font-size: 15px;
+  }
+  #ak-gate input::placeholder { color: rgba(255,255,255,0.5); }
+  #ak-gate button {
+    width: 100%; padding: 13px 14px; border-radius: 10px; border: none; margin-top: 4px;
+    background: #EBCF92; color: #2a1650; font-weight: 600; font-size: 15px; cursor: pointer;
+  }
+  #ak-gate button:disabled { opacity: .6; cursor: default; }
+  #ak-gate .ak-gate-error { color: #ffb4b4; font-size: 13px; margin: 12px 0 0; }
+  #ak-gate .ak-gate-ok { color: #bfe8c9; font-size: 13px; margin: 12px 0 0; }
+  #ak-gate .ak-gate-link {
+    background: none; border: none; color: rgba(255,255,255,0.65); font-size: 13px;
+    text-decoration: underline; margin-top: 10px; padding: 4px; cursor: pointer; display: block;
+  }
+</style>
+<div id="ak-gate">
+  <div class="ak-gate-box">
+    <p class="ak-gate-eyebrow">Timebending&reg; Adventskalender</p>
+    <h1 id="ak-gate-heading">Welkom</h1>
+    <p class="ak-gate-text" id="ak-gate-intro">Vul je e-mailadres en je inlogcode in. Die code heb je gekregen in een mail na je aankoop.</p>
+
+    <form id="ak-gate-form" autocomplete="on">
+      <input type="email" id="ak-gate-email" placeholder="Je e-mailadres" required autocomplete="email">
+      <input type="text" id="ak-gate-code" placeholder="6-cijferige code" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autocomplete="one-time-code">
+      <button type="submit" id="ak-gate-submit">Open mijn kalender</button>
+      <button type="button" id="ak-gate-request" class="ak-gate-link">Nog geen code (meer)? Stuur mij er een</button>
+      <p class="ak-gate-error" id="ak-gate-error" hidden></p>
+      <p class="ak-gate-ok" id="ak-gate-ok" hidden></p>
+    </form>
+  </div>
+</div>
+<canvas id="sky" aria-hidden="true"></canvas>
+<main class="world" id="world">
+  <header class="title">
+    <p class="eyebrow">Timebending&reg;</p>
+    <h1>Adventskalender</h1>
+    <p class="catchup" id="catchup" hidden></p>
+  </header>
+
+  <section class="card dresscard" id="card">
+    <img class="dress" src="jurk.jpg" alt="Een paarse jurk op een paspop, met 24 cadeautjes in de rokken" width="1080" height="1620" decoding="async">
+    <svg class="scene" viewBox="0 0 460 640" aria-hidden="true">
+      <defs>
+        <linearGradient id="bough" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#357a58"/><stop offset=".55" stop-color="#1f5a40"/><stop offset="1" stop-color="#0f3325"/></linearGradient>
+        <linearGradient id="spiregrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a47b8"/><stop offset="1" stop-color="#2a1650"/></linearGradient>
+        <radialGradient id="clockglow"><stop offset="0" stop-color="#fff1c4" stop-opacity=".9"/><stop offset="1" stop-color="#f4c66e" stop-opacity="0"/></radialGradient>
+        <symbol id="pine" viewBox="0 0 60 100"><path d="M30 2 L46 32 H37 L53 60 H42 L58 92 H2 L18 60 H7 L23 32 H14 Z" fill="#10222f"/><path d="M30 2 L38 17 Q30 21 22 17Z M23 32 Q30 36 37 32 L40 38 Q30 42 20 38Z M13 61 Q30 66 47 61 L50 68 Q30 73 10 68Z" fill="#F3F0F8"/></symbol>
+      </defs>
+      <use href="#pine" x="-14" y="430" width="78" height="130"/>
+      <use href="#pine" x="396" y="450" width="76" height="124"/>
+      <rect x="212" y="548" width="36" height="56" fill="#4a2c1a"/>
+      <g id="tiers"></g>
+      <g id="garlands"></g>
+      <g id="lights"></g>
+      <path d="M-4 644 V598 Q115 572 230 592 T464 586 V644Z" fill="#e9e5f2"/>
+      <path d="M-4 644 V612 Q115 592 230 608 T464 604 V644Z" fill="#cfc8e0" opacity=".6"/>
+      <g stroke="rgba(0,0,0,.35)">
+        <rect x="104" y="598" width="34" height="26" rx="2" fill="#5B33A6"/><rect x="118" y="598" width="6" height="26" fill="#EBCF92" stroke="none"/>
+        <rect x="318" y="602" width="30" height="22" rx="2" fill="#B3202C"/><rect x="330" y="602" width="6" height="22" fill="#EBCF92" stroke="none"/>
+        <g fill="#EBCF92" stroke="#b98f45" stroke-width=".8"><path d="M121 598C113 586 105 592 112 598zM121 598C129 586 137 592 130 598z"/><circle cx="121" cy="598" r="2.2"/><path d="M333 602C325 591 318 597 324 602zM333 602C341 591 348 597 342 602z"/><circle cx="333" cy="602" r="2.2"/></g>
+      </g>
+      <g id="spire">
+        <circle id="starglow" cx="230" cy="56" r="64" fill="url(#clockglow)" opacity=".35"/>
+        <path id="swirl" d="" fill="none" stroke="#EBCF92" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+        <path id="hAb" d="" fill="none" stroke="#b98f45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+        <path id="hBb" d="" fill="none" stroke="#b98f45" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+        <path id="hAf" d="" fill="none" stroke="#fff1c4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px rgba(246,200,106,.9))"/>
+        <path id="hBf" d="" fill="none" stroke="#F6C86A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px rgba(246,200,106,.9))"/>
+        <g transform="translate(230 58) scale(1.1) translate(-230 -23)"><path class="topstar" d="M230 4 l5.6 13 14 1.2-10.6 9.3 3.3 13.8-12.3-7.4-12.3 7.4 3.3-13.8-10.6-9.3 14-1.2z" fill="#F6C86A" stroke="#b98f45" stroke-width="1.4" stroke-linejoin="round"/></g>
+      </g>
+      </g>
+    </svg>
+    <div class="orns" id="grid" role="group" aria-label="De 24 luikjes"></div>
+    
+  </section>
+
+  <div class="base" id="base">
+    <section class="demo" id="demo" aria-label="Voorproef" hidden>
+      <h2>Voorproef</h2>
+      <div class="stepper">
+        <span>Vandaag is</span>
+        <button class="sbtn" id="dayMinus" type="button" aria-label="Een dag terug">&minus;</button>
+        <strong id="dayLabel" aria-live="polite">dag 9</strong>
+        <button class="sbtn" id="dayPlus" type="button" aria-label="Een dag vooruit">+</button>
+      </div>
+      <div class="row">
+        <button class="btn ghost" id="to24" type="button">Naar dag 24</button>
+        <button class="btn ghost" id="testch" type="button">Test: ik ben uitgedaagd</button>
+      </div>
+      <p class="small">Voorbeeldteksten en voorbeeldcijfers. Elk luikje is speelbaar. Wat je kiest en tikt, komt terug in het overzicht op dag 24.</p>
+    </section>
+    <p class="foot">&copy; 2026 Meavia &middot; Timebending&reg;</p>
+  </div>
+</main>
+
+<canvas id="snowfront" aria-hidden="true"></canvas>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Geopend luikje"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  var VERIFY_URL = 'https://timebending.vercel.app/api/adventkalender-verify';
+  var STORAGE_KEY = 'ak_toegang_v1';
+  var body = document.body;
+  var gate = document.getElementById('ak-gate');
+  var REQUEST_URL = 'https://timebending.vercel.app/api/adventkalender-request-code';
+  var form = document.getElementById('ak-gate-form');
+  var emailInput = document.getElementById('ak-gate-email');
+  var codeInput = document.getElementById('ak-gate-code');
+  var errorEl = document.getElementById('ak-gate-error');
+  var okEl = document.getElementById('ak-gate-ok');
+  var submitBtn = document.getElementById('ak-gate-submit');
+  var requestBtn = document.getElementById('ak-gate-request');
+
+  function unlock() {
+    body.classList.remove('ak-locked');
+  }
+
+  try {
+    if (localStorage.getItem(STORAGE_KEY) === 'ok') {
+      unlock();
+    }
+  } catch (e) { /* localStorage niet beschikbaar: gewoon het formulier tonen */ }
+
+  if (form) {
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      errorEl.hidden = true;
+      okEl.hidden = true;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Momentje...';
+
+      fetch(VERIFY_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: emailInput.value, code: codeInput.value })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data && data.valid) {
+            try { localStorage.setItem(STORAGE_KEY, 'ok'); } catch (e) {}
+            unlock();
+          } else {
+            errorEl.textContent = 'Die code klopt niet (meer). Vraag eventueel een nieuwe aan.';
+            errorEl.hidden = false;
+          }
+        })
+        .catch(function () {
+          errorEl.textContent = 'Er ging iets mis bij het controleren. Probeer het zo nog eens.';
+          errorEl.hidden = false;
+        })
+        .finally(function () {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Open mijn kalender';
+        });
+    });
+  }
+
+  if (requestBtn) {
+    requestBtn.addEventListener('click', function () {
+      if (!emailInput.value) {
+        errorEl.textContent = 'Vul eerst je e-mailadres in.';
+        errorEl.hidden = false;
+        emailInput.focus();
+        return;
+      }
+      errorEl.hidden = true;
+      okEl.hidden = true;
+      requestBtn.disabled = true;
+      requestBtn.textContent = 'Moment...';
+
+      fetch(REQUEST_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: emailInput.value })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data && data.allowed) {
+            okEl.textContent = 'Nieuwe code onderweg naar je mail.';
+            okEl.hidden = false;
+            codeInput.value = '';
+            codeInput.focus();
+          } else {
+            errorEl.textContent = 'Dit e-mailadres herkennen we niet als koper van de Adventkalender.';
+            errorEl.hidden = false;
+          }
+        })
+        .catch(function () {
+          errorEl.textContent = 'Er ging iets mis. Probeer het zo nog eens.';
+          errorEl.hidden = false;
+        })
+        .finally(function () {
+          requestBtn.disabled = false;
+          requestBtn.textContent = 'Nog geen code (meer)? Stuur mij er een';
+        });
+    });
+  }
+})();
+</script>
+<script src="app.js"></script>
+</body>
+</html>

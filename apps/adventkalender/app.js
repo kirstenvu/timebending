@@ -1,0 +1,1847 @@
+(function () {
+'use strict';
+
+/* ---------- hulpjes ---------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function nl(n, d) { return Number(n).toFixed(d == null ? 0 : d).replace('.', ','); }
+function mmss(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+function sum(a) { return a.reduce((x, y) => x + y, 0); }
+const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+function spiral(cx, cy, turns, rmax, steps) {
+  let d = '';
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, a = t * turns * Math.PI * 2, r = rmax * Math.pow(t, 0.9);
+    d += (i ? 'L' : 'M') + (cx + r * Math.cos(a)).toFixed(1) + ' ' + (cy + r * Math.sin(a)).toFixed(1);
+  }
+  return d;
+}
+function dateLabel(d) {
+  try { return new Date(2026, 11, d).toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }); }
+  catch (e) { return d + ' december'; }
+}
+
+/* ---------- toestand ---------- */
+const fresh = () => ({ opened: {}, done: {}, minute: [], niks: null, cross: null, clock: null, horse: null, nee: null, recipe: null, nog: null, sentence: '', cards: {}, brein: null, weer: null, kernwaarden: {} });
+let state = fresh();
+/* echte datum: luikjes gaan pas open op hun eigen dag. Voor 1 december (of met ?voorproef) staat de voorproef aan. */
+function realDay() {
+  let n; try { n = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Amsterdam' })); } catch (e) { n = new Date(); }
+  return n.getMonth() === 11 ? Math.min(24, n.getDate()) : 0;
+}
+const scoreQ = parseFloat(new URLSearchParams(location.search).get('score'));
+const gastKaart = new URLSearchParams(location.search).get('gast') === 'kaart' && !/voorproef/.test(location.search);
+const guest = (isFinite(scoreQ) && scoreQ >= 0 && scoreQ <= 100 && !/voorproef/.test(location.search)) || gastKaart;
+const WAIT_URL = 'https://meavia.nu/wachtlijst-timebending-kaartendek/'; /* hier komt de aanmeldlink voor de wachtlijst van het kaartendek */
+const BUY_URL = 'https://timebending.kennis.shop/pay/timebending-adventkalender'; /* hier komt de Kennis.shop-link naar de adventkalender */
+const preview = !guest && (realDay() === 0 || /voorproef/.test(location.search));
+let today = gastKaart ? 2 : guest ? 1 : preview ? 9 : realDay();
+function buyGo() { if (BUY_URL) window.open(BUY_URL, '_blank', 'noopener'); else toast('De bestellink komt hier te staan.'); }
+let cleanups = [];
+let busy = false;
+let lastDoor = null;
+function onClose(fn) { cleanups.push(fn); }
+
+/* ---------- inhoud ---------- */
+const HORSES = [
+  { k: 'bont', name: 'De bonte', line: 'Ik ben half wit en half zwart. Jouw dag mag ook twee dingen tegelijk zijn.' },
+  { k: 'wit', name: 'De witte', line: 'Ik sta stil en de dag komt vanzelf naar me toe.' },
+  { k: 'vos', name: 'De vos', line: 'Haast ruik ik van ver. Alles om je heen draaft mee, dus loop vandaag een stukje stap.' },
+  { k: 'zwart', name: 'De zwarte', line: 'Ik sta altijd als laatste in de rij. Daarom neem ik vandaag het eerste luikje.' },
+  { k: 'kudde', name: 'De hele kudde', line: 'Een kudde rent nooit vooruit. Eén paard zet een stap en de rest kijkt mee.' }
+];
+const NEE = [
+  { who: 'Tante', text: 'Lief dat je het vraagt. Dit jaar sla ik de derde kerstborrel over. In januari kom ik graag koffie drinken.' },
+  { who: 'Collega', text: 'Dat past helaas niet meer in mijn week. Ik kijk in januari met je mee.' },
+  { who: 'Buurvrouw', text: 'Ik kom graag een andere keer. Deze week is mijn agenda vol met niks, en dat wil ik zo houden.' },
+  { who: 'Groepsapp', text: 'Ik zit er dit jaar niet bij. Fijne feestdagen en neem een stukje taart voor me mee.' },
+  { who: 'Schoolplein', text: 'Koekjes bakken ligt me niet. Mandarijnen kopen wel, ik neem er vijf kilo mee.' },
+  { who: 'Paard', text: 'Mijn paard zei nee. Ik volg haar advies.' },
+  { who: 'Vriendin', text: 'Ik wil er echt bij zijn, daarom kom ik pas in de tweede ronde. Dan heb ik er zin in.' },
+  { who: 'Baas', text: 'Ik geef dit een goede plek: na de feestdagen. Dan heb ik er ruimte voor.' }
+];
+const BINGO = [
+  ['Wat gaat de tijd snel', 1482], ['Ik kom er niet aan toe', 2210], ['Nog even en het is kerst', 967],
+  ['Het is zó druk', 3105], ['Ik moet nog even…', 812], ['Volgend jaar doe ik het anders', 1530],
+  ['Heb jij al alle cadeaus?', 640], ['Ik heb geen tijd', 2788], ['Eerst even dit afmaken', 1377]
+];
+const MOMENTEN = ['Het avondeten', 'De laatste vergadering', 'Sinterklaasavond', 'De kerstlunch', 'Boodschappen op zaterdag'];
+const INGR = {
+  Haast: 'Een gehaast gerecht. De mensen om je heen draven vanzelf mee.',
+  Spanning: 'Spanning rijst mee. Iedereen voelt het zonder dat iemand iets zegt.',
+  Twijfel: 'Een bleke taart. Mensen gaan graag met je mee twijfelen.',
+  Humor: 'Luchtig en lekker. Er blijft zelfs taart over.',
+  Rust: 'Het brood rijst vanzelf. De mensen schuiven aan.'
+};
+
+const DAYS = {
+  1: { type: 'minute', title: 'Raad de minuut', stelling: 'Een minuut duurt zo lang als jij hem ervaart.', intro: 'Tik op start en doe je ogen dicht of kijk weg. Tik op de knop zodra jij denkt dat er een minuut voorbij is.',
+       why: 'Een minuut voelt kort als je haast hebt en lang als je wacht. Jouw score laat zien welke van de twee jij vandaag was.' },
+  2: { type: 'les', title: 'Een cadeau uit Timebending® LIV', intro: 'Een stukje uit het programma Timebending® LIV voor jou.',
+       end: 'Neem je droom mee je dag in. Hij hoeft nog nergens aan te voldoen.',
+       why: 'Wat je je levendig voorstelt, krijgt aandacht. En waar je aandacht naartoe gaat, daar beweegt je dag naartoe.' },
+  3: { type: 'rad', title: 'De nee-machine', intro: 'Draai aan het rad en kijk wie er een nee krijgt. Kopieer hem en stuur hem echt.',
+       why: 'Een mooie nee geeft jou een uur terug en de ander een helder antwoord.' },
+  4: { type: 'doe', title: 'Kleine overwinningen van dit jaar', intro: 'TODO: nog te schrijven. Idee: de berg uit het Meavia-logo, met kleine overwinningen van dit jaar erop.' },
+  5: { type: 'invul', title: 'Jouw zinnetje', intro: 'Maak de zin af. Hij komt terug in de finale op 24 december.',
+       end: 'Je zinnetje ligt veilig te wachten tot 24 december.',
+       why: 'Wat je opschrijft krijgt een plek. Op 24 december komt hij terug, als je hem al bijna vergeten bent.' },
+  6: { type: 'contrast', title: 'Contrast', intro: '', noHead: true },
+  7: { type: 'kernwaarden', title: 'Jouw kernwaarden', intro: 'Sorteer elk woord op gevoel. Mist er een waarde? Voeg hem toe.' },
+  8: { type: 'kaarten', title: 'Kies een kaart', intro: '' },
+  9: { type: 'minute', dance: true, title: 'Dans de minuut', intro: 'Zet muziek op of neurie iets. Beweeg een minuut en druk op stop als jij vindt dat hij voorbij is.',
+       why: 'Dansen schat je minuut anders dan wachten. Je lijf heeft een eigen klok.' },
+  10: { type: 'doe', title: 'Weerstand verzachten', intro: 'TODO: nog te schrijven, eigen versie van de 10 zinnen om weerstand te verzachten.' },
+  11: { type: 'doe', title: 'Timebending®-playlist', intro: 'TODO: link naar de Spotify-playlist nog toevoegen.' },
+  12: { type: 'doe', title: 'Een gouden compliment', intro: 'TODO: nog te schrijven. Idee: een gouden compliment voor een ander, met een kaart om te versturen.' },
+  13: { type: 'context', title: 'Context', intro: '', noHead: true },
+  14: { type: 'kies', title: 'Wat je brein hoort', intro: 'Kies het zinnetje dat je vandaag tegen jezelf zegt.',
+        opts: [
+          ['Ik heb geen tijd.', 'Je brein knikt. Na vier keer gelooft het je.'],
+          ['Ik heb precies genoeg tijd.', 'Dat klinkt rijk. Zeg het drie keer hardop in de auto of onder de douche.'],
+          ['Tijd is rekbaar.', 'Dan trek jij eraan. Kijk wat er vandaag meebeweegt.']
+        ],
+        why: 'Je brein gelooft wat je het vaakst tegen jezelf zegt, zonder het na te rekenen.' },
+  15: { type: 'doe', title: 'Geef een minuut weg', intro: 'Geef vandaag één minuut van jouw dag aan iemand anders. Bel, app of kijk iemand echt aan.',
+        end: 'De ander onthoudt die minuut langer dan jij.',
+        why: 'Mensen onthouden hoeveel tijd je voor hen had.' },
+  16: { type: 'doe', title: 'Het cadeau voor volgend jaar', intro: 'TODO: nog te schrijven, een brief die je op je verjaardag ontvangt. Uitwerking kan later.' },
+  17: { type: 'luister', title: 'Vijf minuten voor het slapen', intro: 'Druk op afspelen als je naar bed gaat. In de echte app spreekt Kirsten dit in. Nu leest een computerstem mee.',
+        script: 'Het is avond. De dag was snel. Leg een hand op je buik en voel hoe hij omhoog en omlaag gaat. Elke ademhaling is een tik van een andere klok, een klok die niemand kan opjagen. Alles wat vandaag nog moest, ligt morgen op dezelfde plek. Je mag nu stilstaan. Zo meteen is het morgen.',
+        end: 'Welterusten. Tot morgen.',
+        why: 'Ademen loopt op zijn eigen tempo, ook als je dag dat niet deed. Je lijf zet de klok even stil.' },
+  18: { type: 'kies', title: 'Het weer van je dag', intro: 'Welk weer is jouw dag vandaag?',
+        opts: [
+          ['Zon met wolkjes', 'Prima weer om buiten te lunchen.'],
+          ['Storm', 'Bij storm staan de paarden laag en stevig. Doe dat ook.'],
+          ['Mist', 'In mist loop je op gevoel. Dat kan jij beter dan je denkt.'],
+          ['Windstil', 'Zeldzaam in december. Hang de was buiten.']
+        ],
+        why: 'Een weertype geeft je dag een naam en dat geeft je een stap afstand. Het weer verandert vanzelf en jouw dag ook.' },
+  19: { type: 'doe', title: 'Zet jezelf op 1', intro: 'TODO: nog te schrijven. Bronmateriaal: "Je kunt niet schenken uit een lege kan. Je schuift niemand opzij door jezelf op 1 te zetten, je maakt het juist mogelijk om er nog beter voor anderen te zijn."' },
+  20: { type: 'overgave', title: 'Overgave', intro: '', noHead: true },
+  21: { type: 'timer', title: 'Zonnewende', intro: 'TODO: nog te schrijven, zelfcompassie op de kortste dag van het jaar.', secs: 120 },
+  22: { type: 'galerij', noAfter: true, title: 'Jouw galerie', intro: 'Een galerie met alleen jouw mooiste foto’s.' },
+  23: { type: 'doe', title: 'Lichtpuntjes', intro: 'TODO: nog te schrijven. Idee van Jolanda: een lichtjespot, lichtpuntjes van het jaar verzamelen.' },
+  24: { type: 'finale', title: 'Jouw December in tijd', intro: 'Dit deed de tijd met jou.', noAfter: true },
+  /* geparkt: de december-bingo stond eerst op dag 4 */
+  98: { loose: true, type: 'bingo', title: 'December-bingo', intro: 'Kruis aan wat je vandaag hoorde of zelf zei.',
+       why: 'Zinnen over haast verspreiden zich snel. Wie ze hoort, gaat zelf sneller lopen.' },
+};
+/* 23 ornamenten in de boom (in leesvolgorde, bewust door elkaar) en luikje 24 als cadeau onder de boom */
+const ORDER = [13, 14, 3, 21, 9, 18, 6, 7, 1, 11, 16, 2, 20, 23, 12, 5, 19, 10, 4, 15, 22, 8, 17];
+const GOLD = { 6: 1, 13: 1, 20: 1 };
+const ROWS = [[188, 1], [238, 2], [294, 3], [352, 4], [412, 4], [470, 4], [524, 5]];
+const SHAPES = ['ball', 'drop', 'diamond', 'ball', 'bell'];
+const SCHEMES = [['#5B33A6', '#F5EEDF'], ['#F5EEDF', '#24123F'], ['#B3202C', '#F5EEDF'], ['#2f7d5b', '#F5EEDF']];
+function starPath(cx, cy, R, r) { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; d += (i ? 'L' : 'M') + (cx + Math.cos(a) * q).toFixed(1) + ' ' + (cy + Math.sin(a) * q).toFixed(1); } return d + 'Z'; }
+const SHAPE_PATH = {
+  ball: '<circle cx="22" cy="34" r="19"/>',
+  drop: '<path d="M22 6C37 24 41 36 38 44c-3 8-10 11-16 11S9 52 6 44C3 36 7 24 22 6z"/>',
+  diamond: '<path d="M22 6L40 32 22 56 4 32z"/>',
+  bell: '<path d="M22 8c-9 0-13 8-13 18 0 8-3 12-5 16h36c-2-4-5-8-5-16 0-10-4-18-13-18z"/><circle cx="22" cy="48" r="4.5"/>',
+  star: '<path d="' + starPath(22, 33, 21, 9.5) + '"/>'
+};
+const ICON = {
+  minute: '<path d="M12 7h16M12 33h16M13 7c0 9 7 8 7 13s-7 4-7 13M27 7c0 9-7 8-7 13s7 4 7 13"/>',
+  kaarten: '<rect x="9" y="8" width="15" height="23" rx="2"/><path d="M24 12l7 2-4 19-7-2"/>',
+  clock: '<circle cx="20" cy="20" r="13"/><path d="M20 11v9l6 4"/>',
+  niksen: '<path d="M26 7a13 13 0 1 0 8 19A11 11 0 0 1 26 7z"/>',
+  bingo: '<rect x="7" y="7" width="26" height="26" rx="3"/><path d="M16 7v26M24 7v26M7 16h26M7 24h26"/>',
+  kudde: '<path d="M10 33C4 25 4 11 20 6c16 5 16 19 10 27h-5c3-7 3-13-5-15-8 2-8 8-5 15z"/>',
+  contrast: '<circle cx="20" cy="20" r="13"/><path d="M20 7a13 13 0 0 1 0 26z" fill="currentColor" stroke="none"/>',
+  context: '<path d="M8 22L21 9h12v12L20 34z"/><circle cx="26" cy="15" r="2.6" fill="currentColor" stroke="none"/>',
+  overgave: '<path d="M7 23c5 9 21 9 26 0" fill="none"/><circle cx="20" cy="12" r="5" fill="currentColor" stroke="none"/>',
+  card: '<path d="M20 5l4.5 10 11 1-8.4 7.2 2.6 10.8L20 28.2 10.3 34l2.6-10.8L4.5 16l11-1z"/>',
+  timer: '<path d="M16 15h8v18h-8z"/><path d="M20 15c-4-4 0-7 0-10 4 3 4 6 0 10"/>',
+  rad: '<circle cx="20" cy="20" r="13"/><path d="M20 7v26M7 20h26M11 11l18 18M29 11L11 29"/>',
+  recept: '<path d="M9 14h18v10a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7z"/><path d="M27 17h3a4 4 0 0 1 0 8h-3"/><path d="M14 8c0 2 3 2 3 5M20 8c0 2 3 2 3 5"/>',
+  teller: '<circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="5"/>',
+  doe: '<rect x="7" y="17" width="26" height="16" rx="2"/><path d="M5 12h30v5H5zM20 12v21M20 12c-6-7-12 0-6 0M20 12c6-7 12 0 6 0"/>',
+  kies: '<path d="M14 13h12l3 6H11zM12 19v13h16V19M20 6v7"/>',
+  luister: '<path d="M6 20v0M11 15v10M16 10v20M21 14v12M26 17v6M31 19v2"/>',
+  droom: '<path d="M20 6l3.2 8.4 8.8.6-6.8 5.7 2.2 8.7L20 24.6 12.6 29.4l2.2-8.7L8 15l8.8-.6z"/>',
+  les: '<path d="M20 6l3.2 8.4 8.8.6-6.8 5.7 2.2 8.7L20 24.6 12.6 29.4l2.2-8.7L8 15l8.8-.6z"/>',
+  invul: '<rect x="6" y="10" width="28" height="20" rx="2"/><path d="M6 12l14 11 14-11"/>',
+  finale: '<path d="M20 5l9 12h-5l8 10H8l8-10h-5zM18 27h4v8h-4z"/>',
+  galerij: '<rect x="7" y="7" width="26" height="26" rx="1.5"/><rect x="12" y="12" width="16" height="16"/><path d="M12 26l4.5-5.5 3.5 3.5 3-4 5 6"/>',
+  kernwaarden: '<path d="M9 30h7V19H9zM17 30h7V9h-7zM25 30h7V22h-7z"/>'
+};
+const TICK = '<path d="M7 1l1.7 4.3 4.6.3-3.5 3 1.1 4.5L7 10.4 3.1 13l1.1-4.5-3.5-3 4.6-.3z"/>';
+function flake(cx, cy, r) {
+  let d = '';
+  for (let k = 0; k < 6; k++) {
+    const a = k * Math.PI / 3, c = Math.cos(a), s = Math.sin(a);
+    const px = (t, o) => (cx + c * t - s * o).toFixed(1) + ' ' + (cy + s * t + c * o).toFixed(1);
+    d += 'M' + cx + ' ' + cy + 'L' + px(r, 0) + 'M' + px(r * 0.55, 0) + 'L' + px(r * 0.8, r * 0.22) + 'M' + px(r * 0.55, 0) + 'L' + px(r * 0.8, -r * 0.22);
+  }
+  return d;
+}
+const SP_DOOR = flake(20, 20, 17);
+
+/* ---------- elementen ---------- */
+const grid = $('#grid'), sheet = $('#sheet'), world = $('#world'), toastEl = $('#toast');
+
+let toastT = null;
+function toast(msg) {
+  toastEl.textContent = msg; toastEl.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 3200);
+}
+
+/* ---------- kalender ---------- */
+function ornPositions() {
+  const pos = [];
+  ROWS.forEach(([y, c], r) => {
+    const hw = 10 + (y - 118) * 0.46, span = hw * 0.8;
+    for (let i = 0; i < c; i++) {
+      let x = 230 + span * (((i + 0.5) / c) * 2 - 1) + (r % 2 ? 1 : -1) * span / c * 0.3;
+      x = Math.max(230 - span - 4, Math.min(230 + span + 4, x));
+      pos.push([x, y + (i % 2 ? 8 : -6)]);
+    }
+  });
+  return pos;
+}
+/* hotspots op de jurk (pixels in de afbeelding van 1080 x 1620): dag -> [x1, y1, x2, y2] */
+const BOX = {1:[616,572,685,721],2:[544,942,677,1099],3:[687,831,757,911],4:[363,565,444,721],5:[438,1180,499,1313],6:[218,765,337,906],7:[708,1205,797,1311],8:[274,1025,337,1094],9:[545,622,622,721],10:[790,984,889,1091],11:[440,737,627,913],12:[131,1125,286,1301],13:[795,1175,950,1299],14:[680,664,780,721],15:[341,992,547,1099],16:[745,763,844,906],17:[300,639,368,719],18:[506,1115,707,1315],19:[676,927,792,1096],20:[335,772,437,911],21:[278,1157,430,1311],22:[440,582,544,721],23:[185,915,282,1089],24:[623,744,691,911]};
+function buildGrid() {
+  grid.innerHTML = '';
+  for (let d = 1; d <= 24; d++) {
+    const r = BOX[d];
+    const b = h('button', 'box'); b.type = 'button'; b.dataset.day = d;
+    if (d === 24) b.classList.add('fin');
+    b.style.left = (r[0] / 1080 * 100).toFixed(2) + '%'; b.style.top = (r[1] / 1620 * 100).toFixed(2) + '%';
+    b.style.width = ((r[2] - r[0]) / 1080 * 100).toFixed(2) + '%'; b.style.height = ((r[3] - r[1]) / 1620 * 100).toFixed(2) + '%';
+    b.innerHTML = '<span class="bx"></span><svg class="tick" viewBox="0 0 14 14" aria-hidden="true">' + TICK + '</svg>';
+    b.addEventListener('click', () => openDay(d, b));
+    grid.appendChild(b);
+  }
+  refreshDoors();
+}
+function guestBar() {
+  if (!guest || $('.guestbar')) return;
+  const g = document.createElement('div'); g.className = 'guestbar';
+  g.innerHTML = '<p>' + (gastKaart ? 'Iemand deelde een kaart met je. Dit is luikje 2 van' : 'Je bent uitgedaagd. Dit is luikje 1 van') + ' de Timebending® Adventskalender: 24 luikjes met elk een spel, een weetje en een testje.</p><button type="button" class="btn big">Ik wil de hele kalender · €9,95</button>';
+  $('button', g).addEventListener('click', buyGo);
+  const cu = $('#catchup'); cu.parentNode.insertBefore(g, cu.nextSibling);
+}
+function refreshDoors() {
+  $$('.box', grid).forEach(b => {
+    const d = +b.dataset.day;
+    b.classList.toggle('locked', guest ? d !== today : d > today);
+    b.classList.toggle('today', d === today && !state.opened[d]);
+    b.classList.toggle('open', !!state.opened[d]);
+    b.classList.toggle('done', !!state.done[d]);
+    b.setAttribute('aria-label', (d === 24 ? 'Het grote cadeau, luikje 24' : 'Cadeau, luikje ' + d) + (d > today ? ', nog dicht' : d === today ? ', vandaag' : '') + (state.done[d] ? ', gedaan' : ''));
+  });
+  const sp = $('#spire'); if (sp) sp.classList.toggle('lit', today >= 24 || !!state.opened[24]);
+  const sg = $('#starglow'); if (sg) sg.setAttribute('opacity', (0.3 + 0.5 * Math.min(1, today / 24)).toFixed(2));
+  $('#dayLabel').textContent = 'dag ' + today;
+  const dm = $('#demo'); if (dm) dm.hidden = !preview;
+  let behind = 0; for (let i = 1; i < Math.min(today, 24); i++) if (!state.opened[i]) behind++;
+  const cu = $('#catchup');
+  if (cu) { cu.hidden = preview || behind < 7; cu.textContent = 'Je loopt een weekje achter. Geen stress, de luikjes blijven op je wachten. Open vandaag het luikje van vandaag en laat de rest rustig liggen. Eén luikje per dag is genoeg.'; }
+}
+
+function openDay(d, door) {
+  if (busy) return;
+  if (guest ? d !== today : d > today) {
+    door.classList.remove('shake'); void door.offsetWidth; door.classList.add('shake');
+    if (guest) { toast('Dit luikje is voor wie de hele kalender heeft.'); const gb = $('.guestbar'); if (gb) { gb.classList.remove('nudge'); void gb.offsetWidth; gb.classList.add('nudge'); } return; }
+    toast('Nog even geduld. Luikje ' + d + ' gaat open op ' + dateLabel(d) + '.');
+    return;
+  }
+  busy = true; lastDoor = door;
+  state.opened[d] = true; door.classList.add('open'); door.classList.remove('today');
+  const dr = door.getBoundingClientRect();
+  const ox = dr.left + dr.width / 2, oy = dr.top + dr.height / 2;
+  sheet.style.transformOrigin = ox + 'px ' + oy + 'px';
+  sheet.style.setProperty('--ox', ox + 'px'); sheet.style.setProperty('--oy', oy + 'px');
+  buildSheet(d);
+  // vangnet: het luikje gaat altijd open, ook als het uitpakken haperte
+  setTimeout(() => { try { showSheet(); } catch (e) { } try { endUnwrap(); } catch (e) { } }, 2600);
+  if (reduce) { showSheet(); return; }
+  try { unwrap(d, door); } catch (e) { endUnwrap(); showSheet(); }
+}
+
+function showSheet() {
+  busy = false;
+  if (sheet.classList.contains('show')) return;
+  sheet.classList.add('show');
+  world.inert = true; document.body.style.overflow = 'hidden';
+  const bk = $('.back', sheet); if (bk) bk.focus({ preventScroll: true });
+  busy = false;
+}
+
+let unwrapTimers = [];
+function endUnwrap() {
+  unwrapTimers.splice(0).forEach(clearTimeout);
+  const u = $('.unwrap', sheet.parentNode); if (u) u.remove();
+  sheet.classList.remove('unwrapping');
+}
+function unwrap(d, door) {
+  const r = BOX[d], bw = r[2] - r[0], bh = r[3] - r[1], SPLIT = 0.36;
+  const dr = door.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+  const sc = Math.min(W * 0.62 / bw, H * 0.42 / bh, 4.2);
+  const s0 = dr.width / bw, k = sc / s0;
+  const dx = W / 2 - (dr.left + dr.width / 2), dy = H * 0.42 - (dr.top + dr.height / 2);
+  const bg = (y0, hh) => 'background-image:url(jurk.jpg);background-size:' + (1080 / bw * 100) + '% auto;background-position:' +
+    (r[0] / (1080 - bw) * 100) + '% ' + (y0 / (1620 - hh) * 100) + '%';
+  const sp = [[-110, -90], [100, -100], [-135, 0], [130, -10], [-70, -140], [65, -145], [0, -160], [-120, -50], [120, -55], [-40, 40], [45, 45]]
+    .map((p, i) => '<i style="--x:' + p[0] + 'px;--y:' + p[1] + 'px;animation-delay:' + (0.9 + i * 0.03) + 's"></i>').join('');
+  const u = h('div', 'unwrap');
+  u.innerHTML = '<div class="glow"></div><div class="gwrap" style="left:' + dr.left + 'px;top:' + dr.top + 'px;width:' + dr.width + 'px;height:' + dr.height + 'px">' +
+    '<div class="ginner"><div class="gt" style="' + bg(r[1], bh * SPLIT) + '"></div><div class="gb" style="' + bg(r[1] + bh * SPLIT, bh * (1 - SPLIT)) + '"></div></div></div>' +
+    '<div class="sparks" style="top:' + (H * 0.42) + 'px">' + sp + '</div><p class="unwrap-hint">Tik om over te slaan</p>';
+  sheet.parentNode.appendChild(u);
+  sheet.classList.add('gifted', 'unwrapping');
+  const wrap = $('.gwrap', u), inner = $('.ginner', u), gt = $('.gt', u), gb = $('.gb', u), glow = $('.glow', u);
+  wrap.animate([{ transform: 'none' }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + (k * 1.08) + ')', offset: .8 },
+    { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + k + ')' }], { duration: 550, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+  inner.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-5deg)', offset: .2 }, { transform: 'rotate(5deg)', offset: .5 },
+    { transform: 'rotate(-3deg)', offset: .8 }, { transform: 'rotate(0)' }], { duration: 450, delay: 550, easing: 'ease-in-out' });
+  const lift = bh * sc * 0.9;
+  gt.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(-14px,' + (-lift) + 'px) rotate(-22deg)', opacity: 0 }],
+    { duration: 500, delay: 950, easing: 'cubic-bezier(.4,0,.8,.6)', fill: 'forwards' });
+  gb.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(1.18)' }],
+    { duration: 500, delay: 1000, easing: 'ease-out', fill: 'forwards' });
+  glow.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.3)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .35 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.6)' }],
+    { duration: 900, delay: 950, fill: 'both' });
+  u.addEventListener('click', () => { showSheet(); endUnwrap(); });
+  unwrapTimers.push(setTimeout(showSheet, 1100), setTimeout(endUnwrap, 1700));
+}
+
+function closeSheet() {
+  if (!sheet.classList.contains('show')) return;
+  cleanups.splice(0).forEach(f => { try { f(); } catch (e) { } });
+  endUnwrap();
+  sheet.classList.remove('show');
+  world.inert = false; document.body.style.overflow = '';
+  refreshDoors();
+  setTimeout(() => { if (!sheet.classList.contains('show')) { sheet.innerHTML = ''; sheet.scrollTop = 0; } }, 700);
+  if (lastDoor) lastDoor.focus({ preventScroll: true });
+}
+
+function buildSheet(d) {
+  const D = DAYS[d];
+  sheet.scrollTop = 0;
+  sheet.innerHTML =
+    '<div class="sheet-inner"><svg class="bigico" viewBox="0 0 40 40" aria-hidden="true">' + ICON[D.type] + '</svg>' +
+    '<div class="sheet-top"><button class="back" type="button">← Kalender</button><span class="sdate">' + (D.loose ? 'Voorproef' : 'Dag ' + d + ' · ' + esc(dateLabel(d))) + '</span></div>' +
+    (D.noHead ? '' : '<h2 class="sheet-title">' + esc(D.title) + '</h2>') +
+    (D.stelling ? '<p class="stelling">' + esc(D.stelling) + '</p>' : '') + (D.noHead ? '' : '<p class="sheet-intro">' + esc(D.intro) + '</p>') +
+    '<div class="engine"></div>' +
+    (D.noAfter ? '' :
+      '<div class="after" hidden><p class="reaction" aria-live="polite"></p>' +
+      (D.why ? '<button class="why-btn" type="button" aria-expanded="false">Waarom werkt dit?</button>' +
+      '<p class="why" hidden>' + esc(D.why) + '</p>' : '') +
+      '<button class="btn done-btn" type="button">Terug naar de kalender</button></div>') +
+    '</div>';
+  const after = $('.after', sheet), react = $('.reaction', sheet);
+  $('.back', sheet).addEventListener('click', closeSheet);
+  if (after) {
+    const wb = $('.why-btn', sheet), wy = $('.why', sheet);
+    if (wb) wb.addEventListener('click', () => { wy.hidden = !wy.hidden; wb.setAttribute('aria-expanded', String(!wy.hidden)); });
+    $('.done-btn', sheet).addEventListener('click', closeSheet);
+  }
+  const ctx = {
+    day: d, data: D, state: state, sheet: sheet, onClose: onClose,
+    finish(text) {
+      state.done[d] = true;
+      if (after) {
+        react.textContent = text || ''; after.hidden = false;
+        if (text) { try { after.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }); } catch (e) { } }
+      }
+    }
+  };
+  ENG[D.type]($('.engine', sheet), ctx);
+}
+
+/* ---------- spelletjes ---------- */
+const ENG = {};
+const CIRC = 2 * Math.PI * 96;
+const ringSvg = '<svg class="prog" viewBox="0 0 200 200" aria-hidden="true"><circle class="trk" cx="100" cy="100" r="96"/><circle class="bar" cx="100" cy="100" r="96"/></svg>';
+
+const BOW = '<svg class="bow" viewBox="0 0 120 78" aria-hidden="true"><defs>' +
+  '<linearGradient id="bl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbeab0"/><stop offset=".45" stop-color="#e3ba5a"/><stop offset="1" stop-color="#9c7127"/></linearGradient>' +
+  '<linearGradient id="bi" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b78a33"/><stop offset=".6" stop-color="#d9ae50"/><stop offset="1" stop-color="#f3dc92"/></linearGradient>' +
+  '<linearGradient id="bt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9c46a"/><stop offset="1" stop-color="#9a6f26"/></linearGradient>' +
+  '<linearGradient id="bk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a97c2c"/><stop offset=".5" stop-color="#f6e2a0"/><stop offset="1" stop-color="#a97c2c"/></linearGradient></defs>' +
+  '<g fill="url(#bt)" stroke="#8f6420" stroke-width=".8" stroke-linejoin="round"><path d="M54 46L38 73L47 69L51 76L63 51Z"/><path d="M66 46L82 73L73 69L69 76L57 51Z"/></g>' +
+  '<g id="lp"><path d="M60 40C44 8 9 4 5 27C2 52 38 56 60 40Z" fill="url(#bl)" stroke="#8f6420" stroke-width=".9"/>' +
+  '<path d="M58 39C45 20 24 17 17 27C13 40 40 47 58 39Z" fill="url(#bi)" opacity=".85"/>' +
+  '<path d="M55 36C43 17 22 12 11 23" fill="none" stroke="#fff7d6" stroke-width="1.3" stroke-linecap="round" opacity=".7"/>' +
+  '<path d="M52 41C40 38 24 38 14 33" fill="none" stroke="#8f6420" stroke-width=".7" opacity=".55"/></g>' +
+  '<use href="#lp" transform="translate(120 0) scale(-1 1)"/>' +
+  '<path d="M52 31Q60 26 68 31Q72 40 68 49Q60 53 52 49Q48 40 52 31Z" fill="url(#bk)" stroke="#8f6420" stroke-width=".9"/>' +
+  '<path d="M56 30Q54 40 56 50M64 30Q66 40 64 50" fill="none" stroke="#8f6420" stroke-width=".6" opacity=".6"/></svg>';
+const SPRIG = '<svg class="spr" viewBox="0 0 60 84" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#b88a2e"/><stop offset="1" stop-color="#f3dc92"/></linearGradient></defs>' +
+  '<g fill="url(#sg)" stroke="none"><path d="M8 82C14 56 24 32 52 4" fill="none" stroke="url(#sg)" stroke-width="1.1" stroke-linecap="round"/>' +
+  '<g><path d="M0 0C5-2.4 11-2.4 16 0C11 2.4 5 2.4 0 0Z" transform="translate(11 70) rotate(-62) scale(1)"/><path d="M0 0C5-2.4 11-2.4 16 0C11 2.4 5 2.4 0 0Z" transform="translate(11 70) rotate(28) scale(1)"/><path d="M0 0C5-2.4 11-2.4 16 0C11 2.4 5 2.4 0 0Z" transform="translate(15 58) rotate(-58) scale(1)"/><path d="M0 0C5-2.4 11-2.4 16 0C11 2.4 5 2.4 0 0Z" transform="translate(16 58) rotate(34) scale(1)"/><path d="M0 0C5-2.4 11-2.4 16 0C11 2.4 5 2.4 0 0Z" transform="translate(20 46) rotate(-54) scale(0.95)"/><path d="M0 0C5-2.4 11-2.4 16 0C11 2.4 5 2.4 0 0Z" transform="translate(21 46) rotate(38) scale(0.95)"/><path d="M0 0C5-2.4 11-2.4 16 0C11 2.4 5 2.4 0 0Z" transform="translate(27 35) rotate(-52) scale(0.9)"/><path d="M0 0C5-2.4 11-2.4 16 0C11 2.4 5 2.4 0 0Z" transform="translate(28 35) rotate(42) scale(0.9)"/><path d="M0 0C5-2.4 11-2.4 16 0C11 2.4 5 2.4 0 0Z" transform="translate(35 25) rotate(-48) scale(0.8)"/><path d="M0 0C5-2.4 11-2.4 16 0C11 2.4 5 2.4 0 0Z" transform="translate(36 24) rotate(48) scale(0.8)"/><path d="M0 0C5-2.4 11-2.4 16 0C11 2.4 5 2.4 0 0Z" transform="translate(43 15) rotate(-44) scale(0.7)"/><path d="M0 0C5-2.4 11-2.4 16 0C11 2.4 5 2.4 0 0Z" transform="translate(44 14) rotate(52) scale(0.7)"/></g></g></svg>';
+function sparkle(host) {
+  for (let i = 0; i < 14; i++) {
+    const a = Math.random() * Math.PI * 2, r = 70 + Math.random() * 90, p = document.createElement('i'); p.className = 'gs';
+    p.style.cssText = '--x:' + Math.cos(a) * r + 'px;--y:' + Math.sin(a) * r * 0.7 + 'px;animation-delay:' + (Math.random() * .25) + 's';
+    host.appendChild(p); setTimeout(() => p.remove(), 1600);
+  }
+}
+function shareIt(txt, box) {
+  const manual = () => {
+    let ta = $('.sharetxt', box);
+    if (!ta) { ta = document.createElement('textarea'); ta.className = 'sharetxt'; ta.readOnly = true; box.appendChild(ta); }
+    ta.value = txt; ta.focus(); ta.select(); toast('Kopieer dit bericht en stuur het naar iemand.');
+  };
+  const note = m => { let n = $('.sharenote', box); if (!n) { n = document.createElement('p'); n.className = 'sharenote'; box.appendChild(n); } n.textContent = m; };
+  const copy = () => { try { navigator.clipboard.writeText(txt).then(() => { toast('Gekopieerd.'); note('Je bericht is gekopieerd. Open WhatsApp of een ander berichtje, houd je vinger in het typvak en kies Plakken. Dan staat jouw uitdaging erin.'); }, manual); } catch (e) { manual(); } };
+  if (navigator.share) navigator.share({ text: txt }).catch(err => { if (!err || err.name !== 'AbortError') copy(); });
+  else copy();
+}
+
+ENG.minute = (root, ctx) => {
+  const chRaw = window.__challengeTest != null ? window.__challengeTest : parseFloat(new URLSearchParams(location.search).get('score'));
+  const ch = isFinite(chRaw) && chRaw >= 0 && chRaw <= 100 ? Math.round(chRaw) : null;
+  const timers = []; let finished = false, best = null;
+  const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+  ctx.onClose(() => { timers.forEach(clearTimeout); window.__challengeTest = null; });
+  function confetti(stage) {
+    const cols = ['#f1e3bd', '#dcc48e', '#c9a45c', '#fff', '#e9d7a8'];
+    for (let i = 0; i < 46; i++) {
+      const p = document.createElement('i'); p.className = 'cf';
+      p.style.cssText = 'left:' + (Math.random() * 100) + '%;background:' + cols[i % cols.length] + ';animation-delay:' + (Math.random() * .5) + 's;animation-duration:' + (1.6 + Math.random() * 1.4) + 's;--dx:' + ((Math.random() - .5) * 120) + 'px';
+      stage.appendChild(p); later(() => p.remove(), 3600);
+    }
+  }
+  const EIN_KORT = 'Vanaf jonge leeftijd leer je tijd te zien als iets dat vaststaat: voedertijden, schoolroosters, werktijden en klokken. Maar de klok is een uitvinding van mensen, en tijd is flexibeler dan we denken. Zelfs Einstein liet zien dat tijd niet absoluut is. Dat is precies waar Timebending® vandaan komt.';
+  const EIN = 'Vanaf jonge leeftijd leer je tijd te zien als iets dat vaststaat. Als baby krijg je voedertijden en slaapschema\'s, volgens de 3 R\'s: rust, reinheid en regelmaat. Later komen schoolroosters, werktijden en klokken daar bovenop. Die vaste ritmes geven je het gevoel dat tijd jou bestuurt.<br><br>Maar de klok is een uitvinding van mensen. Eind 13e eeuw hingen de eerste mechanische klokken in kerktorens en gemeentehuizen, zodat we op afgesproken tijden samen konden komen. Door de jaren heen zijn we gaan geloven dat tijd een onbuigzame constante is. Toch passen we tijd al eeuwen aan, met zomer- en wintertijd en met het schrikkeljaar. Tijd is flexibel, zolang we het zo afspreken.<br><br>Ook Einstein liet zien dat tijd niet absoluut is. Volgens zijn relativiteitstheorie verstrijkt tijd langzamer voor een object dat zich sneller beweegt. Denk aan de tweelingparadox: als een van twee tweelingen in een raket met bijna de snelheid van het licht reist, veroudert hij minder snel dan zijn tweelingbroer die op aarde blijft. Dat is meetbaar: de satellieten van jouw navigatie moeten hun klokken daarom corrigeren. Hoewel de theorie op kosmische schaal geldt, geeft ze ons een waardevol inzicht: tijd is niet zo vast en onbeweeglijk als je misschien denkt. Dat is precies waar Timebending® vandaan komt.';
+  const INS = {
+    vroeg: [EIN,
+      'Wie het druk heeft in zijn hoofd, schat een minuut korter in. Je aandacht zit bij iets anders en telt de seconden niet mee. Daarom was jouw minuut voorbij voordat de klok het zei.',
+      'Zullen we een testje doen? Ga even rustig zitten. Adem diep in, hou het even vast en adem weer uit. Doe dit 3 tot 6 keer. Doe daarna de test nog eens. Is er iets veranderd?'],
+    laat: [EIN,
+      'Wie op de tijd let, ervaart hem langer. Daarom duurt een minuut wachten langer dan een minuut in een goed gesprek. Jouw minuut rekte op, omdat jouw aandacht op de tijd zat.',
+      'Zullen we een testje doen? Zoek vijf blauwe dingen in de kamer en neem er rustig de tijd voor. Doe daarna de test nog eens en laat de tijd los. Is er iets veranderd?'],
+    raak: [EIN,
+      'Jij hebt een goed gevoel voor tijd. Zonder klok hield jouw lijf de maat. Tijdsbesef kun je voelen en trainen.',
+      'Zullen we het moeilijker maken? Doe de test nog eens, maar nu terwijl je iets anders doet, zoals een kopje thee zetten of door de kamer lopen. Houd je de minuut dan ook vast?']
+  };
+  function render() {
+    ctx.sheet.classList.remove('is-result');
+    root.innerHTML =
+      '<div class="stage"><div class="bulbs top"></div><div class="beams"></div>' +
+      '<p class="showtitle"><small>Timebending®</small>Raad de minuut</p>' +
+      (ch !== null ? '<p class="badge">Uitdager: <b>' + ch + '</b> punten. Kun jij dat verslaan?</p>' : '') +
+      '<div class="board"><p class="bt">Hoe dichtbij kom jij?</p><div class="bigtime">0,0</div></div>' +
+      '<button class="buzz go" type="button"><span>START</span></button>' +
+      '<p class="hint">Tik op start. Tik daarna weer als jij denkt dat er precies een minuut voorbij is.</p>' +
+      '<div class="sharebox"></div><div class="bulbs bot"></div></div>';
+    const stage = $('.stage', root), bt = $('.bt', root), big = $('.bigtime', root), buzz = $('.buzz', root), hint = $('.hint', root), sb = $('.sharebox', root);
+    let phase = 0, t0 = 0;
+    buzz.addEventListener('click', () => {
+      if (phase === 0) {
+        phase = 1; t0 = performance.now(); stage.classList.add('live');
+        buzz.className = 'buzz stop'; buzz.firstChild.textContent = 'NU!';
+        bt.textContent = 'De minuut loopt'; big.textContent = '· · ·';
+        hint.textContent = 'Tik op NU! zodra jij denkt dat de minuut om is.';
+      } else if (phase === 1) {
+        phase = 2; const s = (performance.now() - t0) / 1000;
+        stage.style.minHeight = stage.offsetHeight + 'px';
+        stage.classList.remove('live'); buzz.hidden = true; hint.hidden = true; state.minute.push(s);
+        bt.textContent = 'En de tijd is...'; stage.classList.add('drum');
+        let n = 0; const roll = setInterval(() => { big.textContent = nl(Math.random() * 99, 1); if (++n > 16) clearInterval(roll); }, 90); timers.push(roll);
+        later(() => {
+          stage.classList.remove('drum');
+          const diff = Math.abs(s - 60), pts = Math.max(0, Math.round(100 - diff * 4));
+          best = best === null ? pts : Math.max(best, pts); state.minuteBest = Math.max(state.minuteBest || 0, pts);
+          const prev = state.minutePrev || null; state.minutePrev = { pts: pts, diff: diff };
+          big.textContent = nl(s, 1); bt.textContent = 'Jouw minuut in seconden';
+          const way = s < 60 ? 'te vroeg' : 'te laat';
+          let v = pts >= 95 ? 'Bijna perfect. Jouw gevoel loopt gelijk met de klok.'
+            : pts >= 80 ? 'Heel knap. Maar ' + nl(diff, 1) + ' seconden ernaast.'
+            : pts >= 50 ? nl(diff, 1) + ' seconden ' + way + '. Dat is aardig dichtbij.'
+            : s < 60 ? 'Veel te vroeg. Jouw tijd gaat snel vandaag.'
+            : 'Veel te laat. Jouw minuut rekte flink op.';
+          let cmp = '';
+          if (ch !== null) cmp = pts > ch ? ' Je verslaat de uitdager!' : pts === ch ? ' Gelijkspel met de uitdager.' : ' De uitdager wint. Probeer het nog eens.';
+          const I = s < 55 ? INS.vroeg : s > 65 ? INS.laat : INS.raak;
+          let prog = '';
+          if (prev) {
+            const dp = pts - prev.pts;
+            const pm = dp >= 10 ? 'Goed bezig! Je zit een stuk dichterbij.' : dp > 0 ? 'Dichterbij dan net. Je tijdsbesef stelt zich bij.' : dp === 0 ? 'Precies even ver als net.' : 'Dit keer iets verder weg. Dat hoort erbij, tijdsbesef schommelt. Probeer het nog eens.';
+            prog = '<div class="progress"><p class="pl">Vorige keer <b>' + prev.pts + '</b> punten (' + nl(prev.diff, 1) + ' seconden ernaast)<br>Nu <b>' + pts + '</b> punten (' + nl(diff, 1) + ' seconden ernaast)</p><p class="pm">' + pm + '</p><p class="pt">Je speelt niet alleen voor de punten. Elke ronde stelt je tijdsbesef bij en traint het. Kom dus gerust nog eens terug.</p></div>';
+          }
+          sb.innerHTML = '<p class="score"><b>' + pts + '</b> punten' + (best > pts ? '<span>beste score: ' + best + '</span>' : '') + '</p><p class="verdict">' + v + cmp + '</p>' + prog +
+            '<div class="insight"><p><b>Weetje: hoe wij tijd leerden zien</b><span class="kort">' + EIN_KORT + '</span><span class="lang" hidden>' + I[0] + '</span><button class="lees" type="button" aria-expanded="false">Lees meer</button></p><p><b>Weetje over jouw minuut</b>' + I[1] + '</p><p><b>Tip: een testje</b>' + I[2] + '</p></div>';
+          const lees = $('.lees', sb);
+          if (lees) lees.addEventListener('click', () => {
+            const open = $('.lang', sb).hidden;
+            $('.lang', sb).hidden = !open; $('.kort', sb).hidden = open;
+            lees.textContent = open ? 'Lees minder' : 'Lees meer'; lees.setAttribute('aria-expanded', String(open));
+          });
+          const share = document.createElement('button'); share.type = 'button'; share.className = 'btn big'; share.textContent = 'Daag iemand uit';
+          const again = document.createElement('button'); again.type = 'button'; again.className = 'btn ghost big'; again.textContent = 'Nog een keer';
+          sb.appendChild(share); sb.appendChild(again);
+          if (guest) { const o = document.createElement('div'); o.className = 'guestoffer'; o.innerHTML = '<p>Dit was een onderdeel van de Timebending® Adventskalender. Wil je ook de andere cadeaus ontvangen?</p>'; const bb = document.createElement('button'); bb.type = 'button'; bb.className = 'btn big'; bb.textContent = 'Ja, ik wil de andere cadeaus · €9,95'; bb.addEventListener('click', buyGo); o.appendChild(bb); sb.appendChild(o); }
+          const url = location.origin + location.pathname + '?score=' + pts;
+          const txt = 'Ik haalde ' + pts + ' punten bij Raad de minuut in de Timebending® Adventskalender. Kun jij mij verslaan? ' + url;
+          share.addEventListener('click', () => shareIt(txt, sb));
+          again.addEventListener('click', render);
+          stage.style.minHeight = '';
+          stage.classList.add('reveal'); ctx.sheet.classList.add('is-result'); sparkle($('.board', stage));
+          if (pts >= 80) confetti(stage);
+          if (!finished) { finished = true; ctx.finish(''); }
+        }, 1700);
+      }
+    });
+  }
+  render();
+};
+
+ENG.kaarten = (root, ctx) => {
+  const KFOTO=['rust','terug','licht','thuis','liefde','verb','magie','los','ritme','blij','vieren','nu'];
+    const CARDS = [
+    ['Rust', 'Hier vind je alles'], ['Terugtrekken', 'Neem de tijd voor bezinning'], ['Licht', 'Wat mag uit de schaduw?'],
+    ['Thuis', 'Thuis begint bij jou'], ['Liefde', 'Heb lief met een open hart'], ['Verbinding', 'Waar vind je verbinding?'],
+    ['Magie', 'Het mag een beetje magisch voelen'], ['Loslaten', 'Laat los wat je niet meer dient'], ['Ritme', 'Niets bloeit het hele jaar'],
+    ['Blijheid', 'Wat maakt je nu blij?'], ['Vieren', 'Succes zit in de kleine dingen'], ['Nu', 'Het moment is nu']
+  ];
+  const N = CARDS.length, STEP = 360 / N;
+  const order = CARDS.map((c, i) => i).sort(() => Math.random() - .5);
+  let ang = Math.random() * 360, raf = 0, last = 0, picking = false, alive = true, picked = false, modeSet = true, held = false;
+  ctx.onClose(() => { alive = false; cancelAnimationFrame(raf); });
+  root.innerHTML =
+    '<div class="kdeck"><div class="kmode" role="group" aria-label="Aantal kaarten"><button type="button" data-m="1">1 kaart</button><button type="button" data-m="3">3 kaarten</button></div><p class="kmodehint"></p><div class="kstage"><div class="klight"><span>Alles is energie.</span></div><div class="kring"></div></div>' +
+        '<div class="kpick" hidden></div></div>';
+  const ring = $('.kring', root), stage = $('.kstage', root), hint = { hidden: false }, pick = $('.kpick', root);
+  order.forEach((ci, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'kcard'; b.setAttribute('aria-label', 'Kaart ' + (i + 1));
+    b.style.transform = 'rotateY(' + (i * STEP) + 'deg) translateZ(var(--kr))';
+    b.innerHTML = '<span class="kfr"></span><span class="korn"><i></i></span>';
+    b.addEventListener('click', () => choose(i, ci));
+    ring.appendChild(b);
+  });
+  function paint() { ring.style.transform = 'rotateX(-6deg) rotateY(' + ang.toFixed(2) + 'deg)'; }
+  function loop(t) {
+    if (!alive) return;
+    if (!last) last = t; const dt = Math.min(.12, (t - last) / 1000); last = t;
+    if (!picking && !held && !document.hidden) { ang -= dt * 60; paint(); }
+    raf = requestAnimationFrame(loop);
+  }
+  ring.addEventListener('pointerdown', () => { held = true; });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => ring.addEventListener(ev, () => { setTimeout(() => { held = false; }, 60); }));
+  paint();
+  if (!reduce) raf = requestAnimationFrame(loop);
+  function choose(i, ci) {
+    if (picking || picked || $$('.kcard', ring)[i].classList.contains('kdone')) return; picking = true;
+    const want = -i * STEP; let d = ((want - ang) % 360 + 540) % 360 - 180;
+    const from = ang, t0 = performance.now(), dur = reduce ? 1 : 900;
+    $$('.kcard', ring).forEach((c, k) => c.classList.toggle('kchosen', k === i));
+    (function mv(now) {
+      if (!alive) return;
+      const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+      ang = from + d * e; paint();
+      if (p < 1) requestAnimationFrame(mv); else reveal(ci, i);
+    })(t0);
+  }
+  const deck = root.querySelector('.kdeck');
+  const VRAGEN = ['Waar resoneert deze kaart bij mij?', 'Wat komt er direct bij me op?', 'Welke gevoelens ervaar ik?', 'Welke sensaties merk ik op in mijn lichaam?', 'Aan welk thema in mijn leven linkt het?', 'Wat mag ik leren van het feit dat ik deze kaart vandaag ontvang?'];
+  const VRAGEN2 = ['Zie je het verband?', 'Wat maakt dat deze kaarten elkaar verbinden?'];
+  const STAPPEN = ['verleden', 'heden', 'toekomst'];
+  let got = [], extra = [], legging = false;
+  const faceHtml = (ci, mini) => { const c = CARDS[ci]; return '<div class="kface kbg' + (ci % 6) + '" style="background-image:linear-gradient(180deg,rgba(10,2,16,.05) 30%,rgba(10,2,16,.82) 100%),url(k/' + KFOTO[ci] + '.jpg)"><i class="kc a"></i><i class="kc b"></i><i class="kc c"></i><i class="kc d"></i><i class="korn2"></i>' + (mini ? '' : '<i class="kshine"></i>') + '<span class="kword">' + esc(c[0]) + '</span>' + (c[1] && !mini ? '<span class="kline">' + esc(c[1]) + '</span>' : '') + '</div>'; };
+  const fit = (scope) => { const w = $('.kword', scope), f = $('.kface', scope); let fs = 46; w.style.fontSize = fs + 'px'; while (fs > 16 && w.scrollWidth > f.clientWidth - 36) { fs -= 1; w.style.fontSize = fs + 'px'; } return fs; };
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
+  const addVragen = (list) => { const v = mk('div', 'kvragen'); list.forEach(q => v.appendChild(mk('p', '', q))); deck.appendChild(v); extra.push(v); };
+  function clearAll() {
+    ctx.sheet.classList.remove('is-result'); picked = false; picking = false; got = [];
+    pick.hidden = true; pick.innerHTML = ''; extra.forEach(e => e.remove()); extra = [];
+    stage.classList.remove('kgone'); hint.hidden = false; modeSet = true; legging = false;
+    $$('.kcard', ring).forEach(k => { k.classList.remove('kchosen', 'kdone'); });
+    modeShow();
+  }
+  const modeEl = $('.kmode', root);
+  function modeShow() {
+    modeEl.hidden = got.length > 0;
+    const mh = $('.kmodehint', root);
+    if (mh) { mh.hidden = got.length > 0; mh.textContent = legging ? 'Drie kaarten voor verleden, heden en toekomst. Kijk wat ze samen vertellen.' : 'Eén kaart voor nu. Wat heeft het vandaag voor je?'; }
+    $$('button', modeEl).forEach(b => b.classList.toggle('on', modeSet && (b.dataset.m === '3') === legging));
+    const k = $('.kstep', deck); if (k && !legging && !got.length) k.remove();
+    if (legging && !got.length) stepTxt();
+  }
+  $$('button', modeEl).forEach(b => b.addEventListener('click', () => { if (picking || got.length) return; legging = b.dataset.m === '3'; modeSet = true; modeShow(); }));
+  modeShow();
+  function clearExtra() { extra.forEach(e => e.remove()); extra = []; }
+  function buttons(shareTxt) {
+    const cta = mk('div', 'kcta');
+    cta.appendChild(mk('p', 'kcta-t', 'In 2027 komt het nieuwe Timebending® kaartendek uit.'));
+    cta.appendChild(mk('p', 'kcta-s', 'Wil je als eerste op de hoogte zijn en gebruikmaken van de unieke korting van 50%? Zet jezelf op de wachtlijst.'));
+    const wb = mk('button', 'btn big', 'Zet me op de wachtlijst'); wb.type = 'button';
+    wb.addEventListener('click', () => { if (WAIT_URL) window.open(WAIT_URL, '_blank', 'noopener'); else toast('De link naar de wachtlijst komt hier te staan.'); });
+    cta.appendChild(wb); deck.appendChild(cta); extra.push(cta);
+    if (guest) {
+      const o = mk('div', 'guestoffer'); o.appendChild(mk('p', '', 'Dit was een onderdeel van de Timebending® Adventskalender. Wil je ook de andere cadeaus ontvangen?'));
+      const bb = mk('button', 'btn big', 'Ja, ik wil de andere cadeaus · €9,95'); bb.type = 'button'; bb.addEventListener('click', buyGo);
+      o.appendChild(bb); deck.appendChild(o); extra.push(o);
+    }
+    const r2 = mk('div', 'sharebox ksoft');
+    const sh = mk('button', 'klink', got.length > 1 ? 'Deel jouw kaarten' : 'Deel jouw kaart'); sh.type = 'button';
+    sh.addEventListener('click', () => shareIt(shareTxt, r2));
+    const ag = mk('button', 'klink', 'Opnieuw'); ag.type = 'button'; ag.addEventListener('click', clearAll);
+    r2.appendChild(sh); r2.appendChild(ag);
+    deck.appendChild(r2); extra.push(r2);
+  }
+  function options(canMore, canLeg) {
+    if (!canMore && !canLeg) return;
+    const r = mk('div', 'sharebox kopts');
+    if (canMore) { const mo = mk('button', 'btn big', 'Nog een kaart'); mo.type = 'button'; mo.addEventListener('click', more); r.appendChild(mo); }
+    if (canLeg) { const lg = mk('button', 'btn ghost big', 'Verleden · heden · toekomst'); lg.type = 'button'; lg.addEventListener('click', () => { clearAll(); legging = true; stepTxt(); }); r.appendChild(lg); }
+    deck.appendChild(r); extra.push(r);
+  }
+  function stepTxt() { let t = $('.kstep', deck); if (!t) { t = mk('p', 'kstep'); deck.insertBefore(t, stage); extra.push(t); } t.textContent = legging ? 'Kies je kaart voor ' + STAPPEN[got.length] : 'Kies nog een kaart'; }
+  function more() {
+    clearExtra(); picked = false; picking = false;
+    pick.hidden = false; pick.innerHTML = minis();
+    stage.classList.remove('kgone'); hint.hidden = true; ctx.sheet.classList.remove('is-result');
+    stepTxt();
+    fitMinis();
+  }
+  function minis() { return '<div class="k3">' + got.map((g, n) => '<div class="kitem"><div class="kmini">' + faceHtml(g, true) + '</div>' + (legging ? '<b>' + STAPPEN[n] + '</b>' : '') + '</div>').join('') + '</div>'; }
+  function fitMinis() { const sizes = $$('.kitem', pick).map(it => fit(it)); const m = Math.min.apply(null, sizes); $$('.kitem .kword', pick).forEach(w => { w.style.fontSize = m + 'px'; }); }
+  const link = () => location.origin + location.pathname + '?gast=kaart';
+  function reveal(ci, i) {
+    picked = true; got.push(ci); modeEl.hidden = true;
+    const k = $$('.kcard', ring)[i]; if (k) { k.classList.remove('kchosen'); k.classList.add('kdone'); }
+    clearExtra();
+    stage.classList.add('kgone'); hint.hidden = true;
+    pick.hidden = false;
+    ctx.sheet.classList.add('is-result');
+    if (legging && got.length < 3) { more(); return; }
+    if (got.length === 1) {
+      const c = CARDS[ci];
+      pick.innerHTML = faceHtml(ci, false); fit(pick);
+      addVragen(VRAGEN);
+      buttons('Ik trok het woord ' + c[0] + ' uit de Timebending® Adventskalender: ' + c[1] + '. ' + link());
+    } else {
+      pick.innerHTML = minis(); fitMinis();
+      addVragen(VRAGEN2);
+      buttons('Mijn kaarten uit de Timebending® Adventskalender: ' + got.map((g, n) => (legging ? STAPPEN[n] + ' ' : '') + CARDS[g][0]).join(', ') + '. ' + link());
+    }
+    ctx.finish('');
+  }
+};
+
+ENG.clock = (root, ctx) => {
+  let ticks = '';
+  for (let i = 0; i < 12; i++) ticks += '<line class="tk" x1="100" y1="10" x2="100" y2="' + (i % 3 ? 18 : 24) + '" transform="rotate(' + (i * 30) + ' 100 100)"/>';
+  root.innerHTML =
+    '<svg class="clock" viewBox="0 0 200 200" aria-hidden="true"><circle class="cf" cx="100" cy="100" r="94"/>' + ticks +
+    '<line class="h1" id="ch" x1="100" y1="100" x2="100" y2="58"/><line class="h2" id="cm" x1="100" y1="100" x2="100" y2="36"/>' +
+    '<line class="h3" id="cs" x1="100" y1="114" x2="100" y2="24"/><circle class="hub" cx="100" cy="100" r="5"/></svg>' +
+    '<p class="cap" id="cap" aria-live="polite"></p>' +
+    '<div class="slide-wrap"><input type="range" id="sp" min="0" max="100" value="46" aria-label="Hoe snel voelt vandaag"><div class="range-lab"><span>traag</span><span>razendsnel</span></div></div>' +
+    '<button class="btn big" type="button">Zo voelt vandaag</button>';
+  const ch = $('#ch', root), cm = $('#cm', root), cs = $('#cs', root), sp = $('#sp', root), cap = $('#cap', root);
+  let speed = 1, virt = Date.now() / 1000, last = performance.now(), raf = 0, alive = true;
+  function setSpeed() { speed = 0.2 * Math.pow(40, sp.value / 100); cap.textContent = 'Tempo ' + nl(speed, 1) + ' keer'; }
+  setSpeed(); sp.addEventListener('input', setSpeed);
+  function loop(now) {
+    if (!alive) return;
+    virt += (now - last) / 1000 * speed; last = now;
+    ch.setAttribute('transform', 'rotate(' + ((virt / 3600 % 12) * 30) + ' 100 100)');
+    cm.setAttribute('transform', 'rotate(' + ((virt / 60 % 60) * 6) + ' 100 100)');
+    cs.setAttribute('transform', 'rotate(' + ((virt % 60) * 6) + ' 100 100)');
+    raf = requestAnimationFrame(loop);
+  }
+  raf = requestAnimationFrame(loop);
+  ctx.onClose(() => { alive = false; cancelAnimationFrame(raf); });
+  $('.btn', root).addEventListener('click', () => {
+    state.clock = speed;
+    ctx.finish(speed < 0.7 ? 'Vandaag kroop de tijd. Een goede dag om ergens niets van te vinden.'
+      : speed < 2 ? 'Gewoon tempo. Dat gebeurt maar zelden in december.'
+      : speed < 5 ? 'Hoog tempo. De klok heeft moeite je bij te houden.'
+      : 'Razendsnel. Vandaag zat jij in de achtbaan en de klok keek vanaf de kant.');
+  });
+};
+
+ENG.niksen = (root, ctx) => {
+  const T = 60;
+  root.innerHTML = '<div class="dial">' + ringSvg + '<div class="dialtxt">Klaar?</div></div><p class="whisper" aria-live="polite"></p><button class="btn big" type="button">Start</button>';
+  const bar = $('.bar', root), tx = $('.dialtxt', root), wh = $('.whisper', root), btn = $('.btn', root);
+  bar.style.strokeDasharray = CIRC; bar.style.strokeDashoffset = CIRC;
+  let running = false, t0 = 0, raf = 0, timers = [];
+  const LINES = [[10, 'Ergens ligt een to-do-lijst nu te trillen.'], [24, 'Je duim wil scrollen.'], [38, 'Dit is nog altijd niets doen.'], [52, 'Nog even. Dat woord hoort hier niet.']];
+  function clear() { running = false; cancelAnimationFrame(raf); timers.forEach(clearTimeout); timers = []; sheet.removeEventListener('pointerdown', onTouch); }
+  function onTouch() { stop(); }
+  function stop() {
+    if (!running) return;
+    const s = Math.min(T, (performance.now() - t0) / 1000);
+    clear(); state.niks = s; wh.textContent = '';
+    tx.innerHTML = nl(s) + '<small>seconden</small>';
+    ctx.finish(s >= T ? '60 seconden. Jij wint. Een paard staat hier gewoon zo.'
+      : s >= 30 ? nl(s) + ' seconden. Dat is een halve minuut zonder iets. Respect.'
+      : s >= 10 ? nl(s) + ' seconden. Je duim had er genoeg van.'
+      : nl(s) + ' seconden. Je duim won ruim.');
+  }
+  function tick(now) {
+    if (!running) return;
+    const p = Math.min(1, (now - t0) / 1000 / T);
+    bar.style.strokeDashoffset = CIRC * (1 - p);
+    if (p >= 1) { stop(); return; }
+    raf = requestAnimationFrame(tick);
+  }
+  btn.addEventListener('click', () => {
+    running = true; t0 = performance.now(); btn.hidden = true; tx.textContent = 'Niks.'; wh.textContent = 'Raak het scherm niet aan.';
+    LINES.forEach(l => timers.push(setTimeout(() => { if (running) wh.textContent = l[1]; }, l[0] * 1000)));
+    timers.push(setTimeout(() => sheet.addEventListener('pointerdown', onTouch), 500));
+    raf = requestAnimationFrame(tick);
+  });
+  ctx.onClose(clear);
+};
+
+ENG.bingo = (root, ctx) => {
+  root.innerHTML = '<div class="bingo"></div><p class="whisper" aria-live="polite">Tik wat je herkent.</p><button class="btn ghost big" type="button" hidden>Ik ben klaar</button>';
+  const g = $('.bingo', root), wh = $('.whisper', root), end = $('.btn', root);
+  const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+  const on = new Set(); let won = false;
+  BINGO.forEach((it, i) => {
+    const c = h('button', 'cell', esc(it[0])); c.type = 'button'; c.setAttribute('aria-pressed', 'false');
+    c.addEventListener('click', () => {
+      const p = c.getAttribute('aria-pressed') === 'true';
+      c.setAttribute('aria-pressed', String(!p)); p ? on.delete(i) : on.add(i);
+      state.cross = on.size;
+      end.hidden = on.size === 0;
+      wh.textContent = p ? 'Tik wat je herkent.' : nl(it[1] + 1).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' anderen kruisten dit vandaag ook aan (voorbeeldcijfer).';
+      if (!won && LINES.some(l => l.every(k => on.has(k)))) { won = true; ctx.finish('Bingo. Dit was gewoon een dinsdag in december.'); }
+    });
+    g.appendChild(c);
+  });
+  end.addEventListener('click', () => ctx.finish('Je kruiste ' + on.size + (on.size === 1 ? ' zin' : ' zinnen') + ' aan. Zo klinkt december.'));
+};
+
+function shoeSvg(k, i) {
+  const id = 'sg' + i;
+  const fill = k === 'bont' ? 'url(#' + id + ')' : k === 'wit' ? '#F5EEDF' : k === 'vos' ? '#A8582B' : k === 'zwart' ? '#14101C' : '#D4AF6A';
+  const stroke = k === 'zwart' ? '#D4AF6A' : 'rgba(0,0,0,.35)';
+  return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" x2="1" y1="0" y2="0"><stop offset="0.5" stop-color="#F5EEDF"/><stop offset="0.5" stop-color="#14101C"/></linearGradient></defs>' +
+    '<path d="M26 90 C6 66 4 20 50 8 C96 20 94 66 74 90 L61 90 C73 66 73 36 50 29 C27 36 27 66 39 90 Z" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+    '<g fill="#0B0712" opacity=".7"><circle cx="22" cy="64" r="2.6"/><circle cx="20" cy="45" r="2.6"/><circle cx="29" cy="26" r="2.6"/><circle cx="71" cy="26" r="2.6"/><circle cx="80" cy="45" r="2.6"/><circle cx="78" cy="64" r="2.6"/></g></svg>';
+}
+ENG.kudde = (root, ctx) => {
+  root.innerHTML = '<div class="shoes"></div><div class="hcard" aria-live="polite"><p class="hline">Tik op een hoefijzer.</p></div>';
+  const row = $('.shoes', root), card = $('.hcard', root);
+  HORSES.forEach((hs, i) => {
+    const b = h('button', 'shoe', shoeSvg(hs.k, i) + '<span>' + esc(hs.name) + '</span>'); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => {
+      $$('.shoe', row).forEach(x => x.setAttribute('aria-pressed', 'false'));
+      b.setAttribute('aria-pressed', 'true'); state.horse = hs.k;
+      card.innerHTML = '<p class="hname">' + esc(hs.name) + '</p><p class="hline">“' + esc(hs.line) + '”</p>';
+      ctx.finish('Dit advies reist mee in je dag.');
+    });
+    row.appendChild(b);
+  });
+};
+
+ENG.card = (root, ctx) => {
+  const c = ctx.data.card;
+  root.innerHTML =
+    '<button class="flip" type="button" aria-label="Draai de kaart om"><span class="flip-in">' +
+    '<span class="face front"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="' + SP_DOOR + '" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg><span>Tik om te draaien</span></span>' +
+    '<span class="face rev"><span class="cw">' + esc(c.word) + '</span><span class="cs">' + esc(c.sentence) + '</span><span class="cx">Voorbeeldkaart</span></span>' +
+    '</span></button><button class="btn ghost big" type="button" hidden>Bewaar in mijn deck</button>';
+  const fl = $('.flip', root), keep = $('.btn', root);
+  fl.addEventListener('click', () => {
+    if (fl.classList.contains('flipped')) return;
+    fl.classList.add('flipped'); fl.setAttribute('aria-label', c.word + '. ' + c.sentence); keep.hidden = false;
+    ctx.finish('Lees hem één keer langzaam.');
+  });
+  keep.addEventListener('click', () => {
+    const k = !state.cards[ctx.day]; state.cards[ctx.day] = k;
+    keep.textContent = k ? 'Bewaard in mijn deck' : 'Bewaar in mijn deck';
+    toast(k ? 'Kaart bewaard in je deck.' : 'Kaart weer losgelaten.');
+  });
+};
+
+ENG.contrast = (root, ctx) => {
+  const BLOG_URL = 'https://www.meavia.nu/contrast';
+  const PAIRS = [['Verdriet', 'geluk'], ['Somber', 'blij'], ['Druk', 'rust'], ['Saai', 'inspirerend'], ['Makkelijk', 'moeilijk'], ['Snel', 'langzaam']];
+  const END = 'Jij maakt het de moeite waard.';
+  let alive = true, timers = [], busy = false, finished = false;
+  ctx.onClose(() => { alive = false; timers.forEach(clearTimeout); });
+  const later = (fn, ms) => { timers.push(setTimeout(() => { if (alive) fn(); }, ms)); };
+  root.innerHTML =
+    '<button class="cn-card" type="button" aria-label="Contrast. Contrast geeft je leven glans. Tik om de kaart nog een keer te zien.">' +
+    '<span class="cn-ph"></span><span class="cn-shade"></span>' +
+    '<i class="gc a"></i><i class="gc b"></i><i class="gc c"></i><i class="gc d"></i>' +
+    '<span class="cn-txt">' +
+    '<span class="cn-line">Contrast geeft je leven glans.</span><span class="cn-rule"></span>' +
+    '<span class="cn-slot" aria-live="off"></span><span class="cn-end in">' + esc(END) + '</span></span></button>';
+  const more = document.createElement('div');
+  more.className = 'cn-more';
+  more.innerHTML = '<p>Je herkent licht pas door donker, en rust pas door drukte. Zonder tegenpool verdwijnt het referentiepunt, en daarmee verdwijnt ook het zicht op wat goed is. Dat geldt voor je hele leven, voor verdriet en geluk, somber en blij, druk en rust, saai en inspirerend, makkelijk en moeilijk, snel en langzaam.</p><a class="cn-more-link" href="' + (BLOG_URL || '#') + '"' + (BLOG_URL ? ' target="_blank" rel="noopener"' : '') + '>Lees verder op het blog <span aria-hidden="true">→</span></a>';
+  root.appendChild(more);
+  $('.cn-more-link', more).addEventListener('click', e => { if (!BLOG_URL) { e.preventDefault(); toast('De link naar het blog volgt nog'); } });
+  const card = $('.cn-card', root), ph = $('.cn-ph', root), slot = $('.cn-slot', root);
+  const grey = () => { };
+  function showEnd() {
+    slot.innerHTML = '';
+    busy = false;
+    if (!finished) { finished = true; ctx.finish(''); }
+  }
+  function run() {
+    if (busy) return; busy = true;
+    timers.forEach(clearTimeout); timers = [];
+    slot.innerHTML = '';
+    if (reduce) {
+      grey(1);
+      slot.innerHTML = '<span class="cn-all">' + PAIRS.map(p => esc(p[0]) + ' en ' + esc(p[1])).join('. ') + '.</span>';
+      later(showEnd, 50); return;
+    }
+    ph.style.transition = 'none'; grey(0);
+    void ph.offsetWidth; ph.style.transition = '';
+    const STEP = 2500;
+    PAIRS.forEach((p, i) => {
+      later(() => {
+        slot.innerHTML = '<span class="cn-pair"><b class="a">' + esc(p[0]) + '</b><i>en</i><b class="b">' + esc(p[1]) + '</b></span>';
+        const el = $('.cn-pair', slot);
+        requestAnimationFrame(() => el.classList.add('in'));
+        later(() => el.classList.add('two'), 650);
+        later(() => { grey((i + 1) / PAIRS.length); }, 650);
+        later(() => el.classList.add('out'), STEP - 380);
+      }, 900 + i * STEP);
+    });
+    later(showEnd, 900 + PAIRS.length * STEP);
+  }
+  card.addEventListener('click', () => { if (finished && !busy) run(); });
+  grey(0);
+  later(run, 400);
+};
+
+ENG.context = (root, ctx) => {
+  const BLOG_URL = 'https://www.meavia.nu/context';
+  const SIGNALS = [['Werkjasje om', 'geen twijfel meer.'], ['Dezelfde stoel', 'de woorden komen.'], ['Kaars aan', 'je hoofd wordt stil.'], ['Hetzelfde liedje', 'je handen beginnen.'], ['Drie keer ademen', 'een nieuwe rol.'], ['Rijlaarzen aan', 'het verleden blijft staan.']];
+  const END = 'Jij kiest het teken, je lijf doet de rest.';
+  let alive = true, timers = [], busy = false, finished = false;
+  ctx.onClose(() => { alive = false; timers.forEach(clearTimeout); });
+  const later = (fn, ms) => { timers.push(setTimeout(() => { if (alive) fn(); }, ms)); };
+  root.innerHTML =
+    '<button class="cn-card ctx" type="button" aria-label="Context. Een teken is sterker dan motivatie. Tik om de kaart nog een keer te zien.">' +
+    '<span class="cn-ph"></span><span class="cn-shade"></span>' +
+    '<i class="gc a"></i><i class="gc b"></i><i class="gc c"></i><i class="gc d"></i>' +
+    '<span class="cn-txt">' +
+    '<span class="cn-line">Een teken is sterker dan motivatie.</span><span class="cn-rule"></span>' +
+    '<span class="cn-slot" aria-live="off"></span><span class="cn-end in">' + esc(END) + '</span></span></button>';
+  const more = document.createElement('div');
+  more.className = 'cn-more';
+  more.innerHTML = '<p>“Je lijf leert herkennen wat er gevraagd wordt door een vast signaal, steeds op precies dezelfde manier herhaald. Je lijf schakelt vanzelf.”</p><a class="cn-more-link" href="' + (BLOG_URL || '#') + '"' + (BLOG_URL ? ' target="_blank" rel="noopener"' : '') + '>Lees verder op het blog <span aria-hidden="true">→</span></a>';
+  root.appendChild(more);
+  $('.cn-more-link', more).addEventListener('click', e => { if (!BLOG_URL) { e.preventDefault(); toast('De link naar het blog volgt nog'); } });
+  const card = $('.cn-card', root), ph = $('.cn-ph', root), slot = $('.cn-slot', root);
+  const grey = () => { };
+  function showEnd() {
+    slot.innerHTML = '';
+    busy = false;
+    if (!finished) { finished = true; ctx.finish(''); }
+  }
+  function run() {
+    if (busy) return; busy = true;
+    timers.forEach(clearTimeout); timers = [];
+    slot.innerHTML = '';
+    if (reduce) {
+      grey(1);
+      slot.innerHTML = '<span class="cn-all">' + SIGNALS.map(p => esc(p[0]) + ' — ' + esc(p[1])).join(' ') + '</span>';
+      later(showEnd, 50); return;
+    }
+    ph.style.transition = 'none'; grey(0);
+    void ph.offsetWidth; ph.style.transition = '';
+    const STEP = 2500;
+    SIGNALS.forEach((p, i) => {
+      later(() => {
+        slot.innerHTML = '<span class="cn-pair"><b class="a">' + esc(p[0]) + '</b><i>en</i><b class="b">' + esc(p[1]) + '</b></span>';
+        const el = $('.cn-pair', slot);
+        requestAnimationFrame(() => el.classList.add('in'));
+        later(() => el.classList.add('two'), 650);
+        later(() => { grey((i + 1) / SIGNALS.length); }, 650);
+        later(() => el.classList.add('out'), STEP - 380);
+      }, 900 + i * STEP);
+    });
+    later(showEnd, 900 + SIGNALS.length * STEP);
+  }
+  card.addEventListener('click', () => { if (finished && !busy) run(); });
+  grey(0);
+  later(run, 400);
+};
+
+ENG.overgave = (root, ctx) => {
+  const BLOG_URL = '';
+  const PAIRS = [['Vasthouden', 'loslaten'], ['Sturen', 'stromen'], ['Moeten', 'mogen'], ['Dichtknijpen', 'open handen'], ['Haast', 'vertrouwen'], ['Zelf doen', 'laten gebeuren']];
+  const END = 'Het komt, zodra jij het laat.';
+  let alive = true, timers = [], busy = false, finished = false;
+  ctx.onClose(() => { alive = false; timers.forEach(clearTimeout); });
+  const later = (fn, ms) => { timers.push(setTimeout(() => { if (alive) fn(); }, ms)); };
+  root.innerHTML =
+    '<button class="cn-card ovg" type="button" aria-label="Overgave. Overgave geeft je resultaat de ruimte om te komen. Tik om de kaart nog een keer te zien.">' +
+    '<span class="cn-ph"></span><span class="cn-shade"></span>' +
+    '<i class="gc a"></i><i class="gc b"></i><i class="gc c"></i><i class="gc d"></i>' +
+    '<span class="cn-txt">' +
+    '<span class="cn-line">Overgave geeft je resultaat de ruimte om te komen.</span><span class="cn-rule"></span>' +
+    '<span class="cn-slot" aria-live="off"></span><span class="cn-end in">' + esc(END) + '</span></span></button>';
+  const more = document.createElement('div');
+  more.className = 'cn-more';
+  more.innerHTML = '<p>Overgave is geen opgeven. Het is bewegen zonder alles te willen vastzetten of sturen, zodat wat jij in gang zet de ruimte krijgt om door te werken naar het resultaat.</p>' + (BLOG_URL ? '<a class="cn-more-link" href="' + BLOG_URL + '" target="_blank" rel="noopener">Lees verder op het blog <span aria-hidden="true">→</span></a>' : '');
+  root.appendChild(more);
+  const link = $('.cn-more-link', more); if (link) link.addEventListener('click', e => { if (!BLOG_URL) { e.preventDefault(); toast('De link naar het blog volgt nog'); } });
+  const card = $('.cn-card', root), ph = $('.cn-ph', root), slot = $('.cn-slot', root);
+  const grey = () => { };
+  function showEnd() {
+    slot.innerHTML = '';
+    busy = false;
+    if (!finished) { finished = true; ctx.finish(''); }
+  }
+  function run() {
+    if (busy) return; busy = true;
+    timers.forEach(clearTimeout); timers = [];
+    slot.innerHTML = '';
+    if (reduce) {
+      grey(1);
+      slot.innerHTML = '<span class="cn-all">' + PAIRS.map(p => esc(p[0]) + ' en ' + esc(p[1])).join('. ') + '.</span>';
+      later(showEnd, 50); return;
+    }
+    ph.style.transition = 'none'; grey(0);
+    void ph.offsetWidth; ph.style.transition = '';
+    const STEP = 2500;
+    PAIRS.forEach((p, i) => {
+      later(() => {
+        slot.innerHTML = '<span class="cn-pair"><b class="a">' + esc(p[0]) + '</b><i>en</i><b class="b">' + esc(p[1]) + '</b></span>';
+        const el = $('.cn-pair', slot);
+        requestAnimationFrame(() => el.classList.add('in'));
+        later(() => el.classList.add('two'), 650);
+        later(() => { grey((i + 1) / PAIRS.length); }, 650);
+        later(() => el.classList.add('out'), STEP - 380);
+      }, 900 + i * STEP);
+    });
+    later(showEnd, 900 + PAIRS.length * STEP);
+  }
+  card.addEventListener('click', () => { if (finished && !busy) run(); });
+  grey(0);
+  later(run, 400);
+};
+
+ENG.timer = (root, ctx) => {
+  const D = ctx.data, T = D.secs;
+  root.innerHTML = '<div class="dial">' + ringSvg + '<div class="dialtxt">' + mmss(T) + '</div></div><button class="btn big" type="button">Start</button><button class="linklike" type="button" hidden>Voor de demo: sla de tijd over</button>';
+  const bar = $('.bar', root), tx = $('.dialtxt', root), btn = $('.btn', root), skip = $('.linklike', root);
+  bar.style.strokeDasharray = CIRC; bar.style.strokeDashoffset = CIRC;
+  let t0 = 0, raf = 0, running = false, offset = 0;
+  function tick(now) {
+    if (!running) return;
+    const el = (now - t0) / 1000 + offset, p = Math.min(1, el / T);
+    bar.style.strokeDashoffset = CIRC * (1 - p); tx.textContent = mmss(T - el);
+    if (p >= 1) { running = false; tx.textContent = 'Klaar'; btn.hidden = true; skip.hidden = true; ctx.finish(D.end); return; }
+    raf = requestAnimationFrame(tick);
+  }
+  btn.addEventListener('click', () => { running = true; t0 = performance.now(); btn.hidden = true; skip.hidden = false; raf = requestAnimationFrame(tick); });
+  skip.addEventListener('click', () => { offset = T; });
+  ctx.onClose(() => { running = false; cancelAnimationFrame(raf); });
+};
+
+ENG.rad = (root, ctx) => {
+  const N = NEE.length, step = 360 / N;
+  let paths = '';
+  for (let i = 0; i < N; i++) {
+    const a1 = (-90 + i * step) * Math.PI / 180, a2 = (-90 + (i + 1) * step) * Math.PI / 180, R = 124;
+    const mid = -90 + (i + 0.5) * step, fl = mid > 90 && mid < 270;
+    const fillc = i % 2 ? '#2d1759' : '#44267f';
+    paths += '<path d="M0 0 L' + (R * Math.cos(a1)).toFixed(1) + ' ' + (R * Math.sin(a1)).toFixed(1) + ' A' + R + ' ' + R + ' 0 0 1 ' + (R * Math.cos(a2)).toFixed(1) + ' ' + (R * Math.sin(a2)).toFixed(1) + ' Z" fill="' + fillc + '" stroke="#D4AF6A" stroke-width="1"/>' +
+      '<text class="wlab" transform="rotate(' + (fl ? mid + 180 : mid) + ')" x="' + (fl ? -108 : 108) + '" y="4" text-anchor="' + (fl ? 'start' : 'end') + '">' + esc(NEE[i].who) + '</text>';
+  }
+  root.innerHTML =
+    '<div class="wheelbox"><div class="pointer" aria-hidden="true"></div><div class="wheelwrap"><svg viewBox="-130 -130 260 260" aria-hidden="true"><circle r="128" fill="#12091f" stroke="#D4AF6A" stroke-width="2"/>' + paths + '<circle r="14" fill="#EBCF92"/></svg></div></div>' +
+    '<button class="btn big" type="button">Draai</button><div class="res" aria-live="polite"></div>';
+  const wrap = $('.wheelwrap', root), btn = $('.btn', root), res = $('.res', root);
+  let cum = 0, spinning = false;
+  btn.addEventListener('click', () => {
+    if (spinning) return; spinning = true; btn.disabled = true; res.innerHTML = '';
+    const idx = Math.floor(Math.random() * N), jit = (Math.random() - 0.5) * (step * 0.6);
+    const c = idx * step + step / 2 + jit;
+    const delta = (((-c - cum) % 360) + 360) % 360;
+    cum += 360 * 4 + delta;
+    wrap.style.transform = 'rotate(' + cum + 'deg)';
+    setTimeout(() => {
+      spinning = false; btn.disabled = false; btn.textContent = 'Draai nog eens';
+      const n = NEE[idx]; state.nee = n.who;
+      res.innerHTML = '<div class="neecard"><p class="hname">Een nee voor: ' + esc(n.who) + '</p><p class="nee">' + esc(n.text) + '</p><button class="btn ghost big" type="button">Kopieer deze nee</button></div>';
+      $('.ghost', res).addEventListener('click', () => {
+        try { navigator.clipboard.writeText(n.text).then(() => toast('Gekopieerd. Plak hem waar je wilt.'), () => toast('Kopiëren lukt hier niet. Houd de tekst ingedrukt.')); }
+        catch (e) { toast('Kopiëren lukt hier niet. Houd de tekst ingedrukt.'); }
+      });
+      ctx.finish('Deze nee is van jou. Je mag hem versturen.');
+    }, reduce ? 50 : 3500);
+  });
+};
+
+ENG.recept = (root, ctx) => {
+  root.innerHTML = '<p class="glab">Het moment</p><div class="chips" data-g="m"></div><p class="glab">Het ingrediënt</p><div class="chips" data-g="i"></div><button class="btn big" type="button" disabled>Bak het</button><div class="out"></div>';
+  let m = null, ing = null;
+  const btn = $('.btn', root), out = $('.out', root);
+  function chips(sel, list, set) {
+    const box = $(sel, root);
+    list.forEach(t => {
+      const c = h('button', 'chip', esc(t)); c.type = 'button'; c.setAttribute('aria-pressed', 'false');
+      c.addEventListener('click', () => { $$('.chip', box).forEach(x => x.setAttribute('aria-pressed', 'false')); c.setAttribute('aria-pressed', 'true'); set(t); btn.disabled = !(m && ing); });
+      box.appendChild(c);
+    });
+  }
+  chips('[data-g=m]', MOMENTEN, t => m = t);
+  chips('[data-g=i]', Object.keys(INGR), t => ing = t);
+  btn.addEventListener('click', () => {
+    state.recipe = ing;
+    out.innerHTML = '<div class="recipe"><p class="rt">Recept: ' + esc(m) + '</p><ul><li>2 dl ' + esc(ing.toLowerCase()) + '</li><li>1 snufje humor</li><li>Een flinke lepel eigen tempo</li></ul><p>Roer niet te veel. Bak op eigen temperatuur tot het goudbruin is.</p><p class="rr">' + esc(INGR[ing]) + '</p></div>';
+    ctx.finish('Probeer dit moment deze week met één ander ingrediënt.');
+  });
+};
+
+ENG.teller = (root, ctx) => {
+  root.innerHTML = '<button class="tap" type="button"><b>0</b>nog even</button><p class="whisper" aria-live="polite">Nog geen nog even. Dat komt wel.</p><button class="btn ghost big" type="button">Klaar voor vandaag</button>';
+  const tap = $('.tap', root), b = $('b', root), wh = $('.whisper', root);
+  let n = 0;
+  tap.addEventListener('click', () => {
+    n++; b.textContent = n; state.nog = n;
+    wh.textContent = n <= 3 ? 'Prima, dat gaat nog.' : n <= 7 ? 'Je dag loopt vol met nog evens.' : 'Dit is een marathon van nog evens.';
+  });
+  $('.btn', root).addEventListener('click', () => {
+    state.nog = n;
+    ctx.finish(n === 0 ? 'Nul keer nog even. Dat is verdacht goed.' : 'Vandaag zei je ' + n + ' keer nog even. Elke keer duurde het langer dan even.');
+  });
+};
+
+ENG.doe = (root, ctx) => {
+  root.innerHTML = '<button class="btn big" type="button">Gedaan</button>';
+  $('.btn', root).addEventListener('click', e => { e.target.disabled = true; e.target.textContent = 'Gedaan'; ctx.finish(ctx.data.end); });
+};
+
+ENG.kies = (root, ctx) => {
+  root.innerHTML = '<div class="opts"></div>';
+  const box = $('.opts', root);
+  ctx.data.opts.forEach((o, i) => {
+    const b = h('button', 'opt', esc(o[0])); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => {
+      $$('.opt', box).forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true');
+      if (ctx.day === 14) state.brein = i; else state.weer = i;
+      ctx.finish(o[1]);
+    });
+    box.appendChild(b);
+  });
+};
+
+ENG.luister = (root, ctx) => {
+  const D = ctx.data;
+  let bars = ''; for (let i = 0; i < 28; i++) bars += '<span style="--i:' + i + '"></span>';
+  root.innerHTML = '<div class="wave" aria-hidden="true">' + bars + '</div><p class="script">' + esc(D.script) + '</p><button class="btn big" type="button">Afspelen</button><button class="linklike" type="button" hidden>Ik heb het gelezen</button><p class="whisper" aria-live="polite"></p>';
+  const wave = $('.wave', root), btn = $('.btn', root), alt = $('.linklike', root), wh = $('.whisper', root);
+  let done = false;
+  function end() { if (done) return; done = true; wave.classList.remove('on'); btn.disabled = true; alt.hidden = true; ctx.finish(D.end); }
+  btn.addEventListener('click', () => {
+    alt.hidden = false;
+    if (!('speechSynthesis' in window)) { wh.textContent = 'Dit toestel heeft geen voorleesstem. Lees de tekst zelf hardop.'; return; }
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(D.script); u.lang = 'nl-NL'; u.rate = 0.85;
+      u.onstart = () => { wave.classList.add('on'); wh.textContent = ''; };
+      u.onend = end; u.onerror = () => { wave.classList.remove('on'); wh.textContent = 'De voorleesstem werkt hier niet. Lees de tekst zelf hardop.'; };
+      speechSynthesis.speak(u);
+      setTimeout(() => { if (!wave.classList.contains('on') && !done) wh.textContent = 'Hoor je niets? Lees de tekst dan zelf hardop.'; }, 2000);
+    } catch (e) { wh.textContent = 'De voorleesstem werkt hier niet. Lees de tekst zelf hardop.'; }
+  });
+  alt.addEventListener('click', end);
+  ctx.onClose(() => { try { speechSynthesis.cancel(); } catch (e) { } });
+};
+
+ENG.les = (root, ctx) => {
+  root.innerHTML =
+    '<div class="ls">' +
+    '<div class="ls-hero ls-r1"><p class="ls-over"><span>✦</span>Kirsten vertelt<span>✦</span></p><h3 class="ls-title">Sta jezelf toe om weer te dromen</h3></div>' +
+    '<div class="ls-card ls-a ls-r2"><div class="ls-vid">' +
+    '<video class="ls-video" playsinline preload="metadata" poster="media/poster.jpg" src="media/les.mp4"></video>' +
+    '<button class="ls-play" type="button" aria-label="Video afspelen"><span class="ls-pring"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg></button>' +
+    '<span class="ls-dur">10:45</span></div></div>' +
+    '<div class="ls-div ls-r3"><i></i><b>✦</b><i></i></div>' +
+    '<div class="ls-liv ls-r4"><p class="ls-livk">Wat je hoort</p><div class="ls-hear"><p>“Dit moeten we doen.”</p><p>“Dit wordt van je verwacht.”</p><p>“Dit is de logische volgende stap.”</p></div>' +
+    '<div class="ls-sep"><i></i><b>✦</b><i></i></div><p class="ls-livk ls-ans">Het antwoord</p><p class="ls-livb">Neem het gevoel van je droom nu al mee en je maakt andere keuzes.</p></div>' +
+    '</div>';
+  const wrap = $('.ls', root), v = $('.ls-video', root), pb = $('.ls-play', root), dur = $('.ls-dur', root); let done = false;
+  const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const st = $('.sheet-title', ctx.sheet); if (st) st.innerHTML = '<span class="st-small">Een cadeau uit</span> <span class="st-big">Timebending® LIV</span>';
+  setTimeout(() => sparkle($('.ls-hero', root)), reduce ? 0 : 500);
+  pb.addEventListener('click', () => { v.setAttribute('controls', ''); v.play(); });
+  v.addEventListener('play', () => wrap.classList.add('vplay'));
+  v.addEventListener('loadedmetadata', () => { if (isFinite(v.duration)) dur.textContent = fmt(v.duration); });
+  v.addEventListener('ended', () => { if (!done) { done = true; ctx.finish(ctx.data.end); } });
+  ctx.onClose(() => { v.pause(); });
+};
+
+ENG.droom = (root, ctx) => {
+  const FOTOS = [['rust', 'Rust'], ['licht', 'Licht'], ['thuis', 'Thuis'], ['magie', 'Magie'], ['liefde', 'Liefde'], ['nu', 'Nu']];
+  let foto = 'rust', blob = null;
+  root.innerHTML =
+    '<div class="dr-form"><label for="dr-zin" class="glab">Waar verlang je naar?</label>' +
+    '<textarea class="field dr-zin" id="dr-zin" rows="2" maxlength="90" autocomplete="off" placeholder="bijvoorbeeld: een ochtend waarin niets hoeft"></textarea>' +
+    '<p class="glab dr-lab">Kies een achtergrond</p><div class="dr-fotos" role="group" aria-label="Achtergrond">' +
+    FOTOS.map(f => '<button type="button" class="dr-foto' + (f[0] === foto ? ' on' : '') + '" data-f="' + f[0] + '" aria-label="' + f[1] + '" style="background-image:url(k/' + f[0] + '.jpg)"></button>').join('') +
+    '</div><button class="btn big dr-maak" type="button" disabled>Maak mijn droomkaart</button>' +
+    '<p class="dr-note">Je zin blijft op jouw telefoon. Hij wordt nergens opgeslagen.</p></div>' +
+    '<div class="dr-result" hidden><img class="dr-img" alt="Jouw droomkaart"><p class="dr-tip">Op je telefoon: houd je vinger op de kaart en kies Bewaar. Of gebruik de knop hieronder.</p>' +
+    '<div class="sharebox"><button class="btn big dr-save" type="button">Bewaar als achtergrond</button><button class="btn ghost big dr-again" type="button">Anders maken</button></div></div>';
+  const f = $('.dr-zin', root), mk2 = $('.dr-maak', root), form = $('.dr-form', root), res = $('.dr-result', root), img = $('.dr-img', root);
+  f.addEventListener('input', () => { mk2.disabled = !f.value.trim(); });
+  $$('.dr-foto', root).forEach(b => b.addEventListener('click', () => { foto = b.dataset.f; $$('.dr-foto', root).forEach(x => x.classList.toggle('on', x === b)); }));
+  function wrap(c, text, maxW) {
+    const words = text.split(/\s+/), lines = []; let cur = '';
+    words.forEach(w => { const t = cur ? cur + ' ' + w : w; if (c.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; });
+    if (cur) lines.push(cur); return lines;
+  }
+  function draw(done) {
+    const W = 1080, H = 1920, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cv.getContext('2d'), im = new Image();
+    im.onload = () => {
+      const s = Math.max(W / im.width, H / im.height), w = im.width * s, h = im.height * s;
+      c.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+      const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(14,5,22,.55)'); g.addColorStop(.45, 'rgba(14,5,22,.35)'); g.addColorStop(1, 'rgba(14,5,22,.8)');
+      c.fillStyle = g; c.fillRect(0, 0, W, H);
+      c.strokeStyle = 'rgba(241,227,189,.75)'; c.lineWidth = 3; c.strokeRect(56, 56, W - 112, H - 112);
+      c.strokeStyle = 'rgba(241,227,189,.35)'; c.lineWidth = 1.5; c.strokeRect(74, 74, W - 148, H - 148);
+      c.textAlign = 'center'; c.fillStyle = '#f1e3bd';
+      c.font = '500 34px Inter, Arial, sans-serif'; if ('letterSpacing' in c) c.letterSpacing = '10px';
+      c.fillText('MIJN DROOM', W / 2, 700);
+      if ('letterSpacing' in c) c.letterSpacing = '0px';
+      const txt = f.value.trim(); let fs = 84, lines;
+      do { c.font = 'italic 500 ' + fs + 'px "Playfair Display", Georgia, serif'; lines = wrap(c, txt, W - 270); fs -= 4; } while ((lines.length > 5 || lines.some(l => c.measureText(l).width > W - 250)) && fs > 40);
+      const lh = (fs + 4) * 1.3, y0 = 960 - (lines.length - 1) * lh / 2;
+      c.fillStyle = '#fbf3de'; c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 24;
+      lines.forEach((l, i) => c.fillText(l, W / 2, y0 + i * lh));
+      c.shadowBlur = 0; c.fillStyle = '#d9b867'; c.fillRect(W / 2 - 40, y0 + (lines.length - 1) * lh + 90, 80, 3);
+      c.fillStyle = 'rgba(241,227,189,.85)'; c.font = '500 28px Inter, Arial, sans-serif'; if ('letterSpacing' in c) c.letterSpacing = '8px';
+      c.fillText('TIMEBENDING®', W / 2, H - 120);
+      cv.toBlob(b => { blob = b; done(cv.toDataURL('image/png')); }, 'image/png');
+    };
+    im.onerror = () => { toast('De foto laadde niet. Probeer het nog eens.'); };
+    im.src = 'k/' + foto + '.jpg';
+  }
+  mk2.addEventListener('click', () => {
+    mk2.disabled = true;
+    const go = () => draw(url => { img.src = url; form.hidden = true; res.hidden = false; ctx.finish(ctx.data.end); mk2.disabled = false; });
+    if (document.fonts && document.fonts.load) document.fonts.load('italic 500 60px "Playfair Display"').then(go, go); else go();
+  });
+  $('.dr-again', root).addEventListener('click', () => { res.hidden = true; form.hidden = false; f.focus(); });
+  $('.dr-save', root).addEventListener('click', () => {
+    if (!blob) return;
+    const file = new File([blob], 'droomkaart.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(() => { }); return; }
+    const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = 'droomkaart.png'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 4000); toast('Je droomkaart wordt bewaard.');
+  });
+};
+
+ENG.galerij = (root, ctx) => {
+  const KEY = 'tbk-galerij-v1';
+  const MAANDEN = ['Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni', 'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December'];
+  let S = { route: null, per: 1, items: {} };
+  try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') S = Object.assign(S, o); } catch (e) { }
+  if (!S.items || typeof S.items !== 'object') S.items = {};
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
+  const slots = () => S.route === 'dec'
+    ? Array.from({ length: 24 }, (_, i) => ({ id: 'd' + (i + 1), label: (i + 1) + ' december', locked: (i + 1) > today }))
+    : MAANDEN.flatMap((m, i) => Array.from({ length: S.per }, (_, k) => ({ id: 'm' + (i + 1) + (k ? 'b' : 'a'), label: m, locked: false })));
+  const filled = () => slots().filter(x => S.items[x.id]);
+  const setBg = (el, img) => { el.style.backgroundImage = 'url(' + img + ')'; };
+  const gl = () => { const n = h('div', 'gl'); root.innerHTML = ''; root.appendChild(n); return n; };
+  let justHung = null, focusId = null;
+  ctx.sheet.classList.add('gl-on');
+  ctx.onClose(() => ctx.sheet.classList.remove('gl-on'));
+
+  /* voorbeeldbeelden voor de intro */
+  const SC = (id, a, b, c, body) => '<svg viewBox="0 0 220 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset=".55" stop-color="' + b + '"/><stop offset="1" stop-color="' + c + '"/></linearGradient></defs><rect width="220" height="330" fill="url(#' + id + ')"/>' + body + '</svg>';
+  const SCENES = [
+    SC('gs0', '#ffb98e', '#e0708f', '#3a1440', '<circle cx="110" cy="150" r="48" fill="#ffe6b8" opacity=".92"/><circle cx="110" cy="150" r="74" fill="#ffd9a0" opacity=".18"/><path d="M0 218 Q55 192 110 212 T220 206 V330 H0Z" fill="#2a0d2f"/>'),
+    SC('gs1', '#5a2760', '#2c0f33', '#14061a', '<path d="M78 170h64v34a32 32 0 0 1-64 0z" fill="#f3dca0"/><path d="M142 178h14a12 12 0 0 1 0 24h-14" fill="none" stroke="#f3dca0" stroke-width="6"/><path d="M96 150c-8-14 8-20 0-34M114 152c-8-14 8-20 0-34M132 150c-8-14 8-20 0-34" fill="none" stroke="#fff3d4" stroke-width="3" stroke-linecap="round" opacity=".6"/><ellipse cx="110" cy="246" rx="62" ry="8" fill="#000" opacity=".25"/>'),
+    SC('gs2', '#cfe9d6', '#5fa58c', '#16423f', '<circle cx="160" cy="92" r="26" fill="#fff6d8" opacity=".9"/><path d="M0 200Q60 150 120 190T220 170V330H0Z" fill="#2c7a68"/><path d="M0 250Q70 210 130 240T220 225V330H0Z" fill="#164a45"/><path d="M104 330Q112 270 140 240" fill="none" stroke="#f3dca0" stroke-width="10" opacity=".55"/>'),
+    SC('gs3', '#2b2a6e', '#171548', '#0a0922', '<circle cx="150" cy="96" r="22" fill="#fff3d4"/><circle cx="160" cy="90" r="20" fill="#2b2a6e"/><g fill="#fff3d4"><circle cx="40" cy="60" r="1.8"/><circle cx="80" cy="110" r="1.4"/><circle cx="60" cy="170" r="1.6"/><circle cx="190" cy="170" r="1.5"/><circle cx="120" cy="50" r="1.6"/><circle cx="30" cy="130" r="1.2"/><circle cx="175" cy="40" r="1.3"/></g><path d="M0 250Q80 225 150 250T220 240V330H0Z" fill="#06051a"/>'),
+    SC('gs4', '#6b2a4d', '#341033', '#14061a', '<circle cx="64" cy="150" r="64" fill="#ffd28a" opacity=".16"/><circle cx="156" cy="140" r="70" fill="#ffd28a" opacity=".14"/><path d="M60 178h8v50h-8zM152 168h8v60h-8z" fill="#f3dca0"/><path d="M64 150c-6 10 6 16 0 26M156 138c-6 10 6 16 0 26" fill="none" stroke="#ffd28a" stroke-width="5" stroke-linecap="round"/><rect x="0" y="238" width="220" height="92" fill="#240a28"/><ellipse cx="110" cy="252" rx="80" ry="9" fill="#f3dca0" opacity=".25"/>')
+  ];
+  const SAMPFOTO = ['rust', 'terug', 'los', 'thuis', 'vieren'];
+  const SAMPLES = [
+    ['3 december', 'De eerste ochtend zonder haast'], ['8 december', 'Thee, en niemand die iets van me wilde'],
+    ['14 december', 'Een wandeling zonder telefoon'], ['19 december', 'De stilte na een drukke week'], ['24 december', 'Iedereen aan één tafel']
+  ];
+
+  function card(o) {
+    const has = !!(o.img || o.scene);
+    return '<button type="button" class="gl-card' + (has ? ' on' : ' empty') + (o.locked ? ' lock' : '') + (o.drop ? ' drop' : '') + '" data-id="' + esc(o.id || '') + '">' +
+      (o.scene ? '<span class="gl-scene">' + o.scene + '</span>' : '') + (o.img ? '<span class="gl-ph"></span>' : '') +
+      '<span class="gl-shade"></span><i class="gc a"></i><i class="gc b"></i><i class="gc c"></i><i class="gc d"></i><i class="gl-orn"></i>' +
+      (has ? '' : '<span class="gl-plus"><b>' + (o.locked ? '' : '+') + '</b></span>') +
+      '<span class="gl-txt"><span class="gl-word">' + esc(o.label) + '</span>' +
+      (o.line ? '<span class="gl-line">' + esc(o.line) + '</span>' : '') +
+      (o.locked ? '<span class="gl-line">op zijn eigen dag</span>' : '') + '</span><i class="gl-shine"></i></button>';
+  }
+  const flowHtml = (cards, big, mini) => '<div class="gl-flow' + (big ? ' big' : '') + (mini ? ' mini' : '') + '"><div class="gl-track">' + cards.join('') + '</div></div>';
+
+  /* de draaiende rij kaarten */
+  function flow(box, o) {
+    o = o || {};
+    const tr = $('.gl-track', box), cs = $$('.gl-card', tr); let cur = -1, raf = 0, timer = 0;
+    const mid = () => tr.scrollLeft + tr.clientWidth / 2;
+    const idx = () => { const c = mid(); let b = 0, bd = 1e9; cs.forEach((el, i) => { const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - c); if (d < bd) { bd = d; b = i; } }); return b; };
+    const paint = () => {
+      raf = 0; const c = mid();
+      cs.forEach(el => {
+        const a = Math.max(-2.2, Math.min(2.2, (el.offsetLeft + el.offsetWidth / 2 - c) / (el.offsetWidth * .62))), ab = Math.min(1, Math.abs(a));
+        el.style.transform = 'rotateY(' + (-a * 34).toFixed(1) + 'deg) scale(' + (1 - ab * .14).toFixed(3) + ')';
+        el.style.opacity = (1 - ab * .38).toFixed(2); el.style.zIndex = String(20 - Math.round(Math.abs(a) * 4));
+      });
+      const i = idx(); if (i !== cur) { cur = i; if (o.onIndex) o.onIndex(i); }
+    };
+    const go = (i, smooth) => { const el = cs[i]; if (!el) return; tr.scrollTo({ left: el.offsetLeft + el.offsetWidth / 2 - tr.clientWidth / 2, behavior: (smooth && !reduce) ? 'smooth' : 'auto' }); };
+    const stop = () => { clearInterval(timer); timer = 0; };
+    tr.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(paint); }, { passive: true });
+    ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(ev => tr.addEventListener(ev, stop, { passive: true }));
+    cs.forEach((el, i) => el.addEventListener('click', () => { if (i !== idx()) { stop(); go(i, true); } else if (o.onTap) o.onTap(i, el); }));
+    ctx.onClose(stop);
+    go(o.start || 0, false); paint();
+    if (o.auto && !reduce) setTimeout(() => { if (!timer) timer = setInterval(() => go((idx() + 1) % cs.length, true), o.auto); }, 1400);
+    return { go, idx, stop };
+  }
+
+  function fit(file) {
+    const draw = src => new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => {
+        try {
+          const W = 640, H = 960, c = document.createElement('canvas'); c.width = W; c.height = H;
+          const x = c.getContext('2d'), s = Math.max(W / im.width, H / im.height), w = im.width * s, hh = im.height * s;
+          x.drawImage(im, (W - w) / 2, (H - hh) / 2, w, hh);
+          res(c.toDataURL('image/jpeg', 0.78));
+        } catch (e) { rej(e); }
+      };
+      im.onerror = rej; im.src = src;
+    });
+    return new Promise((res, rej) => {
+      let u = '';
+      try { u = URL.createObjectURL(file); } catch (e) { }
+      const viaReader = () => { const r = new FileReader(); r.onload = () => draw(r.result).then(res, rej); r.onerror = rej; r.readAsDataURL(file); };
+      if (!u) { viaReader(); return; }
+      draw(u).then(d => { URL.revokeObjectURL(u); res(d); }, () => { try { URL.revokeObjectURL(u); } catch (e) { } viaReader(); });
+    });
+  }
+
+  const KF = ['rust', 'terug', 'licht', 'thuis', 'liefde', 'verb', 'magie', 'los', 'ritme', 'blij', 'vieren', 'nu'];
+  function storyHtml() {
+    /* zo ziet een fotomap eruit: strak op elkaar, dubbele foto's, schermafbeeldingen en rommel. p = foto, d = bijna dezelfde, net anders genomen, s = schermafbeelding, g = close-up van niks. d is bijna dezelfde foto, net iets anders genomen */
+    const MAP = [['p', 5, 't'], ['p', 5, ''], ['p', 2, 'w'], ['g'], ['s'], ['p', 0, ''], ['p', 9, 'b'], ['d', 9, ''], ['p', 3, ''], ['p', 4, 't'], ['p', 6, ''], ['g', 0, 'w'], ['s'], ['p', 1, ''], ['d', 1, ''], ['p', 7, 'w'], ['p', 10, ''], ['p', 11, 'b'], ['s', 0, 'w'], ['p', 8, ''], ['p', 2, ''], ['d', 2, ''], ['p', 0, 't'], ['g'], ['p', 5, ''], ['p', 3, 'w'], ['s'], ['p', 6, ''], ['d', 6, ''], ['p', 4, ''], ['p', 9, 't'], ['p', 11, ''], ['g', 0, 'w'], ['p', 1, ''], ['s'], ['p', 7, ''], ['p', 10, 'w'], ['d', 10, ''], ['p', 8, 'b'], ['g'], ['p', 0, ''], ['p', 2, 't'], ['s'], ['p', 5, 'w'], ['p', 3, ''], ['d', 3, ''], ['p', 6, '']];
+    const tiles = MAP.map((m, k) => m[0] === 's' ? '<i class="sc ' + (m[2] || '') + '"><u></u><u></u><u></u></i>' : m[0] === 'g' ? '<i class="gr ' + (m[2] || '') + '"></i>' : '<i class="' + (m[2] || '') + '" style="background-image:url(k/' + KF[m[1]] + '.jpg)' + (m[0] === 'd' ? ';background-size:165%;background-position:' + ['18% 30%', '80% 20%', '30% 75%', '70% 60%'][k % 4] + ';filter:brightness(1.1) saturate(.9)' : '') + '"></i>').join('');
+    const T = [
+      'Op je telefoon staan duizenden foto’s. De meeste zie je nooit meer terug.',
+      'Een filmrolletje had ruimte voor 12, 24 of 36 opnames. Je koos goed wat je nam, en pas bij het afdrukken zag je hoe het geworden was.',
+      'Dat doen we hier ook. Elke keer één foto uit je gewone leven, met één zin waarom hij mag blijven.',
+      'Tijd rekt op als je er aandacht aan geeft. Op kerstdag hangt jouw galerie klaar en zie je hoeveel er is gebeurd.'
+    ];
+    const art = [
+      '<div class="gs-phone"><div class="gs-bar"><span>12:41</span><i></i></div><div class="gs-screen"><div class="gs-mosaic">' + tiles + '</div></div></div>',
+      '<div class="gs-film"><b></b><div><i style="background-image:url(k/rust.jpg)"></i><i style="background-image:url(k/licht.jpg)"></i><i style="background-image:url(k/vieren.jpg)"></i></div><b></b></div>',
+      '<div class="gs-one"><i style="background-image:url(k/thuis.jpg)"></i></div>',
+      '<div class="gs-nu" style="background-image:url(k/nu.jpg)"></div>'
+    ];
+    return '<div class="gl-story"><div class="gs-track">' + T.map((t, i) => '<section class="gs-pan gs' + i + '">' + art[i] + '<span class="gs-sh"></span><p>' + t + '</p></section>').join('') + '</div><div class="gs-dots">' + T.map((t, i) => '<span' + (i ? '' : ' class="on"') + '></span>').join('') + '</div></div>';
+  }
+  function storyRun(box) {
+    const tr = $('.gs-track', box), dots = $$('.gs-dots span', box); let timer = 0;
+    const idx = () => Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth));
+    const go = i => tr.scrollTo({ left: i * tr.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
+    tr.addEventListener('scroll', () => { const i = idx(); dots.forEach((d, k) => d.classList.toggle('on', k === i)); }, { passive: true });
+    const stop = () => { clearInterval(timer); timer = 0; };
+    ['pointerdown', 'touchstart', 'wheel'].forEach(ev => tr.addEventListener(ev, stop, { passive: true }));
+    dots.forEach((d, i) => d.addEventListener('click', () => { stop(); go(i); }));
+    ctx.onClose(stop);
+    if (!reduce) timer = setInterval(() => { const i = idx(); if (i >= dots.length - 1) { stop(); return; } go(i + 1); }, 5200);
+  }
+
+  function viewChoice() {
+    const n = gl();
+    const cnt = r => Object.keys(S.items).filter(k => k.charAt(0) === (r === 'dec' ? 'd' : 'm')).length;
+    const back = cnt('dec') + cnt('jaar') > 0;
+    const opt = (r, t, sub) => {
+      const c = cnt(r);
+      return '<button class="gl-opt' + (S.route === r ? ' cur' : '') + '" data-r="' + r + '" type="button"><b>' + t + '</b><span>' + sub + '</span>' +
+        (c ? '<em>' + c + (c === 1 ? ' foto hangt al. Verder met deze galerie.' : ' foto’s hangen al. Verder met deze galerie.') + '</em>' : '') + '</button>';
+    };
+    n.innerHTML =
+      '<div class="gl-title"><span>Jouw galerie</span></div>' +
+      storyHtml() +
+      flowHtml(SAMPLES.map((s, i) => card({ label: s[0], line: s[1], img: 'k/' + SAMPFOTO[i] + '.jpg' })), false, true) +
+      '<p class="gl-ct"></p>' +
+      '<div class="gl-steps">' +
+      '<div><b>1</b><span>Kies een foto, uit je telefoon of met een foto die je nu maakt.</span></div>' +
+      '<div><b>2</b><span>Schrijf één zin waarom hij mag blijven.</span></div>' +
+      '<div><b>3</b><span>Hij hangt in je galerie.</span></div></div>' +
+      '<p class="gl-q">Kies hoe je je galerie vult</p>' +
+      opt('dec', 'Alleen december', 'Elke dag één foto, tot kerstdag.') +
+      opt('jaar', 'Heel 2026', 'Elke maand één of twee foto’s.');
+    storyRun($('.gl-story', n));
+    $$('.gl-card', n).forEach((b, i) => setBg($('.gl-ph', b), 'k/' + SAMPFOTO[i] + '.jpg'));
+    const ct = $('.gl-ct', n);
+    flow($('.gl-flow', n), { start: 0, auto: 2900, onIndex: i => { ct.textContent = SAMPLES[i][0]; } });
+    $$('.gl-opt', n).forEach(b => b.addEventListener('click', () => { S.route = b.dataset.r; save(); viewWall(); }));
+  }
+
+  function viewWall() {
+    const n = gl(), list = slots(), got = list.filter(x => S.items[x.id]).length;
+    let start = list.findIndex(x => x.id === (focusId || justHung));
+    if (start < 0) start = Math.max(0, list.findIndex(x => !x.locked && !S.items[x.id]));
+    if (start < 0) start = 0;
+    n.innerHTML =
+      '<button class="gl-up" type="button">← Terug naar de keuze</button>' +
+      '<div class="gl-title sm"><span>' + (S.route === 'dec' ? 'December 2026' : 'Heel 2026') + '</span></div>' +
+      (S.route === 'jaar' ? '<div class="gl-per" role="group" aria-label="Foto’s per maand"><span>Per maand</span><button type="button" data-p="1" class="' + (S.per === 1 ? 'on' : '') + '">1</button><button type="button" data-p="2" class="' + (S.per === 2 ? 'on' : '') + '">2</button></div>' : '') +
+      '<p class="gl-count"><b>' + got + '</b> van ' + list.length + ' opgehangen</p>' +
+      flowHtml(list.map(x => card({ id: x.id, label: x.label, line: S.items[x.id] ? S.items[x.id].line : '', img: S.items[x.id] ? S.items[x.id].img : '', locked: x.locked && !S.items[x.id], drop: x.id === justHung }))) +
+      '<p class="gl-ct"></p><button class="btn big gl-act" type="button">Voeg een foto toe</button><p class="gl-hint">Veeg door je kaarten om een andere dag te kiezen.</p>' +
+      '<button class="btn big gl-open" type="button"' + (got ? '' : ' disabled') + '>Bekijk je galerie</button>' +
+      (preview ? '<button class="linklike gl-demo" type="button">Voorproef: vul met voorbeeldfoto’s</button><button class="linklike gl-clear" type="button">Voorproef: maak alles leeg</button>' : '');
+    const ct = $('.gl-ct', n), act = $('.gl-act', n); let curI = start;
+    act.addEventListener('click', () => {
+      const x = list[curI]; if (!x) return;
+      if (x.locked && !S.items[x.id]) { toast('Deze foto hang je op zijn eigen dag.'); return; }
+      viewEdit(x);
+    });
+    $$('.gl-card', n).forEach((b, i) => { const it = S.items[list[i].id]; if (it) setBg($('.gl-ph', b), it.img); });
+    flow($('.gl-flow', n), {
+      start, onIndex: i => {
+        ct.textContent = list[i].label + ' · ' + (i + 1) + ' van ' + list.length; curI = i;
+        const lk = list[i].locked && !S.items[list[i].id];
+        act.textContent = lk ? 'Op zijn eigen dag' : S.items[list[i].id] ? 'Wijzig deze foto' : 'Voeg een foto toe';
+        act.classList.toggle('off', lk);
+      },
+      onTap: i => {
+        if (list[i].locked && !S.items[list[i].id]) { toast('Deze foto hang je op zijn eigen dag.'); return; }
+        viewEdit(list[i]);
+      }
+    });
+    if (justHung && !reduce) setTimeout(() => { const el = $('.gl-card.drop', n); if (el) sparkle(el); }, 350);
+    justHung = null; focusId = null;
+    $$('.gl-per button', n).forEach(b => b.addEventListener('click', () => { S.per = +b.dataset.p; save(); viewWall(); }));
+    $('.gl-open', n).addEventListener('click', viewExpo);
+    $('.gl-up', n).addEventListener('click', viewChoice);
+    const dm = $('.gl-demo', n), cl = $('.gl-clear', n);
+    if (dm) dm.addEventListener('click', () => {
+      const L = ['De eerste ochtend zonder haast', 'Thee, en niemand die iets van me wilde', 'Een wandeling zonder telefoon', 'De stilte na een drukke week', 'Iedereen aan één tafel', 'Even alleen met mijn gedachten', 'Het licht in de keuken', 'Een kleine overwinning', 'Zomaar een mooi moment'];
+      list.filter(x => !x.locked).slice(0, 9).forEach((x, i) => { S.items[x.id] = { img: 'k/' + KF[(i * 3) % 12] + '.jpg', line: L[i % L.length] }; });
+      save(); viewWall();
+    });
+    if (cl) cl.addEventListener('click', () => { S.items = {}; save(); viewWall(); });
+  }
+
+  function viewEdit(slot) {
+    const n = gl(), old = S.items[slot.id]; let img = old ? old.img : null;
+    n.innerHTML =
+      '<button class="linklike gl-bk" type="button">← Terug naar de galerie</button>' +
+      '<div class="gl-edit"></div>' +
+      '<div class="gl-pick"><label class="btn ghost gl-choose" for="gl-f1">Kies een foto<input class="gl-f" type="file" accept="image/*" id="gl-f1"></label><label class="btn ghost gl-take" for="gl-f2">Maak een foto<input class="gl-f" type="file" accept="image/*" capture="environment" id="gl-f2"></label></div>' +
+      '<label class="glab" for="gl-line">Waarom mag deze foto blijven?</label>' +
+      '<input class="field" id="gl-line" type="text" maxlength="80" autocomplete="off" placeholder="bijvoorbeeld: de eerste ochtend zonder haast">' +
+      '<button class="btn big gl-hang" type="button" disabled>Hang hem op</button>' +
+      (old ? '<button class="linklike gl-del" type="button">Haal hem weg</button>' : '');
+    const box = $('.gl-edit', n), line = $('#gl-line', n), hang = $('.gl-hang', n);
+    const paint = () => {
+      box.innerHTML = card({ label: slot.label, line: line.value.trim(), img: img });
+      const c = $('.gl-card', box); if (img) setBg($('.gl-ph', c), img);
+      c.addEventListener('click', () => { try { $('#gl-f1', n).click(); } catch (e) { } });
+      hang.disabled = !img;
+    };
+    if (old) line.value = old.line || '';
+    paint();
+    line.addEventListener('input', paint);
+    const take = f => { if (!f) return; fit(f).then(d => { img = d; paint(); }, () => toast('Deze foto lukte niet. Probeer een andere.')); };
+    $('#gl-f1', n).addEventListener('change', e => take(e.target.files[0]));
+    $('#gl-f2', n).addEventListener('change', e => take(e.target.files[0]));
+    $('.gl-bk', n).addEventListener('click', () => { focusId = slot.id; viewWall(); });
+    hang.addEventListener('click', () => {
+      if (!img) return;
+      S.items[slot.id] = { img: img, line: line.value.trim() };
+      if (!save()) toast('Er is geen ruimte meer om deze foto te bewaren. Hij hangt nu tijdelijk.');
+      state.done[ctx.day] = true; justHung = slot.id; viewWall();
+    });
+    const del = $('.gl-del', n);
+    if (del) del.addEventListener('click', () => { delete S.items[slot.id]; save(); focusId = slot.id; viewWall(); });
+  }
+
+  function viewExpo() {
+    const items = filled(); if (!items.length) return;
+    state.done[ctx.day] = true;
+    const n = gl();
+    n.innerHTML =
+      '<div class="gl-expo"><button class="back gl-xb" type="button">← Foto’s wijzigen</button>' +
+      '<div class="gl-title"><span>Alleen mooie foto’s</span></div>' +
+      '<p class="gl-sub">Loop erdoor met iemand die je dierbaar is.</p>' +
+      flowHtml(items.map(x => card({ id: x.id, label: x.label, line: S.items[x.id].line, img: S.items[x.id].img })), true) +
+      '<p class="gl-ct"></p>' +
+      '<div class="gl-end"><h3>Het vloog voorbij en dit bleef hangen.</h3><button class="btn big gl-save" type="button">Bewaar als plaatje</button><button class="linklike gl-back2" type="button">Foto’s wijzigen</button></div></div>';
+    $$('.gl-card', n).forEach((b, i) => setBg($('.gl-ph', b), S.items[items[i].id].img));
+    const ct = $('.gl-ct', n);
+    flow($('.gl-flow', n), { start: 0, auto: 3300, onIndex: i => { ct.textContent = (i + 1) + ' van ' + items.length; } });
+    $('.gl-xb', n).addEventListener('click', viewWall); $('.gl-back2', n).addEventListener('click', viewWall);
+    $('.gl-save', n).addEventListener('click', () => poster(items));
+    setTimeout(() => sparkle($('.gl-flow', n)), reduce ? 0 : 500);
+    ctx.sheet.scrollTop = 0;
+  }
+
+  function poster(items) {
+    const cols = items.length <= 4 ? 2 : items.length <= 9 ? 3 : 4, rows = Math.ceil(items.length / cols);
+    const W = 1080, pad = 70, gap = 26, cw = (W - pad * 2 - gap * (cols - 1)) / cols, ch = cw * 1.25;
+    const top = 250, H = Math.round(top + rows * ch + (rows - 1) * gap + 200);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#3a1a45'); bg.addColorStop(1, '#170a1f'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    c.textAlign = 'center'; c.fillStyle = '#f1e3bd'; c.font = '500 34px Inter, Arial, sans-serif'; if ('letterSpacing' in c) c.letterSpacing = '10px';
+    c.fillText('MIJN GALERIE', W / 2, 130);
+    c.fillStyle = '#d9b867'; c.font = '500 28px Inter, Arial, sans-serif'; if ('letterSpacing' in c) c.letterSpacing = '8px';
+    c.fillText(S.route === 'dec' ? 'DECEMBER 2026' : '2026', W / 2, 180);
+    if ('letterSpacing' in c) c.letterSpacing = '0px';
+    Promise.all(items.map(x => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = S.items[x.id].img; }))).then(ims => {
+      ims.forEach((im, i) => {
+        const col = i % cols, row = Math.floor(i / cols);
+        const rowCount = Math.min(cols, items.length - row * cols), offset = (cols - rowCount) * (cw + gap) / 2;
+        const x = pad + offset + col * (cw + gap), y = top + row * (ch + gap);
+        c.fillStyle = '#f6f0e4'; c.fillRect(x, y, cw, ch);
+        const m = cw * 0.07; if (im) c.drawImage(im, x + m, y + m, cw - m * 2, ch - m * 2);
+        c.strokeStyle = '#d9b867'; c.lineWidth = 6; c.strokeRect(x, y, cw, ch);
+      });
+      c.fillStyle = 'rgba(241,227,189,.85)'; c.font = '500 28px Inter, Arial, sans-serif'; if ('letterSpacing' in c) c.letterSpacing = '8px';
+      c.fillText('TIMEBENDING®', W / 2, H - 80);
+      cv.toBlob(b => {
+        if (!b) { toast('Het plaatje maken lukte niet.'); return; }
+        const file = new File([b], 'mijn-galerie.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(() => { }); return; }
+        const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = 'mijn-galerie.png'; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(u), 4000); toast('Je galerie wordt bewaard.');
+      }, 'image/png');
+    });
+  }
+
+  viewChoice();
+};
+
+const KW_WOORDEN = [
+  "Avontuur","Authenticiteit","Zorgzaamheid","Compassie","Samenwerken","Moed",
+  "Creativiteit","Rechtvaardigheid","Flexibiliteit","Vergeving","Dankbaarheid","Eerlijkheid",
+  "Zelfstandigheid","Liefde","Openheid","Ordelijkheid","Volharding","Speelsheid",
+  "Bescherming","Respect","Verantwoordelijkheid","Meesterschap","Betrouwbaarheid","Vertrouwen",
+  "Resultaat","Onbaatzuchtigheid","Balans","Schoonheid","Bekwaamheid","Zelfvertrouwen",
+  "Daadkracht","Gulheid","Bescheidenheid","Integriteit","Gerechtigheid","Kennis",
+  "Leiderschap","Trouw","Geduld","Spiritualiteit","Wijsheid",
+  "Aanvaarding","Assertiviteit","Nieuwsgierigheid","Aanmoediging","Expressiviteit","Focus",
+  "Vriendelijkheid","Behulpzaamheid","IJver","Hartelijkheid","Aanwezigheid","Ondersteuning",
+  "Ambitie","Gemeenschapszin","Leergierigheid","Optimisme"
+];
+
+ENG.kernwaarden = (root, ctx) => {
+  const saved = state.kernwaarden[ctx.day];
+  if (saved && saved.done) {
+    root.innerHTML =
+      '<div class="kw-result"><p class="kw-result-line">Jij koos <b>' + saved.zeer + '</b> keer zeer belangrijk, <b>' + saved.belangrijk + '</b> keer belangrijk en <b>' + saved.niet + '</b> keer niet belangrijk.</p>' +
+      '<button class="btn ghost" type="button">Opnieuw sorteren</button></div>';
+    $('.btn', root).addEventListener('click', () => { state.kernwaarden[ctx.day] = null; start(); });
+    return;
+  }
+  start();
+
+  function start() {
+    let words = KW_WOORDEN.slice();
+    let index = 0;
+    const piles = { niet: [], belangrijk: [], zeer: [] };
+    const history = [];
+    root.innerHTML =
+      '<div class="kw">' +
+        '<div class="kw-progress"><div class="kw-bar"><i></i></div><span class="kw-count"></span></div>' +
+        '<button class="kw-back" type="button" disabled>&larr; vorige kaart</button>' +
+        '<div class="kw-stage"></div>' +
+        '<div class="kw-sort">' +
+          '<button class="kw-sbtn niet" type="button"><span>&times;</span>Niet belangrijk</button>' +
+          '<button class="kw-sbtn belangrijk" type="button"><span>&bull;</span>Belangrijk</button>' +
+          '<button class="kw-sbtn zeer" type="button"><span>&#9733;</span>Zeer belangrijk</button>' +
+        '</div>' +
+        '<div class="kw-addrow"><button class="kw-add" type="button">+ voeg je eigen woord toe</button></div>' +
+        '<div class="kw-piles">' +
+          '<div class="kw-pile niet"><b>0</b>niet belangrijk</div>' +
+          '<div class="kw-pile belangrijk"><b>0</b>belangrijk</div>' +
+          '<div class="kw-pile zeer"><b>0</b>zeer belangrijk</div>' +
+        '</div>' +
+      '</div>';
+
+    const stage = $('.kw-stage', root), bar = $('.kw-bar i', root), count = $('.kw-count', root), backBtn = $('.kw-back', root);
+    const sb = { niet: $('.kw-sbtn.niet', root), belangrijk: $('.kw-sbtn.belangrijk', root), zeer: $('.kw-sbtn.zeer', root) };
+    const pileEls = { niet: $('.kw-pile.niet b', root), belangrijk: $('.kw-pile.belangrijk b', root), zeer: $('.kw-pile.zeer b', root) };
+
+    function clearHi() { Object.values(sb).forEach(b => b.classList.remove('on')); }
+
+    const MAXF = 40, MINF = 12;
+    function render(hi) {
+      stage.innerHTML = '';
+      clearHi();
+      backBtn.disabled = history.length === 0;
+      if (index >= words.length) { finishUp(); return; }
+      const w = words[index], isOwn = w && w.own === true, text = isOwn ? w.text : w;
+      const card = h('div', 'kw-card kw-enter');
+      card.innerHTML = '<div class="kw-word" style="font-size:' + MAXF + 'px">' + esc(text) + '</div>' + (isOwn ? '<span class="kw-chip">jouw woord</span>' : '');
+      stage.appendChild(card);
+      requestAnimationFrame(() => {
+        card.classList.remove('kw-enter');
+        const wordEl = $('.kw-word', card);
+        let size = MAXF;
+        while (wordEl.scrollWidth > wordEl.clientWidth && size > MINF) { size -= 1; wordEl.style.fontSize = size + 'px'; }
+      });
+      if (hi) sb[hi].classList.add('on');
+      bar.style.width = (index / words.length * 100) + '%';
+      count.textContent = Math.min(index, words.length) + ' / ' + words.length;
+    }
+
+    function updatePiles() {
+      pileEls.niet.textContent = piles.niet.length;
+      pileEls.belangrijk.textContent = piles.belangrijk.length;
+      pileEls.zeer.textContent = piles.zeer.length;
+    }
+
+    function sortCur(cat, fly) {
+      const card = $('.kw-card', stage);
+      if (!card) return;
+      clearHi();
+      const cur = words[index], word = (cur && cur.own) ? cur.text : cur;
+      piles[cat].push(word); history.push({ cat });
+      updatePiles();
+      card.classList.add(fly);
+      setTimeout(() => { index++; render(); }, 280);
+    }
+    function goBack() {
+      if (!history.length) return;
+      const last = history.pop();
+      piles[last.cat].pop(); updatePiles();
+      index--; render(last.cat);
+    }
+    sb.niet.addEventListener('click', () => sortCur('niet', 'kw-fly-left'));
+    sb.belangrijk.addEventListener('click', () => sortCur('belangrijk', 'kw-fly-up'));
+    sb.zeer.addEventListener('click', () => sortCur('zeer', 'kw-fly-right'));
+    backBtn.addEventListener('click', goBack);
+
+    const addRow = $('.kw-addrow', root);
+    function openAdd() {
+      addRow.innerHTML = '<input class="kw-input" type="text" maxlength="24" placeholder="bijv. Avontuur"><button class="kw-confirm" type="button">Toevoegen</button>';
+      const inp = $('.kw-input', addRow); inp.focus();
+      $('.kw-confirm', addRow).addEventListener('click', () => {
+        const v = inp.value.trim();
+        if (v) words.splice(index + 1, 0, { text: v, own: true });
+        addRow.innerHTML = '<button class="kw-add" type="button">+ voeg je eigen woord toe</button>';
+        $('.kw-add', addRow).addEventListener('click', openAdd);
+      });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') $('.kw-confirm', addRow).click(); });
+    }
+    $('.kw-add', root).addEventListener('click', openAdd);
+
+    function saveAndFinish() {
+      state.kernwaarden[ctx.day] = { done: true, niet: piles.niet.length, belangrijk: piles.belangrijk.length, zeer: piles.zeer.length };
+      ctx.finish(piles.zeer.length + ' keer zeer belangrijk, ' + piles.belangrijk.length + ' keer belangrijk en ' + piles.niet.length + ' keer niet belangrijk voor jou.');
+    }
+
+    function renderTrim() {
+      root.innerHTML =
+        '<div class="kw-trim">' +
+          '<button class="kw-back" type="button" disabled>&larr; vorige</button>' +
+          '<p class="kw-trim-eyebrow">Jouw Zeer Belangrijke woorden</p>' +
+          '<p class="kw-trim-instruct"></p>' +
+          '<div class="kw-trim-grid"></div>' +
+        '</div>';
+      const instructEl = $('.kw-trim-instruct', root);
+      const gridEl = $('.kw-trim-grid', root);
+      const trimRoot = $('.kw-trim', root);
+      const trimBack = $('.kw-back', root);
+      const trimHistory = [];
+
+      function undo() {
+        if (!trimHistory.length) return;
+        const word = trimHistory.pop();
+        const bi = piles.belangrijk.lastIndexOf(word);
+        if (bi > -1) piles.belangrijk.splice(bi, 1);
+        piles.zeer.push(word);
+        updatePiles();
+        draw();
+      }
+      trimBack.addEventListener('click', undo);
+
+      function draw() {
+        trimBack.disabled = trimHistory.length === 0;
+        const n = piles.zeer.length;
+        gridEl.innerHTML = '';
+        if (n <= 10) {
+          instructEl.innerHTML = '<span class="kw-trim-done">Dit zijn jouw 10.</span>';
+          piles.zeer.forEach((word) => {
+            const chip = h('span', 'kw-trim-chip kw-trim-chip-fixed', esc(word));
+            gridEl.appendChild(chip);
+          });
+          let cta = $('.kw-trim-cta', root);
+          if (!cta) {
+            cta = h('button', 'btn big kw-trim-cta', 'Verder');
+            cta.type = 'button';
+            trimRoot.appendChild(cta);
+            cta.addEventListener('click', saveAndFinish);
+          }
+          return;
+        }
+        instructEl.innerHTML = 'Je hebt er <b>' + n + '</b> gekozen. Welke 10 zijn het meest jij?<br>Tik een woord aan om het terug te leggen bij Belangrijk.<br><span class="kw-trim-counter">' + n + ' van de 10</span>';
+        piles.zeer.forEach((word, i) => {
+          const chip = h('button', 'kw-trim-chip', esc(word));
+          chip.type = 'button';
+          chip.addEventListener('click', () => {
+            piles.zeer.splice(i, 1);
+            piles.belangrijk.push(word);
+            trimHistory.push(word);
+            updatePiles();
+            draw();
+          });
+          gridEl.appendChild(chip);
+        });
+      }
+      draw();
+    }
+
+    function finishUp() {
+      if (piles.zeer.length > 10) { renderTrim(); return; }
+      saveAndFinish();
+    }
+
+    render();
+  }
+};
+
+ENG.invul = (root, ctx) => {
+  root.innerHTML = '<p class="stem">Op 31 december kijk ik terug op…</p><label for="zin" class="glab">Jouw zin</label><input class="field" id="zin" type="text" maxlength="90" autocomplete="off" placeholder="bijvoorbeeld: meer middagen waarin niets hoefde"><button class="btn big" type="button" disabled>Sluit in</button>';
+  const f = $('.field', root), btn = $('.btn', root);
+  f.value = state.sentence || '';
+  btn.disabled = !f.value.trim();
+  f.addEventListener('input', () => { btn.disabled = !f.value.trim(); });
+  btn.addEventListener('click', () => { state.sentence = f.value.trim(); ctx.finish(ctx.data.end); });
+};
+
+ENG.finale = (root, ctx) => {
+  const mins = state.minute;
+  const avg = mins.length ? sum(mins) / mins.length : 41, exMin = !mins.length;
+  const niks = state.niks != null ? state.niks : 23, exNik = state.niks == null;
+  const nog = state.nog != null ? state.nog : 7, exNog = state.nog == null;
+  const hs = HORSES.find(x => x.k === state.horse) || HORSES[2], exHs = !state.horse;
+  const nee = state.nee || 'Buurvrouw', exNee = !state.nee;
+  const sent = state.sentence || 'meer middagen waarin niets hoefde', exSent = !state.sentence;
+  const opened = Object.keys(state.opened).filter(k => +k !== 24).length;
+  const type = avg < 50 ? 'De Haastige Klok' : avg <= 70 ? 'De Vriend van de Klok' : 'De Rekbare Minuut';
+  const tline = avg < 50 ? 'Jouw minuten lopen voor op de klok.' : avg <= 70 ? 'Jij en de klok lopen gelijk op.' : 'Jouw minuten rekken op als het mag.';
+  const ex = f => f ? '<span class="exl">voorbeeld, speel het luikje voor jouw cijfer</span>' : '';
+  const slides = [
+    '<p class="eb">Timebending® Adventskalender</p><p class="bigx sm">Jouw tijd in cijfers</p><p class="t">Je opende ' + opened + (opened === 1 ? ' luikje' : ' luikjes') + '. Tik door en zie wat de tijd met je deed.</p>',
+    '<p class="eb">Jouw minuut</p><p class="bigx">' + nl(avg) + ' sec</p><p class="t">Zo lang duurde jouw minuut gemiddeld. ' + (avg < 50 ? 'Je minuten lopen snel.' : avg > 70 ? 'Je minuten rekken op.' : 'Bijna precies een minuut.') + '</p>' + ex(exMin),
+    '<p class="eb">Niksen</p><p class="bigx">' + nl(niks) + ' sec</p><p class="t">Zo lang hield je het uit zonder iets te doen. Je duim keek mee.</p>' + ex(exNik),
+    '<p class="eb">Nog even</p><p class="bigx">' + nog + '×</p><p class="t">Zo vaak rekte een nog even je dag op.</p>' + ex(exNog),
+    '<p class="eb">Jouw paard</p><p class="bigx sm">' + esc(hs.name) + '</p><p class="t">“' + esc(hs.line) + '”</p><p class="t">Je beste nee ging naar: ' + esc(nee) + '.</p>' + ex(exHs || exNee),
+    '<p class="eb">Jouw zin</p><p class="bigx it" id="myz"></p><p class="t">Zo kijk je terug op 31 december.</p>' + ex(exSent),
+    '<div class="poster"><p class="eb">Jouw tijdtype</p><p class="bigx sm">' + type + '</p><p class="t">' + tline + ' Tijd is rekbaar en jij trok eraan.</p><p class="t">Wil je dit het hele jaar? <a href="https://meavia.nu" target="_blank" rel="noopener">Lees meer over LIV op meavia.nu</a></p></div>'
+  ];
+  root.innerHTML = '<div class="story"><div class="bars"></div><div class="slides"></div><div class="nav"><button class="btn ghost" type="button" id="prev">Terug</button><button class="btn" type="button" id="next">Verder</button></div></div>';
+  const bars = $('.bars', root), box = $('.slides', root), prev = $('#prev', root), next = $('#next', root);
+  slides.forEach((s, i) => { bars.appendChild(h('i')); box.appendChild(h('div', 'sl', s)); });
+  $('#myz', box).textContent = '“Op 31 december kijk ik terug op ' + sent + '.”';
+  let i = 0;
+  function show() {
+    $$('.sl', box).forEach((e, k) => e.classList.toggle('on', k === i));
+    $$('i', bars).forEach((e, k) => e.classList.toggle('on', k <= i));
+    prev.disabled = i === 0;
+    next.textContent = i === slides.length - 1 ? 'Kopieer mijn overzicht' : 'Verder';
+    if (i === slides.length - 1) state.done[24] = true;
+  }
+  prev.addEventListener('click', () => { if (i > 0) { i--; show(); } });
+  next.addEventListener('click', () => {
+    if (i < slides.length - 1) { i++; show(); return; }
+    const txt = 'Mijn December in tijd: een minuut van ' + nl(avg) + ' seconden, ' + nl(niks) + ' seconden niksen, ' + nog + ' keer nog even. Ik ben ' + type + '. Timebending® Adventskalender.';
+    try { navigator.clipboard.writeText(txt).then(() => toast('Gekopieerd. Deel hem waar je wilt.'), () => toast('Kopiëren lukt hier niet.')); }
+    catch (e) { toast('Kopiëren lukt hier niet.'); }
+  });
+  show();
+};
+
+/* ---------- voorproef-knoppen ---------- */
+function setToday(n) { today = Math.max(1, Math.min(24, n)); refreshDoors(); }
+$('#dayMinus').addEventListener('click', () => setToday(today - 1));
+$('#dayPlus').addEventListener('click', () => setToday(today + 1));
+$('#testch').addEventListener('click', () => {
+  closeSheet(); window.__challengeTest = 72;
+  setTimeout(() => { const door = $('.box[data-day="1"]'); if (door) openDay(1, door); }, 150);
+  toast('Zo ziet iemand dag 1 die door een vriendin met 72 punten is uitgedaagd.');
+});
+$('#to24').addEventListener('click', () => { setToday(24); toast('Het is 24 december. Het overzicht staat klaar.'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+/* uitgedaagd via link: ?score=NN opent meteen dag 1 */
+(function () {
+  const sc = parseFloat(new URLSearchParams(location.search).get('score'));
+  if (isFinite(sc) && sc >= 0 && sc <= 100) setTimeout(() => { const door = $('.box[data-day="1"]'); if (door && today >= 1) openDay(1, door); }, 500);
+  if (gastKaart) setTimeout(() => { const door = $('.box[data-day="2"]'); if (door) openDay(2, door); }, 500);
+})();
+
+/* ---------- de levende nacht ---------- */
+const sky = $('#sky'), front = $('#snowfront');
+const g = sky.getContext('2d'), gf = front.getContext('2d');
+let W = 0, H = 0, stars = [], flakes = [], bigs = [], ridges = [];
+let speed = 1, target = 1, phase = 0.2, vt = 0, tnow = 0, last = performance.now(), wind = 0, lastFx = 0, fxSpeed = 1;
+
+function column(c1, c2) {
+  const c = document.createElement('canvas'); c.width = 1; c.height = 128;
+  const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 128);
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.35, c1); gr.addColorStop(0.7, c2); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 1, 128); return c;
+}
+const AUR = [column('rgba(110,64,200,.95)', 'rgba(212,175,106,.35)'), column('rgba(222,186,110,.85)', 'rgba(91,51,166,.3)')];
+const PAL = [
+  { t: [42, 20, 86], m: [90, 47, 143], b: [201, 138, 69] },
+  { t: [8, 5, 16], m: [26, 13, 51], b: [58, 29, 107] },
+  { t: [28, 15, 61], m: [74, 44, 122], b: [224, 179, 106] }
+];
+function mix(a, b, k) { return a.map((v, i) => v + (b[i] - v) * k); }
+function palAt(p) {
+  p = ((p % 1) + 1) % 1; const s = p * 3, i = Math.floor(s), k = s - i, e = k * k * (3 - 2 * k);
+  const A = PAL[i % 3], B = PAL[(i + 1) % 3];
+  return { t: mix(A.t, B.t, e), m: mix(A.m, B.m, e), b: mix(A.b, B.b, e) };
+}
+function nightAt(p) { p = ((p % 1) + 1) % 1; const d = Math.abs(p - 0.34), dd = Math.min(d, 1 - d); return Math.max(0, 1 - dd / 0.34); }
+function rgb(c, a) { return 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + (a == null ? 1 : a) + ')'; }
+const rnd = (a, b) => a + Math.random() * (b - a);
+
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = window.innerWidth; H = window.innerHeight;
+  [sky, front].forEach(c => { c.width = W * dpr; c.height = H * dpr; });
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); gf.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const sc = Math.max(0.7, Math.min(2, W / 450));
+  stars = []; for (let i = 0; i < 150; i++) stars.push({ x: rnd(0, W), y: rnd(0, H * 0.72), r: rnd(0.4, 1.5), ph: rnd(0, 6.28), tw: rnd(0.8, 2.6) });
+  flakes = [];
+  [[70, 0.8, 1.6, 18, 34, 0.55], [46, 1.4, 2.4, 34, 52, 0.7], [26, 2, 3.2, 52, 76, 0.85]].forEach(L => {
+    for (let i = 0; i < Math.round(L[0] * sc); i++) flakes.push({ x: rnd(0, W), y: rnd(0, H), r: rnd(L[1], L[2]), v: rnd(L[3], L[4]) * 0.4, ph: rnd(0, 6.28), amp: rnd(6, 20), a: L[5] });
+  });
+  bigs = []; for (let i = 0; i < Math.round(24 * sc); i++) bigs.push({ x: rnd(0, W), y: rnd(0, H), r: rnd(2.6, 5.4), v: rnd(30, 52), ph: rnd(0, 6.28), amp: rnd(14, 34) });
+  ridges = [0, 1].map(k => { const pts = []; for (let x = -30; x <= W + 30; x += 20) pts.push(Math.sin(x * 0.006 + k * 3) * 0.5 + Math.sin(x * 0.017 + k * 7) * 0.3 + Math.sin(x * 0.041 + k) * 0.2); return pts; });
+}
+
+function drawSky(dt) {
+  const P = palAt(phase), n = nightAt(phase), sy = window.scrollY || 0;
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, rgb(P.t)); gr.addColorStop(0.55, rgb(P.m)); gr.addColorStop(1, rgb(P.b));
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  if (n > 0.2) {
+    g.globalAlpha = (n - 0.2) / 0.8 * 0.55;
+    AUR.forEach((col, k) => {
+      for (let x = 0; x < W; x += 4) {
+        const y0 = H * (0.1 + 0.05 * k) + Math.sin(x * 0.011 + vt * 0.3 + k * 2.1) * 38 - sy * 0.03;
+        const hh = 130 + 70 * Math.sin(x * 0.017 - vt * 0.25 + k);
+        g.drawImage(col, 0, 0, 1, 128, x, y0, 4.5, hh);
+      }
+    });
+    g.globalAlpha = 1;
+  }
+  const sb = 0.3 + 0.7 * n;
+  stars.forEach(s => {
+    const a = sb * (0.55 + 0.45 * Math.sin(vt * s.tw + s.ph));
+    g.fillStyle = 'rgba(255,244,214,' + a.toFixed(3) + ')'; g.beginPath(); g.arc(s.x, s.y - sy * 0.02, s.r, 0, 6.2832); g.fill();
+  });
+  const mp = ((phase % 1) + 1) % 1, mx = W * (0.12 + 0.76 * mp), my = H * (0.2 - 0.1 * Math.sin(Math.PI * mp)) - sy * 0.04, ma = 0.3 + 0.7 * n;
+  const mg = g.createRadialGradient(mx, my, 4, mx, my, 90); mg.addColorStop(0, 'rgba(246,231,184,' + (0.4 * ma) + ')'); mg.addColorStop(1, 'rgba(246,231,184,0)');
+  g.fillStyle = mg; g.beginPath(); g.arc(mx, my, 90, 0, 6.2832); g.fill();
+  g.globalAlpha = ma; g.fillStyle = '#F6E7B8'; g.beginPath(); g.arc(mx, my, 22, 0, 6.2832); g.fill();
+  g.fillStyle = 'rgba(190,165,110,.35)'; [[-7, -5, 5], [6, 4, 6], [-2, 10, 3]].forEach(c => { g.beginPath(); g.arc(mx + c[0], my + c[1], c[2], 0, 6.2832); g.fill(); }); g.globalAlpha = 1;
+  const dark = mix(P.m, [6, 3, 14], 0.78);
+  ridges.forEach((pts, k) => {
+    const base = H * (0.6 + 0.1 * k) - sy * (0.03 + 0.03 * k), amp = H * (0.12 - 0.03 * k);
+    g.fillStyle = rgb(mix(dark, [4, 2, 9], k * 0.5)); g.beginPath(); g.moveTo(-30, H + 40);
+    pts.forEach((v, i) => g.lineTo(-30 + i * 20, base - v * amp)); g.lineTo(W + 30, H + 40); g.closePath(); g.fill();
+  });
+  g.fillStyle = 'rgba(255,255,255,1)';
+  flakes.forEach(f => {
+    f.y += f.v * speed * dt; f.x += (Math.sin(vt * 0.8 + f.ph) * f.amp + wind) * dt;
+    if (f.y > H + 6) { f.y = -6; f.x = rnd(0, W); } else if (f.y < -6) { f.y = H + 6; f.x = rnd(0, W); }
+    if (f.x > W + 6) f.x = -6; else if (f.x < -6) f.x = W + 6;
+    g.globalAlpha = f.a; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 6.2832); g.fill();
+  });
+  g.globalAlpha = 1;
+}
+function drawFront(dt) {
+  gf.clearRect(0, 0, W, H); gf.fillStyle = 'rgba(255,255,255,.62)'; gf.shadowColor = 'rgba(255,255,255,.9)'; gf.shadowBlur = 8;
+  bigs.forEach(f => {
+    f.y += f.v * speed * dt; f.x += (Math.sin(vt * 0.7 + f.ph) * f.amp + wind * 1.6) * dt;
+    if (f.y > H + 8) { f.y = -8; f.x = rnd(0, W); } else if (f.y < -8) { f.y = H + 8; f.x = rnd(0, W); }
+    if (f.x > W + 8) f.x = -8; else if (f.x < -8) f.x = W + 8;
+    gf.beginPath(); gf.arc(f.x, f.y, f.r, 0, 6.2832); gf.fill();
+  });
+  gf.shadowBlur = 0;
+}
+
+/* klok, lichtjes en rook */
+const NS = 'http://www.w3.org/2000/svg';
+function svgEl(tag, attrs, parent) { const e = document.createElementNS(NS, tag); Object.keys(attrs).forEach(k => e.setAttribute(k, attrs[k])); if (parent) parent.appendChild(e); return e; }
+(function buildDecor() {
+  const tiers = $('#tiers'), gar = $('#garlands'), lights = $('#lights');
+  const T = [[112, 215], [158, 285], [205, 355], [252, 430], [305, 500], [362, 568]];
+  T.slice().reverse().forEach(([top, bot]) => {
+    const hb = 10 + (bot - 118) * 0.46 + 12, n = Math.max(3, Math.round(2 * hb / 40)), w = 2 * hb / n;
+    let d = 'M230 ' + top + ' L' + (230 - hb) + ' ' + (bot - 8), rim = 'M' + (230 - hb) + ' ' + (bot - 8);
+    for (let i = 0; i < n; i++) { const x1 = 230 - hb + w * i, seg = ' Q' + (x1 + w / 2).toFixed(1) + ' ' + (bot + 16) + ' ' + (x1 + w).toFixed(1) + ' ' + (bot - 8); d += seg; rim += seg; }
+    d += ' L230 ' + top + 'Z';
+    svgEl('path', { d, fill: 'url(#bough)', stroke: '#0b2218', 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, tiers);
+    svgEl('path', { d: rim, fill: 'none', stroke: '#F3F0F8', 'stroke-width': 4.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', transform: 'translate(0 -3)', opacity: 0.95 }, tiers);
+    svgEl('path', { d: 'M230 ' + (top + 3) + ' L' + (230 - hb + 6) + ' ' + (bot - 14) + ' M230 ' + (top + 3) + ' L' + (230 + hb - 6) + ' ' + (bot - 14), fill: 'none', stroke: '#F3F0F8', 'stroke-width': 3, 'stroke-dasharray': '12 20', 'stroke-linecap': 'round', opacity: 0.6 }, tiers);
+  });
+  const cols = ['#F6C86A', '#fff1c4', '#EBCF92', '#F3F0F8']; let idx = 0;
+  [196, 252, 314, 376, 438, 494].forEach(gy => {
+    const hw = 10 + (gy - 118) * 0.46 - 2, x1 = 230 - hw, x2 = 230 + hw, cy = gy + 52;
+    svgEl('path', { d: 'M' + x1 + ' ' + gy + ' Q230 ' + cy + ' ' + x2 + ' ' + gy, fill: 'none', stroke: '#D4AF6A', 'stroke-width': 2.4, 'stroke-linecap': 'round', opacity: 0.9 }, gar);
+    const n = Math.floor(2 * hw / 17);
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, x = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * 230 + t * t * x2, y = (1 - t) * (1 - t) * gy + 2 * (1 - t) * t * cy + t * t * gy + 3;
+      const c = cols[idx % 4], gg = svgEl('g', { class: 'bulb', style: '--i:' + idx }, lights); idx++;
+      svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 5.5, fill: c, opacity: 0.28 }, gg); svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 2.2, fill: c }, gg);
+    }
+  });
+})();
+const root = document.documentElement;
+const hAf = $('#hAf'), hAb = $('#hAb'), hBf = $('#hBf'), hBb = $('#hBb');
+function helix(phi, front) {
+  let d = '', pen = false;
+  for (let i = 0; i <= 150; i++) {
+    const y = 134 - i * 0.37, t = (134 - y) / 56, r = 13 * (1 - t) + 1.2, a = phi + y * 0.3, x = 230 + r * Math.sin(a), ok = front ? Math.cos(a) > 0 : Math.cos(a) <= 0;
+    if (ok) { d += (pen ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1); pen = true; } else pen = false;
+  }
+  return d;
+}
+const swirl = $('#swirl');
+function swirlD(rot) { let d = ''; for (let i = 0; i <= 90; i++) { const t = i / 90, r = 4 + 34 * t, a = rot + t * Math.PI * 4.6; d += (i ? 'L' : 'M') + (230 + r * Math.cos(a)).toFixed(1) + ' ' + (58 + r * Math.sin(a) * 0.9).toFixed(1); } return d; }
+function hands() { swirl.setAttribute('d', swirlD(-vt * 0.25)); const p = vt * 0.9; hAf.setAttribute('d', helix(p, true)); hAb.setAttribute('d', helix(p, false)); hBf.setAttribute('d', helix(p + Math.PI, true)); hBb.setAttribute('d', helix(p + Math.PI, false)); }
+function fx(now) {
+  if (now - lastFx < 100) return; lastFx = now;
+  const a = Math.max(0.3, Math.abs(speed));
+  if (Math.abs(a - fxSpeed) > 0.05) { fxSpeed = a; root.style.setProperty('--tw', Math.max(0.25, Math.min(6, 2.6 / a)) + 's'); root.style.setProperty('--smoke', Math.max(0.8, Math.min(12, 6 / a)) + 's'); }
+}
+function frame(now) {
+  if (sheet.classList.contains('show') || document.hidden) { last = now; requestAnimationFrame(frame); return; }
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; tnow += dt;
+  speed += (target - speed) * (1 - Math.exp(-dt * 1.2));
+  phase += dt * speed / 120; vt += dt * speed;
+  drawSky(dt); drawFront(dt); fx(now);
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener('pointermove', e => { wind = (e.clientX / (window.innerWidth || 1) - 0.5) * 36; });
+window.addEventListener('resize', resize);
+
+resize();
+buildGrid(); guestBar();
+if (reduce) { drawSky(0); drawFront(0); hands(); } else { requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); }); }
+})();

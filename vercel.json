@@ -28,6 +28,8 @@
     { "source": "/begroting/(.*)", "destination": "/begroting/index.html" },
     { "source": "/kan-dit-uit", "destination": "/kan-dit-uit/index.html" },
     { "source": "/kan-dit-uit/(.*)", "destination": "/kan-dit-uit/index.html" },
+    { "source": "/adventkalender", "destination": "/adventkalender/index.html" },
+    { "source": "/adventkalender/(.*)", "destination": "/adventkalender/index.html" },
     { "source": "/api/(.*)", "destination": "/api/$1" }
   ]
 }
