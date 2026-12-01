@@ -34,14 +34,14 @@ function buildHtml(name, code) {
 <tr><td align="center" style="padding:0 40px;"><div style="display:inline-block;font-family:Georgia,'Times New Roman',serif;font-size:36px;letter-spacing:8px;color:#7b2fbe;font-weight:bold;background:#F6F1F9;border-radius:12px;padding:16px 28px;">${code}</div></td></tr>
 <tr><td style="padding:22px 40px 0 40px;font-family:Arial,Helvetica,sans-serif;color:#3d3d3d;font-size:16px;line-height:160%;">
 <p style="margin:0 0 16px 0;">Vul deze code in op het scherm waar je hem aanvroeg. Hij werkt &eacute;&eacute;n keer, op dit apparaat. Daarna onthoudt de kalender je.</p>
-<p style="margin:0;"><a href="https://timebending.vercel.app/adventkalender" style="color:#7b2fbe;">Open de kalender</a></p>
+<p style="margin:0;"><a href="https://meavia.nu/kalender-toegang" style="color:#7b2fbe;">Open de kalender</a></p>
 </td></tr>
 <tr><td style="padding:26px 40px 36px 40px;font-family:Georgia,'Times New Roman',serif;color:#7b2fbe;font-size:20px;font-style:italic;">Fijn dat je er bent!</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
 function buildText(name, code) {
-  return `${name ? 'Hoi ' + name + ',' : 'Hoi,'}\n\nHier is je inlogcode voor je Timebending® Adventkalender: ${code}\n\nVul deze code in op het scherm waar je hem aanvroeg. Hij werkt één keer, op dit apparaat. Daarna onthoudt de kalender je.\n\nhttps://timebending.vercel.app/adventkalender\n\nFijn dat je er bent!\nKirsten`;
+  return `${name ? 'Hoi ' + name + ',' : 'Hoi,'}\n\nHier is je inlogcode voor je Timebending® Adventkalender: ${code}\n\nVul deze code in op het scherm waar je hem aanvroeg. Hij werkt één keer, op dit apparaat. Daarna onthoudt de kalender je.\n\nhttps://meavia.nu/kalender-toegang\n\nFijn dat je er bent!\nKirsten`;
 }
 
 async function sendCodeMail(email, name, code) {
