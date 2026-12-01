@@ -21,6 +21,12 @@
 // zou dan niet meer werken.
 const CODE_EXPIRY_MS = 24 * 60 * 60 * 1000 + 5 * 60 * 1000; // 24 uur + marge
 
+// NIEUW: staat de eigen mailbox (SMTP) ingesteld, dan sturen we de code zelf,
+// zonder MailerLite en zonder 24-uursgrens. De code staat dan in het veld
+// ak_code (niet ak_otp), zodat de oude MailerLite-automatie niet meer afgaat.
+const { smtpConfigured, sendCodeMail } = require('./_adventkalender-mail');
+const DIRECT_CODE_EXPIRY_MS = 24 * 60 * 60 * 1000; // 24 uur geldig, 1x te gebruiken
+
 function generateOtp() {
   return String(Math.floor(100000 + Math.random() * 900000)); // 6 cijfers
 }
@@ -71,6 +77,24 @@ module.exports = async function handler(req, res) {
     }
 
     const fields = (subscriber && subscriber.data && subscriber.data.fields) || {};
+
+    if (smtpConfigured()) {
+      // Elke aanvraag: nieuwe code, meteen gemaild. Alleen de nieuwste werkt.
+      const code = generateOtp();
+      const putRes = await fetch(`https://connect.mailerlite.com/api/subscribers/${encodeURIComponent(email)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify({ fields: { ak_code: code, ak_code_expires: Date.now() + DIRECT_CODE_EXPIRY_MS } }),
+      });
+      if (!putRes.ok) {
+        console.error('Adventkalender request-code: code opslaan mislukt:', putRes.status);
+        return res.status(502).json({ ok: false, error: 'MailerLite-koppeling mislukt' });
+      }
+      const firstName = name || fields.name || '';
+      await sendCodeMail(email, firstName, code);
+      return res.status(200).json({ ok: true, allowed: true, sent: true });
+    }
+
     const openCode = String(fields.ak_otp || '').replace(/[^0-9]/g, '').length === 6;
     const lastMailUntil = Number(fields.ak_otp_expires) || 0;
     if (Date.now() < lastMailUntil) {

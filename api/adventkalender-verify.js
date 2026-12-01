@@ -52,10 +52,15 @@ module.exports = async function handler(req, res) {
 
     const subscriber = await lookupRes.json();
     const fields = (subscriber && subscriber.data && subscriber.data.fields) || {};
+    // Twee soorten codes: ak_code (eigen mailbox, nieuw) en ak_otp (oude
+    // MailerLite-route, voor codes die al verstuurd zijn).
+    const directCode = normalizeCode(fields.ak_code);
+    const directValid = directCode.length === 6 && directCode === code && Date.now() < (Number(fields.ak_code_expires) || 0);
     const storedOtp = normalizeCode(fields.ak_otp);
     const expires = Number(fields.ak_otp_expires) || 0;
     const notExpired = Date.now() < expires;
-    const valid = storedOtp.length === 6 && storedOtp === code && notExpired;
+    const oldValid = storedOtp.length === 6 && storedOtp === code && notExpired;
+    const valid = directValid || oldValid;
 
     if (valid) {
       const currentCount = Number(fields.ak_devices) || 0;
@@ -71,7 +76,9 @@ module.exports = async function handler(req, res) {
         },
         // ak_otp_expires blijft staan: dat is ook het moment waarop er weer
         // een nieuwe code gemaild kan worden (MailerLite: 1x per 24 uur).
-        body: JSON.stringify({ fields: { ak_otp: '', ak_devices: currentCount + 1 } }),
+        body: JSON.stringify({ fields: directValid
+          ? { ak_code: '', ak_devices: currentCount + 1 }
+          : { ak_otp: '', ak_devices: currentCount + 1 } }),
       }).catch(() => {});
     }
 

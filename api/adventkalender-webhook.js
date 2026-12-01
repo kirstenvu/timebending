@@ -20,6 +20,8 @@
 
 const ADVENTKALENDER_PRODUCT_ID = 29049;
 // 24 uur: zelfde termijn als MailerLite's limiet van 1 code-mail per 24 uur.
+const { smtpConfigured, sendCodeMail } = require('./_adventkalender-mail');
+
 const FIRST_CODE_EXPIRY_MS = 24 * 60 * 60 * 1000 + 5 * 60 * 1000;
 
 function generateOtp() {
@@ -74,7 +76,11 @@ module.exports = async function handler(req, res) {
       },
       body: JSON.stringify({
         email,
-        fields: { name: firstName, ak_otp: otp, ak_otp_expires: expires },
+        // Eigen mailbox ingesteld: code in ak_code en zelf mailen.
+        // Anders: oude route via ak_otp en de MailerLite-automatie.
+        fields: smtpConfigured()
+          ? { name: firstName, ak_code: otp, ak_code_expires: Date.now() + 24 * 60 * 60 * 1000 }
+          : { name: firstName, ak_otp: otp, ak_otp_expires: expires },
         groups: [buyerGroupId],
       }),
     });
@@ -83,6 +89,11 @@ module.exports = async function handler(req, res) {
       const text = await mlRes.text().catch(() => '');
       console.error('Adventkalender webhook: MailerLite mislukt:', mlRes.status, text);
       return res.status(502).json({ ok: false, error: 'MailerLite-koppeling mislukt' });
+    }
+
+    if (smtpConfigured()) {
+      try { await sendCodeMail(email, firstName, otp); }
+      catch (e) { console.error('Adventkalender webhook: code-mail mislukt:', e.message); }
     }
 
     return res.status(200).json({ ok: true });
