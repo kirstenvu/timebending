@@ -1101,14 +1101,15 @@ ENG.les = (root, ctx) => {
   const BLOG_URL = 'https://meavia.nu/sta-jezelf-toe-om-weer-te-dromen'; /* TODO: vervang door de echte link zodra de blog live staat */
   root.innerHTML =
     '<div class="ls">' +
-    '<div class="ls-liv ls-intro ls-r1"><p class="ls-body">Zoveel van ons dragen oude overtuigingen met zich mee, vaak al vanuit onze jeugd, die ons wegleiden van onze verlangens en onze grote dromen. Overtuigingen die ons vertellen wat we zouden moeten doen, wat van ons verwacht wordt, wat de logische volgende stap is.</p><p class="ls-body">Maar wat als je jezelf nu, heel even, toestemming geeft om dat los te laten? Deze korte, geleide visualisatie neemt je mee om te voelen, niet te bedenken, maar echt te ervaren, waar jij nu, op dit moment, naar verlangt. Zonder dat het meteen ergens aan hoeft te voldoen.</p></div>' +
-    '<div class="ls-hero ls-r2"><p class="ls-over"><span>✦</span>Een geleide visualisatie<span>✦</span></p><h3 class="ls-title">Sta jezelf toe om weer te dromen</h3></div>' +
+    '<div class="ls-hero ls-r1"><h3 class="ls-title">Sta jezelf toe om weer te dromen</h3></div>' +
+    '<div class="ls-liv ls-intro ls-r2"><p class="ls-body">Zoveel van ons dragen oude overtuigingen met zich mee, vaak al vanuit onze jeugd, die ons wegleiden van onze verlangens en onze grote dromen. Overtuigingen die ons vertellen wat we zouden moeten doen, wat van ons verwacht wordt, wat de logische volgende stap is.</p><p class="ls-body">Maar wat als je jezelf nu, heel even, toestemming geeft om dat los te laten? Deze korte, geleide visualisatie neemt je mee om te voelen, niet te bedenken, maar echt te ervaren, waar jij nu, op dit moment, naar verlangt. Zonder dat het meteen ergens aan hoeft te voldoen.</p></div>' +
+    '<div class="ls-kicker ls-r3"><p class="ls-over"><span>✦</span>Een geleide visualisatie<span>✦</span></p></div>' +
     '<div class="ls-card ls-a ls-r3"><div class="ls-vid">' +
     '<img class="ls-video ls-poster" src="https://img.youtube.com/vi/' + YT_ID + '/hqdefault.jpg" alt="">' +
     '<button class="ls-play" type="button" aria-label="Video afspelen"><span class="ls-pring"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg></button>' +
     '</div></div>' +
     '<div class="ls-div ls-r4"><i></i><b>✦</b><i></i></div>' +
-    '<div class="ls-liv ls-r4"><p class="ls-livk">Kirsten vertelt</p><p class="ls-livb">Sta jezelf toe om weer te dromen.</p><p class="ls-body">Deze visualisatie nodigt je uit om je droom niet alleen te bedenken, maar haar ook echt te voelen. Dat voelen is wat haar activeert. Kun je die droom voelen alsof hij er al is, dan geeft dat je een ingang naar het nu: je hoeft niet te wachten tot het ooit gebeurt, je mag hem vandaag al laten leven.</p><a class="klink ls-more" href="' + BLOG_URL + '" target="_blank" rel="noopener">Lees het hele verhaal op de website →</a></div>' +
+    '<div class="ls-liv ls-r4"><p class="ls-livk">Kirsten vertelt</p><p class="ls-livb">Sta jezelf toe om weer te dromen.</p><p class="ls-body">Deze visualisatie nodigt je uit om je droom niet alleen te bedenken, maar haar ook echt te voelen. Dat voelen is wat haar activeert. Kun je die droom voelen alsof hij er al is, dan geeft dat je een ingang naar het nu: je hoeft niet te wachten tot het ooit gebeurt, je mag hem vandaag al laten leven.</p><a class="klink ls-more" href="' + BLOG_URL + '" target="_blank" rel="noopener">Lees meer →</a></div>' +
     '</div>';
   const wrap = $('.ls', root), vid = $('.ls-vid', root), poster = $('.ls-poster', root), pb = $('.ls-play', root); let done = false; let player = null;
   setTimeout(() => sparkle($('.ls-hero', root)), reduce ? 0 : 500);
@@ -1701,6 +1702,7 @@ ENG.finale = (root, ctx) => {
 
   const mins = state.minute || [];
   const avg = mins.length ? sum(mins) / mins.length : null;
+  const perfect = mins.filter(x => Math.round(x * 10) === 600).length;
   const type = avg == null ? null : avg < 50 ? 'De Haastige Klok' : avg <= 70 ? 'De Vriend van de Klok' : 'De Rekbare Minuut';
   const tline = avg == null ? '' : avg < 50 ? 'Jouw minuten lopen voor op de klok.' : avg <= 70 ? 'Jij en de klok lopen gelijk op.' : 'Jouw minuten rekken op als het mag.';
   const kw = Object.values(state.kernwaarden || {}).find(k => k && k.done && Array.isArray(k.woorden) && k.woorden.length);
@@ -1710,7 +1712,8 @@ ENG.finale = (root, ctx) => {
 
   const slides = [];
   slides.push('<p class="eb">Timebending® Adventskalender</p><p class="bigx sm">Jouw December in tijd</p><p class="t">Je opende ' + opened + ' van de ' + gifts.length + ' cadeaus. Tik door en zie wat de tijd met je deed.</p>');
-  if (avg != null) slides.push('<p class="eb">Jouw minuut</p><p class="bigx">' + nl(avg) + ' sec</p><p class="t">Zo lang duurde jouw minuut gemiddeld. ' + (avg < 50 ? 'Je minuten lopen snel.' : avg > 70 ? 'Je minuten rekken op.' : 'Bijna precies een minuut.') + '</p>');
+  if (avg != null) slides.push('<p class="eb">Jouw minuut</p><p class="bigx">' + nl(avg) + ' sec</p><p class="t">Zo lang duurde jouw minuut gemiddeld. ' + (avg < 50 ? 'Je minuten lopen snel.' : avg > 70 ? 'Je minuten rekken op.' : 'Bijna precies een minuut.') + '</p>' +
+    (perfect ? '<p class="t perfect">' + (perfect === 1 ? 'En één keer' : 'En ' + perfect + ' keer') + ' raakte je hem precies: <b>60,0 seconden</b>. Jouw gevoel en de klok tikten als één.</p>' : ''));
   if (kaart) slides.push('<p class="eb">' + (kaart.length > 1 ? 'Jouw kaarten' : 'Jouw kaart') + '</p><p class="bigx sm">' + kaart.map(esc).join(' · ') + '</p><p class="t">Dit ' + (kaart.length > 1 ? 'zijn de woorden' : 'is het woord') + ' dat je op gevoel koos.</p>');
   if (kw) slides.push('<p class="eb">Jouw kernwaarden</p><p class="t kwf">' + kw.woorden.map(w => '<b>' + esc(w) + '</b>').join(' · ') + '</p><p class="t">Dit is wat voor jou zeer belangrijk is.</p>');
   if (state.nee) slides.push('<p class="eb">Jouw beste nee</p><p class="bigx sm">' + esc(state.nee) + '</p><p class="t">Een mooie nee gaf jou een uur terug.</p>');
