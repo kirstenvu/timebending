@@ -598,6 +598,10 @@
 .ls-livk.ans,.ls-ans{color:#f3dc92}
 .ls-liv p.ls-livb{margin-top:6px;font-size:23px;line-height:1.35;color:#fff3d4;text-shadow:0 0 28px rgba(243,200,255,.45),0 0 8px rgba(243,220,146,.25)}
 
+/* dag 2: leesbare lopende tekst in de visualisatie-kaart (geen sierletters voor body-tekst) */
+.ls-liv p.ls-body{margin:14px 0 0;font-family:var(--body);font-style:normal;font-weight:400;font-size:15px;line-height:1.65;color:rgba(246,234,210,.88);text-shadow:none}
+.ls-liv p.ls-body:first-child{margin-top:0}
+
 /* ---------- de tentoonstelling ---------- */
 .sheet.gl-on .sheet-title,.sheet.gl-on .sheet-intro{display:none}
 .gl{text-align:center;margin-top:2px}
@@ -816,3 +820,8 @@
 .kw-trim-chip:active{transform:scale(.95);filter:brightness(.92)}
 .kw-trim-chip-fixed{background:linear-gradient(180deg,#eed49a,#c19a4f);color:#24123F;border:none;cursor:default}
 .kw-trim-cta{margin-top:4px}
+/* finale: kernwaarden en vergeten cadeaus */
+.sl .kwf{font-size:17px;line-height:1.7;text-wrap:balance}
+.sl .kwf b{color:var(--gold-hi);font-weight:600}
+.sl .vg-list{display:flex;flex-direction:column;gap:8px;margin-top:14px;max-height:46vh;overflow:auto}
+.sl .vg-list .vg{width:100%;text-align:left;font-size:15px}

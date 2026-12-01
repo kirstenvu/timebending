@@ -42,6 +42,28 @@ const bouwmodus = new URLSearchParams(location.search).get('preview') === 'kirst
 const preview = !guest && bouwmodus;
 const notStartedYet = !guest && !preview && realDay() === 0;
 let today = gastKaart ? 2 : guest ? 1 : preview ? 24 : realDay();
+
+/* ---------- bewaren op het eigen apparaat ----------
+   Alles wat iemand invult blijft in de browser van haar eigen telefoon staan, tot en met 24 december.
+   Er gaat niets naar een server. Jouw bouwversie bewaart apart, zodat jouw testen nooit door een klantstand loopt.
+   Gasten (gedeelde links) bewaren niets. */
+const SAVE_KEY = guest ? null : preview ? 'ak_stand_bouw_v1' : 'ak_stand_v1';
+let lastSaved = '';
+function bewaar() {
+  if (!SAVE_KEY) return;
+  try { const s = JSON.stringify(state); if (s !== lastSaved) { localStorage.setItem(SAVE_KEY, s); lastSaved = s; } } catch (e) { }
+}
+(function laad() {
+  if (!SAVE_KEY) return;
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    const o = JSON.parse(raw || 'null');
+    if (o && typeof o === 'object') { state = Object.assign(fresh(), o); lastSaved = raw; }
+  } catch (e) { }
+})();
+setInterval(bewaar, 1500);
+addEventListener('pagehide', bewaar);
+document.addEventListener('visibilitychange', () => { if (document.hidden) bewaar(); });
 function buyGo() { if (BUY_URL) window.open(BUY_URL, '_blank', 'noopener'); else toast('De bestellink komt hier te staan.'); }
 let cleanups = [];
 let busy = false;
@@ -83,7 +105,7 @@ const INGR = {
 const DAYS = {
   1: { type: 'minute', title: 'Raad de minuut', stelling: 'Een minuut duurt zo lang als jij hem ervaart.', intro: 'Tik op start en doe je ogen dicht of kijk weg. Tik op de knop zodra jij denkt dat er een minuut voorbij is.',
        why: 'Een minuut voelt kort als je haast hebt en lang als je wacht. Jouw score laat zien welke van de twee jij vandaag was.' },
-  2: { type: 'les', title: 'Een cadeau uit Timebending® LIV', intro: 'Een stukje uit het programma Timebending® LIV voor jou.',
+  2: { type: 'les', title: 'Een cadeau uit Timebending® LIV', intro: 'Een stukje uit het programma Timebending® LIV voor jou.', noHead: true,
        end: 'Neem je droom mee je dag in. Hij hoeft nog nergens aan te voldoen.',
        why: 'Wat je je levendig voorstelt, krijgt aandacht. En waar je aandacht naartoe gaat, daar beweegt je dag naartoe.' },
   3: { type: 'rad', title: 'De nee-machine', intro: 'Draai aan het rad en kijk wie er een nee krijgt. Kopieer hem en stuur hem echt.',
@@ -265,7 +287,7 @@ function openDay(d, door) {
     return;
   }
   busy = true; lastDoor = door;
-  state.opened[d] = true; door.classList.add('open'); door.classList.remove('today');
+  state.opened[d] = true; bewaar(); door.classList.add('open'); door.classList.remove('today');
   const dr = door.getBoundingClientRect();
   const ox = dr.left + dr.width / 2, oy = dr.top + dr.height / 2;
   sheet.style.transformOrigin = ox + 'px ' + oy + 'px';
@@ -330,7 +352,7 @@ function closeSheet() {
   endUnwrap();
   sheet.classList.remove('show');
   world.inert = false; document.body.style.overflow = '';
-  refreshDoors();
+  refreshDoors(); bewaar();
   setTimeout(() => { if (!sheet.classList.contains('show')) { sheet.innerHTML = ''; sheet.scrollTop = 0; } }, 700);
   if (lastDoor) lastDoor.focus({ preventScroll: true });
 }
@@ -360,7 +382,7 @@ function buildSheet(d) {
   const ctx = {
     day: d, data: D, state: state, sheet: sheet, onClose: onClose,
     finish(text) {
-      state.done[d] = true;
+      state.done[d] = true; bewaar();
       if (after) {
         react.textContent = text || ''; after.hidden = false;
         if (text) { try { after.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }); } catch (e) { } }
@@ -621,7 +643,7 @@ ENG.kaarten = (root, ctx) => {
   function fitMinis() { const sizes = $$('.kitem', pick).map(it => fit(it)); const m = Math.min.apply(null, sizes); $$('.kitem .kword', pick).forEach(w => { w.style.fontSize = m + 'px'; }); }
   const link = () => location.origin + location.pathname + '?gast=kaart';
   function reveal(ci, i) {
-    picked = true; got.push(ci); modeEl.hidden = true;
+    picked = true; got.push(ci); modeEl.hidden = true; state.kaart = got.map(g => CARDS[g][0]);
     const k = $$('.kcard', ring)[i]; if (k) { k.classList.remove('kchosen'); k.classList.add('kdone'); }
     clearExtra();
     stage.classList.add('kgone'); hint.hidden = true;
@@ -1073,16 +1095,16 @@ ENG.les = (root, ctx) => {
   const BLOG_URL = 'https://meavia.nu/sta-jezelf-toe-om-weer-te-dromen'; /* TODO: vervang door de echte link zodra de blog live staat */
   root.innerHTML =
     '<div class="ls">' +
-    '<div class="ls-hero ls-r1"><p class="ls-over"><span>✦</span>Kirsten vertelt<span>✦</span></p><h3 class="ls-title">Sta jezelf toe om weer te dromen</h3></div>' +
-    '<div class="ls-card ls-a ls-r2"><div class="ls-vid">' +
-    '<img class="ls-video ls-poster" src="/adventkalender/media/poster.jpg" alt="">' +
+    '<div class="ls-liv ls-intro ls-r1"><p class="ls-body">Zoveel van ons dragen oude overtuigingen met zich mee, vaak al vanuit onze jeugd, die ons wegleiden van onze verlangens en onze grote dromen. Overtuigingen die ons vertellen wat we zouden moeten doen, wat van ons verwacht wordt, wat de logische volgende stap is.</p><p class="ls-body">Maar wat als je jezelf nu, heel even, toestemming geeft om dat los te laten? Deze korte, geleide visualisatie neemt je mee om te voelen, niet te bedenken, maar echt te ervaren, waar jij nu, op dit moment, naar verlangt. Zonder dat het meteen ergens aan hoeft te voldoen.</p></div>' +
+    '<div class="ls-hero ls-r2"><p class="ls-over"><span>✦</span>Een geleide visualisatie<span>✦</span></p><h3 class="ls-title">Sta jezelf toe om weer te dromen</h3></div>' +
+    '<div class="ls-card ls-a ls-r3"><div class="ls-vid">' +
+    '<img class="ls-video ls-poster" src="https://img.youtube.com/vi/' + YT_ID + '/hqdefault.jpg" alt="">' +
     '<button class="ls-play" type="button" aria-label="Video afspelen"><span class="ls-pring"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg></button>' +
     '</div></div>' +
-    '<div class="ls-div ls-r3"><i></i><b>✦</b><i></i></div>' +
-    '<div class="ls-liv ls-r4"><p class="ls-livb">Wil je dieper in dit verhaal duiken?</p><a class="klink ls-more" href="' + BLOG_URL + '" target="_blank" rel="noopener">Lees het hele verhaal</a></div>' +
+    '<div class="ls-div ls-r4"><i></i><b>✦</b><i></i></div>' +
+    '<div class="ls-liv ls-r4"><p class="ls-livk">Kirsten vertelt</p><p class="ls-livb">Sta jezelf toe om weer te dromen.</p><p class="ls-body">Deze visualisatie nodigt je uit om je droom niet alleen te bedenken, maar haar ook echt te voelen. Dat voelen is wat haar activeert. Kun je die droom voelen alsof hij er al is, dan geeft dat je een ingang naar het nu: je hoeft niet te wachten tot het ooit gebeurt, je mag hem vandaag al laten leven.</p><a class="klink ls-more" href="' + BLOG_URL + '" target="_blank" rel="noopener">Lees het hele verhaal op de website →</a></div>' +
     '</div>';
   const wrap = $('.ls', root), vid = $('.ls-vid', root), poster = $('.ls-poster', root), pb = $('.ls-play', root); let done = false; let player = null;
-  const st = $('.sheet-title', ctx.sheet); if (st) st.innerHTML = '<span class="st-small">Een cadeau uit</span> <span class="st-big">Timebending® LIV</span>';
   setTimeout(() => sparkle($('.ls-hero', root)), reduce ? 0 : 500);
 
   function loadYT(cb) {
@@ -1579,7 +1601,7 @@ ENG.kernwaarden = (root, ctx) => {
     $('.kw-add', root).addEventListener('click', openAdd);
 
     function saveAndFinish() {
-      state.kernwaarden[ctx.day] = { done: true, niet: piles.niet.length, belangrijk: piles.belangrijk.length, zeer: piles.zeer.length };
+      state.kernwaarden[ctx.day] = { done: true, niet: piles.niet.length, belangrijk: piles.belangrijk.length, zeer: piles.zeer.length, woorden: piles.zeer.slice() };
       ctx.finish(piles.zeer.length + ' keer zeer belangrijk, ' + piles.belangrijk.length + ' keer belangrijk en ' + piles.niet.length + ' keer niet belangrijk voor jou.');
     }
 
@@ -1663,42 +1685,60 @@ ENG.invul = (root, ctx) => {
 };
 
 ENG.finale = (root, ctx) => {
-  const mins = state.minute;
-  const avg = mins.length ? sum(mins) / mins.length : 41, exMin = !mins.length;
-  const niks = state.niks != null ? state.niks : 23, exNik = state.niks == null;
-  const nog = state.nog != null ? state.nog : 7, exNog = state.nog == null;
-  const hs = HORSES.find(x => x.k === state.horse) || HORSES[2], exHs = !state.horse;
-  const nee = state.nee || 'Buurvrouw', exNee = !state.nee;
-  const sent = state.sentence || 'meer middagen waarin niets hoefde', exSent = !state.sentence;
-  const opened = Object.keys(state.opened).filter(k => +k !== 24).length;
-  const type = avg < 50 ? 'De Haastige Klok' : avg <= 70 ? 'De Vriend van de Klok' : 'De Rekbare Minuut';
-  const tline = avg < 50 ? 'Jouw minuten lopen voor op de klok.' : avg <= 70 ? 'Jij en de klok lopen gelijk op.' : 'Jouw minuten rekken op als het mag.';
-  const ex = f => f ? '<span class="exl">voorbeeld, speel het luikje voor jouw cijfer</span>' : '';
-  const slides = [
-    '<p class="eb">Timebending® Adventskalender</p><p class="bigx sm">Jouw tijd in cijfers</p><p class="t">Je opende ' + opened + (opened === 1 ? ' luikje' : ' luikjes') + '. Tik door en zie wat de tijd met je deed.</p>',
-    '<p class="eb">Jouw minuut</p><p class="bigx">' + nl(avg) + ' sec</p><p class="t">Zo lang duurde jouw minuut gemiddeld. ' + (avg < 50 ? 'Je minuten lopen snel.' : avg > 70 ? 'Je minuten rekken op.' : 'Bijna precies een minuut.') + '</p>' + ex(exMin),
-    '<p class="eb">Niksen</p><p class="bigx">' + nl(niks) + ' sec</p><p class="t">Zo lang hield je het uit zonder iets te doen. Je duim keek mee.</p>' + ex(exNik),
-    '<p class="eb">Nog even</p><p class="bigx">' + nog + '×</p><p class="t">Zo vaak rekte een nog even je dag op.</p>' + ex(exNog),
-    '<p class="eb">Jouw paard</p><p class="bigx sm">' + esc(hs.name) + '</p><p class="t">“' + esc(hs.line) + '”</p><p class="t">Je beste nee ging naar: ' + esc(nee) + '.</p>' + ex(exHs || exNee),
-    '<p class="eb">Jouw zin</p><p class="bigx it" id="myz"></p><p class="t">Zo kijk je terug op 31 december.</p>' + ex(exSent),
-    '<div class="poster"><p class="eb">Jouw tijdtype</p><p class="bigx sm">' + type + '</p><p class="t">' + tline + ' Tijd is rekbaar en jij trok eraan.</p><p class="t">Wil je dit het hele jaar? <a href="https://meavia.nu" target="_blank" rel="noopener">Lees meer over LIV op meavia.nu</a></p></div>'
-  ];
+  /* De finale bouwt zich op uit wat iemand echt gedaan heeft. Wat ze niet speelde, komt er niet in.
+     Nieuwe of verschoven luikjes hoeven hier dus niet steeds aangepast te worden. */
+  const gifts = Object.keys(DAYS).map(Number).filter(d => d < 24 && !DAYS[d].loose);
+  const opened = gifts.filter(d => state.opened[d]).length;
+  const vergeten = gifts.filter(d => !state.opened[d] && d <= today);
+  const kiesDag = re => gifts.find(d => DAYS[d].type === 'kies' && re.test(DAYS[d].title));
+  const optText = (re, i) => { const d = kiesDag(re); return d && DAYS[d].opts && DAYS[d].opts[i] ? DAYS[d].opts[i][0] : null; };
+
+  const mins = state.minute || [];
+  const avg = mins.length ? sum(mins) / mins.length : null;
+  const type = avg == null ? null : avg < 50 ? 'De Haastige Klok' : avg <= 70 ? 'De Vriend van de Klok' : 'De Rekbare Minuut';
+  const tline = avg == null ? '' : avg < 50 ? 'Jouw minuten lopen voor op de klok.' : avg <= 70 ? 'Jij en de klok lopen gelijk op.' : 'Jouw minuten rekken op als het mag.';
+  const kw = Object.values(state.kernwaarden || {}).find(k => k && k.done && Array.isArray(k.woorden) && k.woorden.length);
+  const kaart = Array.isArray(state.kaart) && state.kaart.length ? state.kaart : null;
+  const brein = state.brein != null ? optText(/brein/i, state.brein) : null;
+  const weer = state.weer != null ? optText(/weer/i, state.weer) : null;
+
+  const slides = [];
+  slides.push('<p class="eb">Timebending® Adventskalender</p><p class="bigx sm">Jouw December in tijd</p><p class="t">Je opende ' + opened + ' van de ' + gifts.length + ' cadeaus. Tik door en zie wat de tijd met je deed.</p>');
+  if (avg != null) slides.push('<p class="eb">Jouw minuut</p><p class="bigx">' + nl(avg) + ' sec</p><p class="t">Zo lang duurde jouw minuut gemiddeld. ' + (avg < 50 ? 'Je minuten lopen snel.' : avg > 70 ? 'Je minuten rekken op.' : 'Bijna precies een minuut.') + '</p>');
+  if (kaart) slides.push('<p class="eb">' + (kaart.length > 1 ? 'Jouw kaarten' : 'Jouw kaart') + '</p><p class="bigx sm">' + kaart.map(esc).join(' · ') + '</p><p class="t">Dit ' + (kaart.length > 1 ? 'zijn de woorden' : 'is het woord') + ' dat je op gevoel koos.</p>');
+  if (kw) slides.push('<p class="eb">Jouw kernwaarden</p><p class="t kwf">' + kw.woorden.map(w => '<b>' + esc(w) + '</b>').join(' · ') + '</p><p class="t">Dit is wat voor jou zeer belangrijk is.</p>');
+  if (state.nee) slides.push('<p class="eb">Jouw beste nee</p><p class="bigx sm">' + esc(state.nee) + '</p><p class="t">Een mooie nee gaf jou een uur terug.</p>');
+  if (brein || weer) slides.push('<p class="eb">Zo klonken je dagen</p>' + (brein ? '<p class="bigx it">“' + esc(brein) + '”</p>' : '') + (weer ? '<p class="t">Het weer van je dag: ' + esc(weer.toLowerCase()) + '.</p>' : ''));
+  if (state.sentence) slides.push('<p class="eb">Jouw zin' + (gifts.find(d => DAYS[d].type === 'invul') ? ' van ' + gifts.find(d => DAYS[d].type === 'invul') + ' december' : '') + '</p><p class="bigx it" id="myz"></p><p class="t">Weet je nog dat je dit schreef?</p>');
+  if (vergeten.length) slides.push('<p class="eb">Nog voor jou</p><p class="bigx sm">' + (vergeten.length === 1 ? 'Er ligt nog één cadeau' : 'Er liggen nog ' + vergeten.length + ' cadeaus') + '</p><p class="t">Alles blijft voor je beschikbaar. Open ' + (vergeten.length === 1 ? 'hem' : 'ze') + ' wanneer jij wilt.</p><div class="vg-list">' +
+    vergeten.map(d => '<button class="btn ghost vg" type="button" data-d="' + d + '">' + d + ' · ' + esc(DAYS[d].title) + '</button>').join('') + '</div>');
+  slides.push('<div class="poster"><p class="eb">' + (type ? 'Jouw tijdtype' : 'Jouw december') + '</p><p class="bigx sm">' + (type || 'Tijd is rekbaar') + '</p><p class="t">' + (type ? tline + ' ' : '') + 'Tijd is rekbaar en jij trok eraan.</p><p class="t">Wil je dit het hele jaar? <a href="https://meavia.nu" target="_blank" rel="noopener">Lees meer over LIV op meavia.nu</a></p></div>');
+
   root.innerHTML = '<div class="story"><div class="bars"></div><div class="slides"></div><div class="nav"><button class="btn ghost" type="button" id="prev">Terug</button><button class="btn" type="button" id="next">Verder</button></div></div>';
   const bars = $('.bars', root), box = $('.slides', root), prev = $('#prev', root), next = $('#next', root);
-  slides.forEach((s, i) => { bars.appendChild(h('i')); box.appendChild(h('div', 'sl', s)); });
-  $('#myz', box).textContent = '“Op 31 december kijk ik terug op ' + sent + '.”';
+  slides.forEach(sl => { bars.appendChild(h('i')); box.appendChild(h('div', 'sl', sl)); });
+  const mz = $('#myz', box); if (mz) mz.textContent = '“Op 31 december kijk ik terug op ' + state.sentence + '.”';
+  $$('.vg', box).forEach(b => b.addEventListener('click', () => {
+    const d = +b.dataset.d, door = $('.box[data-day="' + d + '"]', grid);
+    closeSheet();
+    if (door) setTimeout(() => openDay(d, door), 450);
+  }));
   let i = 0;
   function show() {
     $$('.sl', box).forEach((e, k) => e.classList.toggle('on', k === i));
     $$('i', bars).forEach((e, k) => e.classList.toggle('on', k <= i));
     prev.disabled = i === 0;
     next.textContent = i === slides.length - 1 ? 'Kopieer mijn overzicht' : 'Verder';
-    if (i === slides.length - 1) state.done[24] = true;
+    if (i === slides.length - 1) { state.done[24] = true; bewaar(); }
   }
   prev.addEventListener('click', () => { if (i > 0) { i--; show(); } });
   next.addEventListener('click', () => {
     if (i < slides.length - 1) { i++; show(); return; }
-    const txt = 'Mijn December in tijd: een minuut van ' + nl(avg) + ' seconden, ' + nl(niks) + ' seconden niksen, ' + nog + ' keer nog even. Ik ben ' + type + '. Timebending® Adventskalender.';
+    const parts = [];
+    if (avg != null) parts.push('een minuut van ' + nl(avg) + ' seconden');
+    if (kaart) parts.push('mijn woord ' + kaart.join(', '));
+    if (kw) parts.push('mijn kernwaarden ' + kw.woorden.slice(0, 3).join(', '));
+    const txt = 'Mijn December in tijd: ' + (parts.length ? parts.join(', ') + '. ' : '') + (type ? 'Ik ben ' + type + '. ' : '') + 'Timebending® Adventskalender.';
     try { navigator.clipboard.writeText(txt).then(() => toast('Gekopieerd. Deel hem waar je wilt.'), () => toast('Kopiëren lukt hier niet.')); }
     catch (e) { toast('Kopiëren lukt hier niet.'); }
   });
