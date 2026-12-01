@@ -11,7 +11,8 @@
     "api/begroting-subscribe.js": { "maxDuration": 30 },
     "api/adventkalender-webhook.js": { "maxDuration": 30 },
     "api/adventkalender-request-code.js": { "maxDuration": 30 },
-    "api/adventkalender-verify.js": { "maxDuration": 30 }
+    "api/adventkalender-verify.js": { "maxDuration": 30 },
+    "api/adventkalender-session.js": { "maxDuration": 10 }
   },
   "rewrites": [
     { "source": "/wheel-of-life", "destination": "/wheel-of-life.html" },

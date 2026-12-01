@@ -1,16 +1,22 @@
 // Vercel serverless function: stap 2 van het inloggen bij de Timebending®
 // Adventkalender. Checkt de eenmalige inlogcode die api/adventkalender-request-code.js
-// net per mail heeft verstuurd. Geldig voor 10 minuten en maar één keer te
-// gebruiken; daarna moet er een nieuwe code aangevraagd worden.
+// per mail heeft verstuurd. Eén keer te gebruiken (dus op één apparaat).
+// Na een geslaagde login zet deze functie een "vertrouwd apparaat"-cookie
+// (HttpOnly, door de server gezet, 60 dagen). Die blijft ook staan als de
+// browser zijn lokale opslag opruimt (Safari doet dat soms), zodat iemand op
+// hetzelfde apparaat niet opnieuw hoeft in te loggen.
 //
 // Vereiste omgevingsvariabele: MAILERLITE_API_KEY (zelfde als de andere functies)
+
+const { makeDeviceCookie } = require('./_adventkalender-device');
 
 function normalizeCode(code) {
   return String(code || '').trim().replace(/[^0-9]/g, '');
 }
 
 module.exports = async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Origin', 'https://timebending.vercel.app');
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
@@ -63,8 +69,15 @@ module.exports = async function handler(req, res) {
           Accept: 'application/json',
           Authorization: `Bearer ${apiKey}`,
         },
-        body: JSON.stringify({ fields: { ak_otp: '', ak_otp_expires: 0, ak_devices: currentCount + 1 } }),
+        // ak_otp_expires blijft staan: dat is ook het moment waarop er weer
+        // een nieuwe code gemaild kan worden (MailerLite: 1x per 24 uur).
+        body: JSON.stringify({ fields: { ak_otp: '', ak_devices: currentCount + 1 } }),
       }).catch(() => {});
+    }
+
+    if (valid) {
+      const cookie = makeDeviceCookie(email);
+      if (cookie) res.setHeader('Set-Cookie', cookie);
     }
 
     return res.status(200).json({ ok: true, valid });

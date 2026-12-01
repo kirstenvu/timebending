@@ -144,11 +144,11 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 (function () {
-  var VERIFY_URL = 'https://timebending.vercel.app/api/adventkalender-verify';
+  var VERIFY_URL = '/api/adventkalender-verify';
   var STORAGE_KEY = 'ak_toegang_v1';
   var body = document.body;
   var gate = document.getElementById('ak-gate');
-  var REQUEST_URL = 'https://timebending.vercel.app/api/adventkalender-request-code';
+  var REQUEST_URL = '/api/adventkalender-request-code';
   var form = document.getElementById('ak-gate-form');
   var emailInput = document.getElementById('ak-gate-email');
   var codeInput = document.getElementById('ak-gate-code');
@@ -172,6 +172,23 @@
     }
   } catch (e) { /* localStorage niet beschikbaar: gewoon het formulier tonen */ }
 
+  // Vertrouwd apparaat: als de browser zijn lokale opslag kwijt is (Safari
+  // ruimt die soms op), herkent de server dit apparaat nog via een cookie.
+  if (body.classList.contains('ak-locked')) {
+    fetch('/api/adventkalender-session', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data && data.valid) {
+          try { localStorage.setItem(STORAGE_KEY, 'ok'); } catch (e) {}
+          unlock();
+        }
+      })
+      .catch(function () {});
+  } else {
+    // Ook ingelogde bezoekers: cookie verlengen, zodat het apparaat onthouden blijft.
+    fetch('/api/adventkalender-session', { credentials: 'same-origin', cache: 'no-store' }).catch(function () {});
+  }
+
   if (form) {
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -183,6 +200,7 @@
       fetch(VERIFY_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         body: JSON.stringify({ email: emailInput.value, code: codeInput.value })
       })
         .then(function (r) { return r.json(); })
@@ -226,8 +244,15 @@
       })
         .then(function (r) { return r.json(); })
         .then(function (data) {
-          if (data && data.allowed) {
-            okEl.textContent = 'Nieuwe code onderweg naar je mail.';
+          if (data && data.allowed && data.reason === 'already_sent') {
+            okEl.textContent = 'Je code is al naar je gemaild. Zoek in je mail (ook bij spam) op \u201cJouw inlogcode voor de Adventkalender\u201d en vul de nieuwste in.';
+            okEl.hidden = false;
+            codeInput.focus();
+          } else if (data && data.allowed && data.reason === 'daily_limit') {
+            errorEl.textContent = 'Je hebt vandaag al een code gekregen en gebruikt. Stuur Kirsten even een berichtje via WhatsApp (085-0479648) of kirsten@meavia.nu, dan helpt ze je meteen.';
+            errorEl.hidden = false;
+          } else if (data && data.allowed) {
+            okEl.textContent = 'Nieuwe code onderweg naar je mail. Kijk ook even bij spam.';
             okEl.hidden = false;
             codeInput.value = '';
             codeInput.focus();

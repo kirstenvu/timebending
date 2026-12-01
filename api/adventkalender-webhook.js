@@ -1,6 +1,6 @@
 // Vercel serverless function: ontvangt de "Na aankoop acties → Webhook" van
 // Kennis.shop zodra de Timebending® Adventkalender (checkout 30325, product
-// 29049) echt betaald is. Zet meteen een inlogcode klaar (ruim geldig, 72 uur)
+// 29049) echt betaald is. Zet meteen een inlogcode klaar (24 uur geldig, één keer te gebruiken)
 // en zorgt dat de koper in de MailerLite-groep "Adventkalender" zit. Het
 // bijwerken van het veld "ak_otp" triggert de MailerLite-automatie die de
 // code naar de koper mailt — dezelfde automatie die ook gebruikt wordt als
@@ -19,7 +19,8 @@
 //                                   (id 204320254255432880)
 
 const ADVENTKALENDER_PRODUCT_ID = 29049;
-const FIRST_CODE_EXPIRY_MS = 72 * 60 * 60 * 1000; // 72 uur
+// 24 uur: zelfde termijn als MailerLite's limiet van 1 code-mail per 24 uur.
+const FIRST_CODE_EXPIRY_MS = 24 * 60 * 60 * 1000 + 5 * 60 * 1000;
 
 function generateOtp() {
   return String(Math.floor(100000 + Math.random() * 900000)); // 6 cijfers

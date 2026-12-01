@@ -14,7 +14,12 @@
 //   ADVENTKALENDER_BUYER_GROUP_ID de MailerLite-groep "Adventkalender"
 //                                  (id 204320254255432880)
 
-const CODE_EXPIRY_MS = 10 * 60 * 1000; // 10 minuten
+// MailerLite stuurt dezelfde automatie-mail maximaal één keer per 24 uur naar
+// dezelfde persoon ("email-already-sent-today"). Een code is daarom 24 uur
+// geldig (maar één keer te gebruiken), en binnen die 24 uur maken we geen
+// nieuwe code aan: die zou MailerLite niet versturen en de code in de mail
+// zou dan niet meer werken.
+const CODE_EXPIRY_MS = 24 * 60 * 60 * 1000 + 5 * 60 * 1000; // 24 uur + marge
 
 function generateOtp() {
   return String(Math.floor(100000 + Math.random() * 900000)); // 6 cijfers
@@ -65,11 +70,17 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: true, allowed: false });
     }
 
+    const fields = (subscriber && subscriber.data && subscriber.data.fields) || {};
+    const openCode = String(fields.ak_otp || '').replace(/[^0-9]/g, '').length === 6;
+    const lastMailUntil = Number(fields.ak_otp_expires) || 0;
+    if (Date.now() < lastMailUntil) {
+      // Binnen 24 uur na de vorige code-mail kan MailerLite niets nieuws sturen.
+      // Nog ongebruikte code: die in de mail werkt gewoon. Al gebruikt: melden.
+      return res.status(200).json({ ok: true, allowed: true, sent: false, reason: openCode ? 'already_sent' : 'daily_limit' });
+    }
+
     const otp = generateOtp();
     const expires = Date.now() + CODE_EXPIRY_MS;
-
-    const updateFields = { ak_otp: otp, ak_otp_expires: expires };
-    if (name) updateFields.name = undefined; // naam apart meesturen, niet als custom field
 
     const updateBody = { fields: { ak_otp: otp, ak_otp_expires: expires } };
     if (name) updateBody.name = name;

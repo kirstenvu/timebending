@@ -1068,19 +1068,19 @@ ENG.luister = (root, ctx) => {
 };
 
 ENG.les = (root, ctx) => {
-  const YT_ID = 'z69ZuOSEsZc';
+  const YT_ID = 'En3JN18aH0s';
+  const BLOG_URL = 'https://meavia.nu/sta-jezelf-toe-om-weer-te-dromen'; /* TODO: vervang door de echte link zodra de blog live staat */
   root.innerHTML =
     '<div class="ls">' +
     '<div class="ls-hero ls-r1"><p class="ls-over"><span>✦</span>Kirsten vertelt<span>✦</span></p><h3 class="ls-title">Sta jezelf toe om weer te dromen</h3></div>' +
     '<div class="ls-card ls-a ls-r2"><div class="ls-vid">' +
     '<img class="ls-video ls-poster" src="/adventkalender/media/poster.jpg" alt="">' +
     '<button class="ls-play" type="button" aria-label="Video afspelen"><span class="ls-pring"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg></button>' +
-    '<span class="ls-dur">10:45</span></div></div>' +
+    '</div></div>' +
     '<div class="ls-div ls-r3"><i></i><b>✦</b><i></i></div>' +
-    '<div class="ls-liv ls-r4"><p class="ls-livk">Wat je hoort</p><div class="ls-hear"><p>“Dit moeten we doen.”</p><p>“Dit wordt van je verwacht.”</p><p>“Dit is de logische volgende stap.”</p></div>' +
-    '<div class="ls-sep"><i></i><b>✦</b><i></i></div><p class="ls-livk ls-ans">Het antwoord</p><p class="ls-livb">Neem het gevoel van je droom nu al mee en je maakt andere keuzes.</p></div>' +
+    '<div class="ls-liv ls-r4"><p class="ls-livb">Wil je dieper in dit verhaal duiken?</p><a class="klink ls-more" href="' + BLOG_URL + '" target="_blank" rel="noopener">Lees het hele verhaal</a></div>' +
     '</div>';
-  const wrap = $('.ls', root), vid = $('.ls-vid', root), poster = $('.ls-poster', root), pb = $('.ls-play', root), dur = $('.ls-dur', root); let done = false; let player = null;
+  const wrap = $('.ls', root), vid = $('.ls-vid', root), poster = $('.ls-poster', root), pb = $('.ls-play', root); let done = false; let player = null;
   const st = $('.sheet-title', ctx.sheet); if (st) st.innerHTML = '<span class="st-small">Een cadeau uit</span> <span class="st-big">Timebending® LIV</span>';
   setTimeout(() => sparkle($('.ls-hero', root)), reduce ? 0 : 500);
 
