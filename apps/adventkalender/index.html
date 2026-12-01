@@ -65,6 +65,7 @@
     <h1 id="ak-gate-heading">Welkom</h1>
     <p class="ak-gate-text" id="ak-gate-intro">Vul je e-mailadres en je inlogcode in. Die code heb je gekregen in een mail na je aankoop.</p>
 
+    <p class="ak-gate-text" id="ak-gate-ios" hidden style="background:rgba(235,207,146,.12);border-radius:10px;padding:10px 12px;">Heb je de kalender op je iPhone op je beginscherm gezet? Log dan in via d&aacute;t icoontje. Je iPhone onthoudt het icoontje los van Safari, dus daar blijf je dan ingelogd.</p>
     <form id="ak-gate-form" autocomplete="on">
       <input type="email" id="ak-gate-email" placeholder="Je e-mailadres" required autocomplete="email">
       <input type="text" id="ak-gate-code" placeholder="6-cijferige code" inputmode="numeric" pattern="[0-9]*" maxlength="6" required autocomplete="one-time-code">
@@ -144,6 +145,24 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 (function () {
+  // De kalender werkt alleen goed als eigen pagina. Staat hij ingesloten in
+  // een andere website (bijv. een iframe op meavia.nu), dan vergeet een iPhone
+  // het inloggen telkens. In dat geval tonen we een knop die de kalender op
+  // zijn eigen adres opent.
+  var framed = false;
+  try { framed = window.self !== window.top; } catch (e) { framed = true; }
+  // Op een eigen meavia.nu-adres (bijv. kalender.meavia.nu) ingesloten op meavia.nu is wel goed: dat ziet de iPhone als dezelfde website.
+  if (/(^|\.)meavia\.nu$/.test(location.hostname)) framed = false;
+  if (framed) {
+    var ov = document.createElement('div');
+    ov.setAttribute('style', 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:24px;background:#2a1240;');
+    ov.innerHTML = '<div style="max-width:420px;text-align:center;font-family:Inter,Arial,sans-serif;color:#fff;">' +
+      '<p style="color:#EBCF92;letter-spacing:.08em;text-transform:uppercase;font-size:12px;margin:0 0 8px;">Timebending&reg; Adventskalender</p>' +
+      '<p style="font-size:16px;line-height:1.5;margin:0 0 20px;">Je kalender opent in een eigen venster, zodat hij je onthoudt.</p>' +
+      '<a href="https://timebending.vercel.app/adventkalender" target="_top" style="display:inline-block;background:#7B2FBE;color:#fff;text-decoration:none;border-radius:999px;padding:14px 28px;font-size:16px;">Open mijn kalender</a></div>';
+    document.body.appendChild(ov);
+  }
+
   var VERIFY_URL = '/api/adventkalender-verify';
   var STORAGE_KEY = 'ak_toegang_v1';
   var body = document.body;
@@ -188,6 +207,14 @@
     // Ook ingelogde bezoekers: cookie verlengen, zodat het apparaat onthouden blijft.
     fetch('/api/adventkalender-session', { credentials: 'same-origin', cache: 'no-store' }).catch(function () {});
   }
+
+  // iPhone in Safari (niet via het beginscherm-icoontje): uitleg tonen.
+  try {
+    var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    var standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    var iosHint = document.getElementById('ak-gate-ios');
+    if (iosHint && isIOS && !standalone) iosHint.hidden = false;
+  } catch (e) {}
 
   if (form) {
     form.addEventListener('submit', function (ev) {
