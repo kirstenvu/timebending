@@ -438,9 +438,9 @@ ENG.minute = (root, ctx) => {
   const timers = []; let finished = false, best = null;
   const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
   ctx.onClose(() => { timers.forEach(clearTimeout); window.__challengeTest = null; });
-  function confetti(stage) {
+  function confetti(stage, many) {
     const cols = ['#f1e3bd', '#dcc48e', '#c9a45c', '#fff', '#e9d7a8'];
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < (many || 46); i++) {
       const p = document.createElement('i'); p.className = 'cf';
       p.style.cssText = 'left:' + (Math.random() * 100) + '%;background:' + cols[i % cols.length] + ';animation-delay:' + (Math.random() * .5) + 's;animation-duration:' + (1.6 + Math.random() * 1.4) + 's;--dx:' + ((Math.random() - .5) * 120) + 'px';
       stage.appendChild(p); later(() => p.remove(), 3600);
@@ -490,7 +490,9 @@ ENG.minute = (root, ctx) => {
           const prev = state.minutePrev || null; state.minutePrev = { pts: pts, diff: diff };
           big.textContent = nl(s, 1); bt.textContent = 'Jouw minuut in seconden';
           const way = s < 60 ? 'te vroeg' : 'te laat';
-          let v = pts >= 95 ? 'Bijna perfect. Jouw gevoel loopt gelijk met de klok.'
+          const perfect = Math.round(s * 10) === 600;
+          let v = perfect ? 'Precies een minuut. Jouw gevoel en de klok tikken als één.'
+            : pts >= 95 ? 'Bijna perfect. Jouw gevoel loopt gelijk met de klok.'
             : pts >= 80 ? 'Heel knap. Maar ' + nl(diff, 1) + ' seconden ernaast.'
             : pts >= 50 ? nl(diff, 1) + ' seconden ' + way + '. Dat is aardig dichtbij.'
             : s < 60 ? 'Veel te vroeg. Jouw tijd gaat snel vandaag.'
@@ -522,7 +524,11 @@ ENG.minute = (root, ctx) => {
           again.addEventListener('click', render);
           stage.style.minHeight = '';
           stage.classList.add('reveal'); ctx.sheet.classList.add('is-result'); sparkle($('.board', stage));
-          if (pts >= 80) confetti(stage);
+          if (perfect) {
+            const pf = document.createElement('div'); pf.className = 'perfect'; pf.setAttribute('aria-hidden', 'true'); pf.textContent = 'PERFECT!';
+            stage.appendChild(pf); later(() => pf.remove(), 4200);
+            confetti(stage, 140); later(() => confetti(stage, 90), 900);
+          } else if (pts >= 80) confetti(stage);
           if (!finished) { finished = true; ctx.finish(''); }
         }, 1700);
       }

@@ -825,3 +825,8 @@
 .sl .kwf b{color:var(--gold-hi);font-weight:600}
 .sl .vg-list{display:flex;flex-direction:column;gap:8px;margin-top:14px;max-height:46vh;overflow:auto}
 .sl .vg-list .vg{width:100%;text-align:left;font-size:15px}
+
+/* Raad de minuut: precies 60,0 seconden */
+.perfect{position:absolute;left:50%;top:38%;z-index:20;transform:translate(-50%,-50%) scale(.2);font-family:var(--display);font-weight:700;font-size:clamp(54px,16vw,120px);letter-spacing:.06em;line-height:1;white-space:nowrap;color:#f1e3bd;background:linear-gradient(180deg,#fff6dc 0%,#e9d7a8 40%,#c9a45c 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 18px rgba(233,215,168,.75)) drop-shadow(0 4px 10px rgba(0,0,0,.5));pointer-events:none;animation:perfectPop 4.2s cubic-bezier(.2,.9,.3,1.3) forwards}
+@keyframes perfectPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}100%{opacity:0;transform:translate(-50%,-60%) scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.perfect{animation:none;opacity:1;transform:translate(-50%,-50%)}}
