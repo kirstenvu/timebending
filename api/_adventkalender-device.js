@@ -9,7 +9,9 @@ const COOKIE_NAME = 'ak_dev';
 const MAX_AGE_S = 60 * 24 * 60 * 60; // 60 dagen
 
 function sign(value) {
-  const secret = process.env.ADVENTKALENDER_WEBHOOK_SECRET;
+  // Sleutel voor de handtekening. Valt terug op de MailerLite-sleutel, die
+  // zeker in Vercel staat, zodat het onthouden van het apparaat altijd werkt.
+  const secret = process.env.ADVENTKALENDER_WEBHOOK_SECRET || process.env.MAILERLITE_API_KEY;
   if (!secret) return null;
   return crypto.createHmac('sha256', secret).update(value).digest('base64url');
 }
