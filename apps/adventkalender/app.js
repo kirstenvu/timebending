@@ -25,7 +25,7 @@ function dateLabel(d) {
 }
 
 /* ---------- toestand ---------- */
-const fresh = () => ({ opened: {}, done: {}, minute: [], niks: null, cross: null, clock: null, horse: null, nee: null, recipe: null, nog: null, sentence: '', cards: {}, brein: null, weer: null, kernwaarden: {} });
+const fresh = () => ({ opened: {}, done: {}, minute: [], niks: null, cross: null, clock: null, horse: null, nee: null, recipe: null, nog: null, sentence: '', cards: {}, brein: null, weer: null, kernwaarden: {}, berg: null, droomwoorden: null, droomwoord: null, droomnote: '' });
 let state = fresh();
 /* echte datum: luikjes gaan pas open op hun eigen dag. Voor 1 december (of met ?voorproef) staat de voorproef aan. */
 function realDay() {
@@ -78,15 +78,12 @@ const HORSES = [
   { k: 'zwart', name: 'De zwarte', line: 'Ik sta altijd als laatste in de rij. Daarom neem ik vandaag het eerste luikje.' },
   { k: 'kudde', name: 'De hele kudde', line: 'Een kudde rent nooit vooruit. Eén paard zet een stap en de rest kijkt mee.' }
 ];
-const NEE = [
-  { who: 'Tante', text: 'Lief dat je het vraagt. Dit jaar sla ik de derde kerstborrel over. In januari kom ik graag koffie drinken.' },
-  { who: 'Collega', text: 'Dat past helaas niet meer in mijn week. Ik kijk in januari met je mee.' },
-  { who: 'Buurvrouw', text: 'Ik kom graag een andere keer. Deze week is mijn agenda vol met niks, en dat wil ik zo houden.' },
-  { who: 'Groepsapp', text: 'Ik zit er dit jaar niet bij. Fijne feestdagen en neem een stukje taart voor me mee.' },
-  { who: 'Schoolplein', text: 'Koekjes bakken ligt me niet. Mandarijnen kopen wel, ik neem er vijf kilo mee.' },
-  { who: 'Paard', text: 'Mijn paard zei nee. Ik volg haar advies.' },
-  { who: 'Vriendin', text: 'Ik wil er echt bij zijn, daarom kom ik pas in de tweede ronde. Dan heb ik er zin in.' },
-  { who: 'Baas', text: 'Ik geef dit een goede plek: na de feestdagen. Dan heb ik er ruimte voor.' }
+const DROOMWOORDEN = ['Vrijheid', 'Een eigen zaak', 'Wonen waar de zon schijnt', 'Een huis dat echt van jou is', 'Meer tijd met je kinderen', 'Reizen wanneer jij wilt'];
+const DROOMVRAGEN = [
+  w => 'Welk gevoel geeft <b>' + esc(w) + '</b> jou, in je droom? En waarmee zou je dat gevoel ook al hier in het nu kunnen ervaren?',
+  w => 'Stel je voelt al echt <b>' + esc(w) + '</b> — wat voel je dan precies? En wat geeft je dat gevoel nu al, al is het heel klein?',
+  w => 'Wat is het gevoel achter <b>' + esc(w) + '</b> voor jou? En waarmee kun je dat gevoel vandaag al een beetje bij jezelf oproepen?',
+  w => 'Als <b>' + esc(w) + '</b> er al was, hoe zou dat voelen? En wat kan jou dat gevoel nu al geven, al is het maar een sprankje?'
 ];
 const BINGO = [
   ['Wat gaat de tijd snel', 1482], ['Ik kom er niet aan toe', 2210], ['Nog even en het is kerst', 967],
@@ -108,9 +105,9 @@ const DAYS = {
   2: { type: 'les', title: 'Een cadeau uit Timebending® LIV', intro: 'Een stukje uit het programma Timebending® LIV voor jou.', noHead: true,
        end: 'Neem je droom mee je dag in. Hij hoeft nog nergens aan te voldoen.',
        why: 'Wat je je levendig voorstelt, krijgt aandacht. En waar je aandacht naartoe gaat, daar beweegt je dag naartoe.' },
-  3: { type: 'rad', title: 'De nee-machine', intro: 'Draai aan het rad en kijk wie er een nee krijgt. Kopieer hem en stuur hem echt.',
-       why: 'Een mooie nee geeft jou een uur terug en de ander een helder antwoord.' },
-  4: { type: 'doe', title: 'Kleine overwinningen van dit jaar', intro: 'TODO: nog te schrijven. Idee: de berg uit het Meavia-logo, met kleine overwinningen van dit jaar erop.' },
+  3: { type: 'rad', title: 'Durf groot te dromen.', noHead: true,
+       why: 'Het gevoel achter een droom kun je los van de omstandigheden al oproepen. Wat je vandaag al voelt, bepaalt wat je morgen aantrekt.' },
+  4: { type: 'berg', title: 'Jouw berg van 2026', stelling: 'Jouw jaar verdient een feestje.', intro: 'Wat een jaar. Zet elk succesmoment van 2026 in het licht, groot of klein, en kijk hoe jouw berg gaat stralen.' },
   5: { type: 'invul', title: 'Jouw zinnetje', intro: 'Maak de zin af. Hij komt terug in de finale op 24 december.',
        end: 'Je zinnetje ligt veilig te wachten tot 24 december.',
        why: 'Wat je opschrijft krijgt een plek. Op 24 december komt hij terug, als je hem al bijna vergeten bent.' },
@@ -185,6 +182,7 @@ const ICON = {
   rad: '<circle cx="20" cy="20" r="13"/><path d="M20 7v26M7 20h26M11 11l18 18M29 11L11 29"/>',
   recept: '<path d="M9 14h18v10a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7z"/><path d="M27 17h3a4 4 0 0 1 0 8h-3"/><path d="M14 8c0 2 3 2 3 5M20 8c0 2 3 2 3 5"/>',
   teller: '<circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="5"/>',
+  berg: '<path d="M4 34L20 6L36 34"/><path d="M21 33L15 27L23 21L17 15L21 9"/><path d="M21 9V3l5 2-5 2"/>',
   doe: '<rect x="7" y="17" width="26" height="16" rx="2"/><path d="M5 12h30v5H5zM20 12v21M20 12c-6-7-12 0-6 0M20 12c6-7 12 0 6 0"/>',
   kies: '<path d="M14 13h12l3 6H11zM12 19v13h16V19M20 6v7"/>',
   luister: '<path d="M6 20v0M11 15v10M16 10v20M21 14v12M26 17v6M31 19v2"/>',
@@ -985,38 +983,144 @@ ENG.timer = (root, ctx) => {
 };
 
 ENG.rad = (root, ctx) => {
-  const N = NEE.length, step = 360 / N;
-  let paths = '';
-  for (let i = 0; i < N; i++) {
-    const a1 = (-90 + i * step) * Math.PI / 180, a2 = (-90 + (i + 1) * step) * Math.PI / 180, R = 124;
-    const mid = -90 + (i + 0.5) * step, fl = mid > 90 && mid < 270;
-    const fillc = i % 2 ? '#2d1759' : '#44267f';
-    paths += '<path d="M0 0 L' + (R * Math.cos(a1)).toFixed(1) + ' ' + (R * Math.sin(a1)).toFixed(1) + ' A' + R + ' ' + R + ' 0 0 1 ' + (R * Math.cos(a2)).toFixed(1) + ' ' + (R * Math.sin(a2)).toFixed(1) + ' Z" fill="' + fillc + '" stroke="#D4AF6A" stroke-width="1"/>' +
-      '<text class="wlab" transform="rotate(' + (fl ? mid + 180 : mid) + ')" x="' + (fl ? -108 : 108) + '" y="4" text-anchor="' + (fl ? 'start' : 'end') + '">' + esc(NEE[i].who) + '</text>';
-  }
+  const shorten = s => s.length > 11 ? s.slice(0, 10).trim() + '…' : s;
+  let WORDS = Array.isArray(state.droomwoorden) && state.droomwoorden.length ? state.droomwoorden.slice() : DROOMWOORDEN.slice();
+  let lastIdx = null, lastVraag = null;
+
   root.innerHTML =
-    '<div class="wheelbox"><div class="pointer" aria-hidden="true"></div><div class="wheelwrap"><svg viewBox="-130 -130 260 260" aria-hidden="true"><circle r="128" fill="#12091f" stroke="#D4AF6A" stroke-width="2"/>' + paths + '<circle r="14" fill="#EBCF92"/></svg></div></div>' +
-    '<button class="btn big" type="button">Draai</button><div class="res" aria-live="polite"></div>';
-  const wrap = $('.wheelwrap', root), btn = $('.btn', root), res = $('.res', root);
+    '<div class="dr">' +
+    '<p class="ls-over"><span>✦</span>Dag 3 · vervolg op gisteren<span>✦</span></p>' +
+    '<h2 class="ls-title dr-title">Durf groot te dromen.<br><i>Maar je start ligt in het nu.</i></h2>' +
+    '<div class="ls-liv dr-liv">' +
+    '<p class="ls-livk">Wat je vaak denkt</p>' +
+    '<div class="ls-hear"><p>“Eerst maar eens de kinderen groot, dan kijk ik weer naar mezelf.”</p>' +
+    '<p>“Zodra het hier rustiger wordt, pak ik mijn droom weer op.”</p>' +
+    '<p>“Ik loop mezelf voorbij.”</p></div>' +
+    '<p class="ls-livk ans">Het antwoord</p>' +
+    '<p class="ls-livb">Je hoeft niet te wachten tot je droom compleet is.<br>Het gevoel mag je nu al voelen.</p>' +
+    '<p class="ls-body">Gisteren liet je jezelf toe om een droom echt te voelen. Vandaag ga je daarmee verder: je draait het rad en voelt bij het woord dat erop staat welk gevoel erachter zit. Dát gevoel hoeft niet te wachten tot de droom compleet is — je mag het nu al, vandaag, een beetje bij jezelf oproepen.</p>' +
+    '</div>' +
+    '<div class="wheelbox">' +
+    '<div class="dr-burst" aria-hidden="true"></div><div class="dr-glow" aria-hidden="true"></div>' +
+    '<div class="pointer" aria-hidden="true"></div><div class="wheelwrap" id="dr-wrap"></div>' +
+    '</div>' +
+    '<button class="btn big" type="button" id="dr-spin">Draai</button>' +
+    '<button class="linklike dr-edittoggle" type="button" id="dr-edittoggle">Pas je eigen rad aan</button>' +
+    '<div class="dr-editor" id="dr-editor">' +
+    '<p class="dr-edithint">Dit zijn ideeën om te beginnen. Haal weg wat niet bij jou past en zet in wat jij gisteren bij jezelf ontdekte — het rad is van jou.</p>' +
+    '<div id="dr-wlist"></div>' +
+    '<button class="linklike dr-addbtn" type="button" id="dr-addbtn">+ Voeg een droom toe</button>' +
+    '</div>' +
+    '<div class="res dr-res" aria-live="polite"></div>' +
+    '</div>';
+
+  const wrap = $('#dr-wrap', root), wlist = $('#dr-wlist', root), res = $('.dr-res', root);
+  const editor = $('#dr-editor', root), edittoggle = $('#dr-edittoggle', root);
+  const medbox = $('.wheelbox', root);
+
+  function saveWords() { state.droomwoorden = WORDS.slice(); bewaar(); }
+
+  function renderList() {
+    wlist.innerHTML = '';
+    WORDS.forEach((w, i) => {
+      const row = h('div', 'dr-wrow');
+      row.innerHTML = '<input type="text" value="' + esc(w) + '" placeholder="Jouw droom">' +
+        '<button type="button" aria-label="Verwijder">×</button>';
+      const inp = $('input', row), rm = $('button', row);
+      inp.addEventListener('input', () => { WORDS[i] = inp.value; saveWords(); buildWheel(); });
+      rm.addEventListener('click', () => { WORDS.splice(i, 1); saveWords(); renderList(); buildWheel(); });
+      wlist.appendChild(row);
+    });
+  }
+
+  function buildWheel() {
+    const active = WORDS.map((w, i) => ({ w, i })).filter(x => x.w.trim());
+    const N = Math.max(active.length, 1);
+    let fills = '', lines = '', labels = '';
+    if (N === 1) {
+      labels = '<text class="wlab" x="0" y="-90" text-anchor="middle">' + esc(shorten((active[0] && active[0].w.trim()) || 'Jouw droom')) + '</text>';
+    } else {
+      const step = 360 / N, R = 120;
+      for (let k = 0; k < N; k++) {
+        const a1 = (-90 + k * step) * Math.PI / 180, a2 = (-90 + (k + 1) * step) * Math.PI / 180;
+        const mid = -90 + (k + 0.5) * step, fl = mid > 90 && mid < 270;
+        fills += '<path d="M0 0 L' + (R * Math.cos(a1)).toFixed(1) + ' ' + (R * Math.sin(a1)).toFixed(1) +
+          ' A' + R + ' ' + R + ' 0 0 1 ' + (R * Math.cos(a2)).toFixed(1) + ' ' + (R * Math.sin(a2)).toFixed(1) +
+          ' Z" fill="url(#' + (k % 2 ? 'drGoldB' : 'drGoldA') + ')"/>';
+        lines += '<line x1="0" y1="0" x2="' + (R * Math.cos(a1)).toFixed(1) + '" y2="' + (R * Math.sin(a1)).toFixed(1) + '" stroke="rgba(58,30,82,.4)" stroke-width="1"/>';
+        const label = active[k] ? shorten(active[k].w.trim() || 'Jouw droom') : 'Jouw droom';
+        labels += '<text class="wlab" transform="rotate(' + (fl ? mid + 180 : mid) + ')" x="' + (fl ? -78 : 78) + '" y="4" text-anchor="middle">' + esc(label) + '</text>';
+      }
+    }
+    wrap.innerHTML =
+      '<svg viewBox="-135 -135 270 270" aria-hidden="true">' +
+      '<defs>' +
+      '<radialGradient id="drGoldA" cx="35%" cy="30%" r="85%"><stop offset="0%" stop-color="#fdf3dc"/><stop offset="60%" stop-color="#EBCF92"/><stop offset="100%" stop-color="#c79f57"/></radialGradient>' +
+      '<radialGradient id="drGoldB" cx="35%" cy="30%" r="85%"><stop offset="0%" stop-color="#f6e3b3"/><stop offset="60%" stop-color="#D4AF6A"/><stop offset="100%" stop-color="#a9803f"/></radialGradient>' +
+      '<radialGradient id="drCap" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#fdf1d4"/><stop offset="45%" stop-color="#EBCF92"/><stop offset="75%" stop-color="#D4AF6A"/><stop offset="100%" stop-color="#8a6a2f"/></radialGradient>' +
+      '<linearGradient id="drRimgold" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#fdf1d4"/><stop offset="30%" stop-color="#D4AF6A"/><stop offset="55%" stop-color="#8a6a2f"/><stop offset="80%" stop-color="#EBCF92"/><stop offset="100%" stop-color="#9c7a3e"/></linearGradient>' +
+      '<radialGradient id="drInnershade" cx="50%" cy="50%" r="50%"><stop offset="78%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".45"/></radialGradient>' +
+      '</defs>' +
+      '<circle r="134" fill="none" stroke="url(#drRimgold)" stroke-width="6"/>' +
+      '<circle r="129" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/>' +
+      '<circle r="126" fill="url(#drGoldA)"/>' +
+      fills + lines + labels +
+      '<circle r="126" fill="url(#drInnershade)"/>' +
+      '<circle r="127.5" fill="none" stroke="rgba(235,207,146,.5)" stroke-width="1"/>' +
+      '<g><circle r="23" fill="url(#drCap)" stroke="#8a6a2f" stroke-width="1"/><circle r="23" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1" cx="-2" cy="-2" opacity=".6"/></g>' +
+      '</svg>';
+    wrap.__active = active;
+  }
+
+  function vraag(woord) {
+    let i = Math.floor(Math.random() * DROOMVRAGEN.length);
+    if (DROOMVRAGEN.length > 1 && i === lastVraag) i = (i + 1) % DROOMVRAGEN.length;
+    lastVraag = i;
+    return DROOMVRAGEN[i](woord);
+  }
+
+  edittoggle.addEventListener('click', () => {
+    const open = editor.classList.toggle('open');
+    edittoggle.textContent = open ? 'Klaar met aanpassen' : 'Pas je eigen rad aan';
+  });
+  $('#dr-addbtn', root).addEventListener('click', () => {
+    WORDS.push(''); saveWords(); renderList(); buildWheel();
+    const last = wlist.lastElementChild; if (last) $('input', last).focus();
+  });
+
   let cum = 0, spinning = false;
-  btn.addEventListener('click', () => {
-    if (spinning) return; spinning = true; btn.disabled = true; res.innerHTML = '';
-    const idx = Math.floor(Math.random() * N), jit = (Math.random() - 0.5) * (step * 0.6);
-    const c = idx * step + step / 2 + jit;
-    const delta = (((-c - cum) % 360) + 360) % 360;
+  $('#dr-spin', root).addEventListener('click', () => {
+    const active = wrap.__active || [];
+    const N = active.length;
+    if (!N) { toast('Zet eerst een droom op het rad.'); return; }
+    if (spinning) return; spinning = true; res.classList.remove('show');
+    const step = 360 / Math.max(N, 1);
+    let k;
+    do { k = Math.floor(Math.random() * N); } while (N > 1 && k === lastIdx);
+    lastIdx = k;
+    const jit = (Math.random() - 0.5) * (step * 0.6);
+    const mid = -90 + (k + 0.5) * step + jit;
+    const delta = (((-mid - cum) % 360) + 360) % 360;
     cum += 360 * 4 + delta;
     wrap.style.transform = 'rotate(' + cum + 'deg)';
     setTimeout(() => {
-      spinning = false; btn.disabled = false; btn.textContent = 'Draai nog eens';
-      const n = NEE[idx]; state.nee = n.who;
-      res.innerHTML = '<div class="neecard"><p class="hname">Een nee voor: ' + esc(n.who) + '</p><p class="nee">' + esc(n.text) + '</p><button class="btn ghost big" type="button">Kopieer deze nee</button></div>';
-      $('.ghost', res).addEventListener('click', () => {
-        try { navigator.clipboard.writeText(n.text).then(() => toast('Gekopieerd. Plak hem waar je wilt.'), () => toast('Kopiëren lukt hier niet. Houd de tekst ingedrukt.')); }
-        catch (e) { toast('Kopiëren lukt hier niet. Houd de tekst ingedrukt.'); }
-      });
-      ctx.finish('Deze nee is van jou. Je mag hem versturen.');
-    }, reduce ? 50 : 3500);
+      spinning = false;
+      const spinBtn = $('#dr-spin', root); spinBtn.textContent = 'Draai nog eens';
+      const woord = (active[k] && active[k].w.trim()) || 'Jouw droom';
+      state.droomwoord = woord; bewaar();
+      res.innerHTML = '<p class="dr-rlab">' + esc(woord) + '</p>' +
+        '<p class="dr-rtxt">' + vraag(woord) + '</p>' +
+        '<p class="dr-rnotelab">Schrijf je antwoord op — we bewaren hem voor je. Op 24 december krijg je hem terug.</p>' +
+        '<textarea class="dr-rnote" placeholder="Schrijf het voor jezelf op...">' + esc(state.droomnote || '') + '</textarea>';
+      res.classList.add('show');
+      const ta = $('.dr-rnote', res);
+      ta.addEventListener('input', () => { state.droomnote = ta.value; bewaar(); });
+      sparkle(medbox);
+      ctx.finish('Dit gevoel is van jou. Je hoeft er niet op te wachten.');
+    }, reduce ? 50 : 3600);
   });
+
+  renderList(); buildWheel();
 };
 
 ENG.recept = (root, ctx) => {
@@ -1682,6 +1786,170 @@ ENG.kernwaarden = (root, ctx) => {
   }
 };
 
+/* ---------- dag 4: jouw berg van 2026 ----------
+   De berg uit het Meavia-logo: paarse flank links, blauwgroene flank rechts, het gouden pad in het midden.
+   Iedereen plant zelf vlaggetjes langs het gouden pad, van onder naar boven. Zoveel als ze willen.
+   Alles blijft op de eigen telefoon en komt terug in de finale op 24 december. */
+const BERG_IMG = '/adventkalender/media/berg-flanken.png';
+const BERG_PT = [[488, 444], [476, 438], [464, 432], [452, 427], [440, 422], [428, 416], [416, 411], [404, 406], [392, 400], [380, 395], [368, 388], [356, 380], [345, 369], [339, 357], [339, 345], [343, 333], [353, 322], [365, 314], [377, 309], [389, 304], [401, 299], [413, 295], [425, 290], [437, 286], [449, 281], [461, 276], [473, 268], [481, 256], [481, 244], [475, 232], [463, 223], [451, 216], [439, 211], [427, 206], [415, 201], [403, 197], [391, 192], [379, 188], [367, 181], [360, 169], [363, 157], [375, 149], [387, 144], [399, 140], [411, 134], [415, 123], [408, 113], [396, 107], [384, 103], [383, 91]];
+const BERG_CUM = (() => { const c = [0]; for (let i = 1; i < BERG_PT.length; i++) c.push(c[i - 1] + Math.hypot(BERG_PT[i][0] - BERG_PT[i - 1][0], BERG_PT[i][1] - BERG_PT[i - 1][1])); return c; })();
+const BERG_LEN = BERG_CUM[BERG_CUM.length - 1];
+function bergPunt(t) {
+  const d = Math.max(0, Math.min(1, t)) * BERG_LEN;
+  for (let i = 1; i < BERG_PT.length; i++) if (d <= BERG_CUM[i]) {
+    const a = BERG_PT[i - 1], b = BERG_PT[i], f = (d - BERG_CUM[i - 1]) / (BERG_CUM[i] - BERG_CUM[i - 1] || 1);
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  }
+  return BERG_PT[BERG_PT.length - 1];
+}
+/* Het gouden pad uit het logo: breed onderaan, smal bovenaan. */
+const BERG_VORM = (() => {
+  const L = [], R = [];
+  BERG_PT.forEach((p, i) => {
+    const q = BERG_PT[Math.min(i + 1, BERG_PT.length - 1)], o = BERG_PT[Math.max(i - 1, 0)];
+    let dx = q[0] - o[0], dy = q[1] - o[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+    const w = 12.5 - 9.5 * (BERG_CUM[i] / BERG_LEN);
+    L.push([p[0] - dy * w, p[1] + dx * w]); R.push([p[0] + dy * w, p[1] - dx * w]);
+  });
+  const all = L.concat(R.reverse());
+  return 'M' + all.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L') + 'Z';
+})();
+const BERG_LIJN = 'M' + BERG_PT.map(p => p.join(' ')).join(' L');
+/* De vlaggen beginnen onderaan. Pas vanaf zeven vlaggen reiken ze tot vlak onder de top; daarna schuiven ze dichter op elkaar. */
+const bergT = (i, n) => 0.08 + 0.86 * (i + 0.5) / Math.max(n, 7);
+function bergSvg(n, lit, opt) {
+  opt = opt || {};
+  const top = n ? bergT(n - 1, n) + 0.03 : 0, reveal = lit ? 1 : top;
+  let vl = '';
+  for (let i = 0; i < n; i++) {
+    const [x, y] = bergPunt(bergT(i, n)), r = i % 2 === 0, nw = opt.nieuw === i ? ' nieuw' : '';
+    vl += '<g class="bg-vl" data-i="' + i + '" transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(2.3)"><g class="bg-in' + nw + '">' +
+      '<circle r="9" fill="url(#bgGlow)"/>' +
+      '<line x1="0" y1="0" x2="0" y2="-17" stroke="#f3dc92" stroke-width="1.3" stroke-linecap="round"/>' +
+      '<path d="' + (r ? 'M0 -17L12 -13L0 -9Z' : 'M0 -17L-12 -13L0 -9Z') + '" fill="url(#bgGold)"/>' +
+      '<circle r="2.2" fill="#fff3d4"/>' +
+      (opt.tap ? '<circle r="16" cy="-8" fill="transparent"/>' : '') + '</g></g>';
+  }
+  return '<svg class="bg-svg" viewBox="0 -70 775 545"' + (opt.size ? ' width="' + opt.size + '" height="' + Math.round(opt.size * 545 / 775) + '"' : '') + ' xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Jouw berg met ' + n + (n === 1 ? ' lichtje' : ' lichtjes') + '">' +
+    '<defs><linearGradient id="bgGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbeab0"/><stop offset=".5" stop-color="#e3ba5a"/><stop offset="1" stop-color="#b8892f"/></linearGradient>' +
+    '<linearGradient id="bgPad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#d9a441"/><stop offset=".6" stop-color="#f6d98e"/><stop offset="1" stop-color="#fff0c4"/></linearGradient>' +
+    '<radialGradient id="bgGlow"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".95"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="bgTop"><stop offset="0" stop-color="#fff3d4" stop-opacity="1"/><stop offset=".35" stop-color="#f3d48a" stop-opacity=".6"/><stop offset="1" stop-color="#f3d48a" stop-opacity="0"/></radialGradient>' +
+    '<mask id="bgMask" maskUnits="userSpaceOnUse" x="0" y="0" width="775" height="465"><path class="bg-licht" d="' + BERG_LIJN + '" fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="' + (BERG_LEN + 40).toFixed(0) + '" stroke-dashoffset="' + ((BERG_LEN + 40) * (1 - reveal)).toFixed(1) + '"/></mask></defs>' +
+    (opt.noImg ? '' : '<circle class="bg-topglow" cx="385" cy="10" r="' + (lit ? 150 : 60) + '" fill="url(#bgTop)" opacity="' + (lit ? 1 : 0.25) + '"/>') +
+    (opt.noImg ? '' : '<image href="' + BERG_IMG + '" x="0" y="0" width="775" height="465"/>') +
+    '<path d="' + BERG_VORM + '" fill="#a77a2c" opacity=".55"/>' +
+    (reveal ? '<path class="bg-goud" d="' + BERG_VORM + '" fill="url(#bgPad)" mask="url(#bgMask)"/>' : '') +
+    vl +
+    (lit ? '<g transform="translate(385 8) scale(2.3)"><g class="bg-ster"><path d="M0 -11L3 -3L11 0L3 3L0 11L-3 3L-11 0L-3 -3Z" fill="#fff3d4"/></g></g>' : '') +
+    '</svg>';
+}
+
+ENG.berg = (root, ctx) => {
+  const B = state.berg = (state.berg && Array.isArray(state.berg.vlaggen)) ? state.berg : { vlaggen: [], klaar: false };
+  const timers = [];
+  const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
+  ctx.onClose(() => timers.forEach(clearTimeout));
+  root.innerHTML =
+    '<div class="bg-wrap"><div class="bg-berg"></div><p class="bg-teller" aria-live="polite"></p></div>' +
+    '<div class="bg-end" hidden><h3>Kijk eens wat een jaar.</h3><p class="bg-sub">Al die lichtjes zijn van jou.</p>' +
+    '<button class="btn big bg-save" type="button">Bewaar mijn berg</button><button class="btn ghost big bg-meer" type="button">Nog een vlag</button>' +
+    '<p class="bg-terug">Je berg komt terug op 24 december.</p>' +
+    '<div class="insight"><p><b>Weetje: klein wint van groot</b>Harvard-onderzoeker Teresa Amabile liet 238 mensen maandenlang elke dag een dagboek bijhouden, samen bijna 12.000 dagen. Wat gaf hun de meeste energie? Niet de grote doorbraken, maar kleine stapjes vooruit. Alleen: je merkt die stapjes pas als je ernaar kijkt.</p>' +
+    '<p><b>Weetje: waarom vloog dit jaar zo voorbij?</b>Achteraf meet je brein tijd in herinneringen. Hoe minder momenten je terugziet, hoe korter een jaar voelt. Met elk vlaggetje dat je vandaag plant, voelt jouw 2026 een stukje langer.</p></div></div>' +
+    '<div class="bg-form"><label for="bgIn" class="glab">Jouw succesmoment</label>' +
+    '<input class="field" id="bgIn" type="text" maxlength="80" autocomplete="off" placeholder="Jouw succesmoment…">' +
+    '<p class="bg-vb">Bijvoorbeeld: die dag dat alles klopte · een probleem opgelost dat niemand zag</p>' +
+    '<button class="btn big bg-plant" type="button" disabled>Plant je vlag</button>' +
+    '<button class="btn ghost big bg-klaar" type="button" hidden>Mijn berg is klaar</button></div>' +
+    '<ul class="bg-lijst"></ul>';
+
+  const wrap = $('.bg-wrap', root), holder = $('.bg-berg', root), teller = $('.bg-teller', root), form = $('.bg-form', root);
+  const inp = $('#bgIn', root), plant = $('.bg-plant', root), klaar = $('.bg-klaar', root), lijst = $('.bg-lijst', root), end = $('.bg-end', root);
+  let lit = !!B.klaar;
+
+  function teken(nieuw) {
+    const n = B.vlaggen.length;
+    holder.innerHTML = bergSvg(n, lit, { nieuw: nieuw, tap: true });
+    teller.textContent = n ? n + (n === 1 ? ' lichtje op jouw berg' : ' lichtjes op jouw berg') : '';
+    $$('.bg-vl', holder).forEach(g => g.addEventListener('click', () => toast(B.vlaggen[+g.dataset.i])));
+    lijst.innerHTML = '';
+    B.vlaggen.slice().reverse().forEach((t, k) => {
+      const i = n - 1 - k, li = h('li', '', '<span></span><button type="button" class="bg-x" aria-label="Haal deze vlag weg">×</button>');
+      $('span', li).textContent = t;
+      $('.bg-x', li).addEventListener('click', () => { B.vlaggen.splice(i, 1); bewaar(); teken(); });
+      lijst.appendChild(li);
+    });
+    klaar.hidden = !n;
+  }
+  function voegToe() {
+    const t = inp.value.trim(); if (!t) return;
+    B.vlaggen.push(t); inp.value = ''; plant.disabled = true; bewaar();
+    teken(B.vlaggen.length - 1); sparkle(wrap);
+  }
+  function confetti(many) {
+    const cols = ['#f1e3bd', '#dcc48e', '#c9a45c', '#fff', '#e9d7a8', '#b892e6', '#8fd3d1'];
+    for (let i = 0; i < many; i++) {
+      const p = document.createElement('i'); p.className = 'cf';
+      p.style.cssText = 'left:' + (Math.random() * 100) + '%;background:' + cols[i % cols.length] + ';animation-delay:' + (Math.random() * .5) + 's;animation-duration:' + (1.6 + Math.random() * 1.4) + 's;--dx:' + ((Math.random() - .5) * 120) + 'px';
+      wrap.appendChild(p); later(() => p.remove(), 3600);
+    }
+  }
+  function toonEind(feest) {
+    lit = true; B.klaar = true; bewaar();
+    form.hidden = true; end.hidden = false; teken();
+    if (feest) {
+      wrap.classList.add('bg-feest'); confetti(reduce ? 0 : 120); later(() => confetti(reduce ? 0 : 70), 900); sparkle(wrap);
+      try { wrap.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); } catch (e) { }
+    }
+    ctx.finish('');
+  }
+  inp.addEventListener('input', () => { plant.disabled = !inp.value.trim(); });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); voegToe(); } });
+  plant.addEventListener('click', voegToe);
+  klaar.addEventListener('click', () => toonEind(true));
+  $('.bg-meer', root).addEventListener('click', () => { form.hidden = false; end.hidden = true; teken(); inp.focus(); });
+  $('.bg-save', root).addEventListener('click', () => bergPoster(B.vlaggen));
+  if (B.klaar && B.vlaggen.length) toonEind(false); else teken();
+};
+
+function bergPoster(vlaggen) {
+  const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+  const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#3a1a45'); bg.addColorStop(1, '#170a1f'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  c.textAlign = 'center'; c.fillStyle = '#f1e3bd'; c.font = '500 34px Inter, Arial, sans-serif'; if ('letterSpacing' in c) c.letterSpacing = '10px';
+  c.fillText('MIJN BERG VAN 2026', W / 2, 120);
+  if ('letterSpacing' in c) c.letterSpacing = '0px';
+  const im = new Image(), fl = new Image();
+  let klaarGeladen = 0;
+  const beide = () => { if (++klaarGeladen === 2) teken(); };
+  im.onload = beide; fl.onload = beide; fl.onerror = beide;
+  const teken = () => {
+    const bw = 860, bh = bw * 545 / 775, bx = (W - bw) / 2, by = 170, sc = bw / 775;
+    const gx = bx + 385 * sc, gy = by + 80 * sc, gr = c.createRadialGradient(gx, gy, 0, gx, gy, 190);
+    gr.addColorStop(0, 'rgba(255,243,212,1)'); gr.addColorStop(.35, 'rgba(243,212,138,.6)'); gr.addColorStop(1, 'rgba(243,212,138,0)');
+    c.fillStyle = gr; c.beginPath(); c.arc(gx, gy, 190, 0, Math.PI * 2); c.fill();
+    if (fl.complete && fl.naturalWidth) c.drawImage(fl, bx, by + 70 * sc, bw, 465 * sc);
+    c.drawImage(im, bx, by, bw, bh);
+    const lijst = vlaggen.slice(0, 6);
+    c.font = 'italic 500 32px "Playfair Display", Georgia, serif'; c.fillStyle = '#f5eedf';
+    const kort = t => { let k = t; while (c.measureText('✦  ' + k).width > 900 && k.length > 4) k = k.slice(0, -2); return k === t ? k : k.trim() + '…'; };
+    lijst.forEach((t, i) => c.fillText('✦  ' + kort(t), W / 2, 905 + i * 52));
+    if (vlaggen.length > 6) { const r = vlaggen.length - 6; c.fillStyle = '#d9b867'; c.font = '500 26px Inter, Arial, sans-serif'; c.fillText('en nog ' + r + (r === 1 ? ' lichtje' : ' lichtjes'), W / 2, 905 + 6 * 52); }
+    c.fillStyle = 'rgba(241,227,189,.85)'; c.font = '500 28px Inter, Arial, sans-serif'; if ('letterSpacing' in c) c.letterSpacing = '8px';
+    c.fillText('TIMEBENDING®', W / 2, H - 50);
+    cv.toBlob(b => {
+      if (!b) { toast('Het plaatje maken lukte niet.'); return; }
+      const file = new File([b], 'mijn-berg-2026.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(() => { }); return; }
+      const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = 'mijn-berg-2026.png'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 4000); toast('Je berg wordt bewaard.');
+    }, 'image/png');
+  };
+  im.onerror = () => toast('Het plaatje maken lukte niet.');
+  fl.src = BERG_IMG;
+  im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(bergSvg(vlaggen.length, true, { size: 860, noImg: true }));
+}
+
 ENG.invul = (root, ctx) => {
   root.innerHTML = '<p class="stem">Op 31 december kijk ik terug op…</p><label for="zin" class="glab">Jouw zin</label><input class="field" id="zin" type="text" maxlength="90" autocomplete="off" placeholder="bijvoorbeeld: meer middagen waarin niets hoefde"><button class="btn big" type="button" disabled>Sluit in</button>';
   const f = $('.field', root), btn = $('.btn', root);
@@ -1716,8 +1984,11 @@ ENG.finale = (root, ctx) => {
     (perfect ? '<p class="t perfect">' + (perfect === 1 ? 'En één keer' : 'En ' + perfect + ' keer') + ' raakte je hem precies: <b>60,0 seconden</b>. Jouw gevoel en de klok tikten als één.</p>' : ''));
   if (kaart) slides.push('<p class="eb">' + (kaart.length > 1 ? 'Jouw kaarten' : 'Jouw kaart') + '</p><p class="bigx sm">' + kaart.map(esc).join(' · ') + '</p><p class="t">Dit ' + (kaart.length > 1 ? 'zijn de woorden' : 'is het woord') + ' dat je op gevoel koos.</p>');
   if (kw) slides.push('<p class="eb">Jouw kernwaarden</p><p class="t kwf">' + kw.woorden.map(w => '<b>' + esc(w) + '</b>').join(' · ') + '</p><p class="t">Dit is wat voor jou zeer belangrijk is.</p>');
-  if (state.nee) slides.push('<p class="eb">Jouw beste nee</p><p class="bigx sm">' + esc(state.nee) + '</p><p class="t">Een mooie nee gaf jou een uur terug.</p>');
+  if (state.droomnote) slides.push('<p class="eb">Jouw droom van 3 december</p><p class="bigx it">“' + esc(state.droomnote) + '”</p><p class="t">' + (state.droomwoord ? 'Dit schreef je op bij ' + esc(state.droomwoord) + '.' : 'Weet je nog dat je dit schreef?') + '</p>');
   if (brein || weer) slides.push('<p class="eb">Zo klonken je dagen</p>' + (brein ? '<p class="bigx it">“' + esc(brein) + '”</p>' : '') + (weer ? '<p class="t">Het weer van je dag: ' + esc(weer.toLowerCase()) + '.</p>' : ''));
+  const bergV = state.berg && Array.isArray(state.berg.vlaggen) ? state.berg.vlaggen : [];
+  const bergDag = gifts.find(d => DAYS[d].type === 'berg');
+  if (bergV.length) slides.push('<p class="eb">Jouw berg van 2026</p>' + bergSvg(bergV.length, true) + '<p class="t">' + bergV.length + (bergV.length === 1 ? ' lichtje' : ' lichtjes') + (bergDag ? ', op ' + bergDag + ' december' : '') + ' in het licht gezet.</p><ul class="bg-fl">' + bergV.slice(0, 6).map(t => '<li>' + esc(t) + '</li>').join('') + (bergV.length > 6 ? '<li>en nog ' + (bergV.length - 6) + ' meer</li>' : '') + '</ul>');
   if (state.sentence) slides.push('<p class="eb">Jouw zin' + (gifts.find(d => DAYS[d].type === 'invul') ? ' van ' + gifts.find(d => DAYS[d].type === 'invul') + ' december' : '') + '</p><p class="bigx it" id="myz"></p><p class="t">Weet je nog dat je dit schreef?</p>');
   if (vergeten.length) slides.push('<p class="eb">Nog voor jou</p><p class="bigx sm">' + (vergeten.length === 1 ? 'Er ligt nog één cadeau' : 'Er liggen nog ' + vergeten.length + ' cadeaus') + '</p><p class="t">Alles blijft voor je beschikbaar. Open ' + (vergeten.length === 1 ? 'hem' : 'ze') + ' wanneer jij wilt.</p><div class="vg-list">' +
     vergeten.map(d => '<button class="btn ghost vg" type="button" data-d="' + d + '">' + d + ' · ' + esc(DAYS[d].title) + '</button>').join('') + '</div>');
