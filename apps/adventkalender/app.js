@@ -37,10 +37,11 @@ const gastKaart = new URLSearchParams(location.search).get('gast') === 'kaart' &
 const guest = (isFinite(scoreQ) && scoreQ >= 0 && scoreQ <= 100 && !/voorproef/.test(location.search)) || gastKaart;
 const WAIT_URL = 'https://meavia.nu/wachtlijst-timebending-kaartendek/'; /* hier komt de aanmeldlink voor de wachtlijst van het kaartendek */
 const BUY_URL = 'https://timebending.kennis.shop/pay/timebending-adventkalender'; /* hier komt de Kennis.shop-link naar de adventkalender */
-const bouwmodus = (() => { try { return localStorage.getItem('ak_bouwmodus_v1') === '1'; } catch (e) { return false; } })();
-const preview = !guest && bouwmodus && (realDay() === 0 || /voorproef/.test(location.search));
+const bouwmodus = new URLSearchParams(location.search).get('preview') === 'kirsten-bouwt' || (() => { try { return localStorage.getItem('ak_bouwmodus_v1') === '1'; } catch (e) { return false; } })();
+/* Jouw bouwversie: altijd aan op jouw apparaat, ook in december. Klanten zien dit nooit. */
+const preview = !guest && bouwmodus;
 const notStartedYet = !guest && !preview && realDay() === 0;
-let today = gastKaart ? 2 : guest ? 1 : preview ? 9 : realDay();
+let today = gastKaart ? 2 : guest ? 1 : preview ? 24 : realDay();
 function buyGo() { if (BUY_URL) window.open(BUY_URL, '_blank', 'noopener'); else toast('De bestellink komt hier te staan.'); }
 let cleanups = [];
 let busy = false;
