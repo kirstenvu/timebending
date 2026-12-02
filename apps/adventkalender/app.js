@@ -1395,13 +1395,16 @@ ENG.galerij = (root, ctx) => {
       const i = idx(); if (i !== cur) { cur = i; if (o.onIndex) o.onIndex(i); }
     };
     const go = (i, smooth) => { const el = cs[i]; if (!el) return; tr.scrollTo({ left: el.offsetLeft + el.offsetWidth / 2 - tr.clientWidth / 2, behavior: (smooth && !reduce) ? 'smooth' : 'auto' }); };
-    const stop = () => { clearInterval(timer); timer = 0; };
+    let rs = 0;
+    const startAuto = () => { if (!timer) timer = setInterval(() => go((idx() + 1) % cs.length, true), o.auto); };
+    const stop = () => { clearInterval(timer); timer = 0; clearTimeout(rs); if (o.keep && o.auto) rs = setTimeout(startAuto, 5000); };
     tr.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(paint); }, { passive: true });
     ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(ev => tr.addEventListener(ev, stop, { passive: true }));
     cs.forEach((el, i) => el.addEventListener('click', () => { if (i !== idx()) { stop(); go(i, true); } else if (o.onTap) o.onTap(i, el); }));
-    ctx.onClose(stop);
+    ctx.onClose(() => { o.keep = false; stop(); clearTimeout(rs); });
     go(o.start || 0, false); paint();
-    if (o.auto && !reduce) setTimeout(() => { if (!timer) timer = setInterval(() => go((idx() + 1) % cs.length, true), o.auto); }, 1400);
+    /* de expositie loopt altijd zelf door, ook als je even veegt: na 5 seconden loopt hij weer verder */
+    if (o.auto && cs.length > 1 && (!reduce || o.keep)) setTimeout(startAuto, 1400);
     return { go, idx, stop };
   }
 
@@ -1472,10 +1475,9 @@ ENG.galerij = (root, ctx) => {
         '<p class="gl-go-sub">' + sub + (c ? '<em>' + c + (c === 1 ? ' foto hangt al.' : ' foto’s hangen al.') + '</em>' : '') + '</p>';
     };
     n.innerHTML =
-      '<div class="gl-title"><span>' + esc(galNaam()) + '</span></div>' +
       '<p class="gl-quote">De tijd vliegt. Tenzij jij hem vangt.</p>' +
+      '<div class="gl-title"><span>' + esc(galNaam()) + '</span></div>' +
       storyHtml() +
-      '<p class="gl-ex">Zo kan jouw galerie eruitzien</p>' +
       flowHtml(SAMPLES.map((s, i) => card({ label: s[0], line: s[1], img: '/adventkalender/k/' + SAMPFOTO[i] + '.jpg' })), false, true) +
       '<p class="gl-ct"></p>' +
       '<div class="gl-steps">' +
@@ -1581,10 +1583,10 @@ ENG.galerij = (root, ctx) => {
       '<p class="gl-sub">Loop erdoor met iemand die je dierbaar is.</p>' +
       flowHtml(items.map(x => card({ id: x.id, label: x.label, line: S.items[x.id].line, img: S.items[x.id].img })), true) +
       '<p class="gl-ct"></p>' +
-      '<div class="gl-end"><h3>Het vloog voorbij en dit bleef hangen.</h3><button class="btn big gl-save" type="button">Bewaar als plaatje</button><button class="linklike gl-back2" type="button">Foto’s wijzigen</button></div></div>';
+      '<div class="gl-end"><h3>Het jaar vloog voorbij. Wat je aandacht geeft, groeit.</h3><button class="btn big gl-save" type="button">Bewaar je expositie</button><button class="linklike gl-back2" type="button">Foto’s wijzigen</button></div></div>';
     $$('.gl-card', n).forEach((b, i) => setBg($('.gl-ph', b), S.items[items[i].id].img));
     const ct = $('.gl-ct', n);
-    flow($('.gl-flow', n), { start: 0, auto: 3300, onIndex: i => { ct.textContent = (i + 1) + ' van ' + items.length; } });
+    flow($('.gl-flow', n), { start: 0, auto: 3300, keep: true, onIndex: i => { ct.textContent = (i + 1) + ' van ' + items.length; } });
     $('.gl-xb', n).addEventListener('click', viewWall); $('.gl-back2', n).addEventListener('click', viewWall);
     $('.gl-save', n).addEventListener('click', () => poster(items));
     setTimeout(() => sparkle($('.gl-flow', n)), reduce ? 0 : 500);
