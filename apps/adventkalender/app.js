@@ -25,7 +25,7 @@ function dateLabel(d) {
 }
 
 /* ---------- toestand ---------- */
-const fresh = () => ({ opened: {}, done: {}, minute: [], niks: null, cross: null, clock: null, horse: null, nee: null, recipe: null, nog: null, sentence: '', cards: {}, brein: null, weer: null, kernwaarden: {}, berg: null, droomwoorden: null, droomwoord: null, droomnote: '' });
+const fresh = () => ({ opened: {}, done: {}, minute: [], niks: null, cross: null, clock: null, horse: null, nee: null, recipe: null, nog: null, sentence: '', cards: {}, brein: null, weer: null, kernwaarden: {}, berg: null, droomwoorden: null, droomwoord: null, droomnote: '', wissel2dec: true });
 let state = fresh();
 /* echte datum: luikjes gaan pas open op hun eigen dag. Voor 1 december (of met ?voorproef) staat de voorproef aan. */
 function realDay() {
@@ -41,7 +41,7 @@ const bouwmodus = new URLSearchParams(location.search).get('preview') === 'kirst
 /* Jouw bouwversie: altijd aan op jouw apparaat, ook in december. Klanten zien dit nooit. */
 const preview = !guest && bouwmodus;
 const notStartedYet = !guest && !preview && realDay() === 0;
-let today = gastKaart ? 2 : guest ? 1 : preview ? 24 : realDay();
+let today = gastKaart ? 9 : guest ? 1 : preview ? 24 : realDay();
 
 /* ---------- bewaren op het eigen apparaat ----------
    Alles wat iemand invult blijft in de browser van haar eigen telefoon staan, tot en met 24 december.
@@ -59,6 +59,8 @@ function bewaar() {
     const raw = localStorage.getItem(SAVE_KEY);
     const o = JSON.parse(raw || 'null');
     if (o && typeof o === 'object') { state = Object.assign(fresh(), o); lastSaved = raw; }
+    /* 2 dec: luikje 2 kreeg een nieuw cadeau (de berg). Wie luikje 2 al open had, ziet hem weer als nieuw. */
+    if (!o.wissel2dec) { if (state.opened) delete state.opened[2]; if (state.done) delete state.done[2]; state.wissel2dec = true; }
   } catch (e) { }
 })();
 setInterval(bewaar, 1500);
@@ -102,40 +104,8 @@ const INGR = {
 const DAYS = {
   1: { type: 'minute', title: 'Raad de minuut', stelling: 'Een minuut duurt zo lang als jij hem ervaart.', intro: 'Tik op start en doe je ogen dicht of kijk weg. Tik op de knop zodra jij denkt dat er een minuut voorbij is.',
        why: 'Een minuut voelt kort als je haast hebt en lang als je wacht. Jouw score laat zien welke van de twee jij vandaag was.' },
-  2: { type: 'les', title: 'Een cadeau uit Timebending® LIV', intro: 'Een stukje uit het programma Timebending® LIV voor jou.', noHead: true,
-       end: 'Neem je droom mee je dag in. Hij hoeft nog nergens aan te voldoen.',
-       why: 'Wat je je levendig voorstelt, krijgt aandacht. En waar je aandacht naartoe gaat, daar beweegt je dag naartoe.' },
-  3: { type: 'rad', title: 'Durf groot te dromen.', noHead: true,
-       why: 'Het gevoel achter een droom kun je los van de omstandigheden al oproepen. Wat je vandaag al voelt, bepaalt wat je morgen aantrekt.' },
-  4: { type: 'berg', title: 'Jouw berg van 2026', stelling: 'Jouw jaar verdient een feestje.', intro: 'Wat een jaar. Er is zoveel gebeurd, en veel ervan ben je onderweg alweer vergeten. De grote momenten, maar ook de kleine: dat ene gesprek dat goed afliep, iets wat je eindelijk losliet.' },
-  5: { type: 'invul', title: 'Jouw zinnetje', intro: 'Maak de zin af. Hij komt terug in de finale op 24 december.',
-       end: 'Je zinnetje ligt veilig te wachten tot 24 december.',
-       why: 'Wat je opschrijft krijgt een plek. Op 24 december komt hij terug, als je hem al bijna vergeten bent.' },
-  6: { type: 'contrast', title: 'Contrast', intro: '', noHead: true },
-  7: { type: 'kernwaarden', title: 'Jouw kernwaarden', intro: 'Sorteer elk woord op gevoel. Mist er een waarde? Voeg hem toe.' },
-  8: { type: 'kaarten', title: 'Kies een kaart', intro: '' },
-  9: { type: 'minute', dance: true, title: 'Dans de minuut', intro: 'Zet muziek op of neurie iets. Beweeg een minuut en druk op stop als jij vindt dat hij voorbij is.',
-       why: 'Dansen schat je minuut anders dan wachten. Je lijf heeft een eigen klok.' },
-  10: { type: 'doe', title: 'Weerstand verzachten', intro: 'TODO: nog te schrijven, eigen versie van de 10 zinnen om weerstand te verzachten.' },
-  11: { type: 'doe', title: 'Timebending®-playlist', intro: 'TODO: link naar de Spotify-playlist nog toevoegen.' },
-  12: { type: 'doe', title: 'Een gouden compliment', intro: 'TODO: nog te schrijven. Idee: een gouden compliment voor een ander, met een kaart om te versturen.' },
-  13: { type: 'context', title: 'Context', intro: '', noHead: true },
-  14: { type: 'kies', title: 'Wat je brein hoort', intro: 'Kies het zinnetje dat je vandaag tegen jezelf zegt.',
-        opts: [
-          ['Ik heb geen tijd.', 'Je brein knikt. Na vier keer gelooft het je.'],
-          ['Ik heb precies genoeg tijd.', 'Dat klinkt rijk. Zeg het drie keer hardop in de auto of onder de douche.'],
-          ['Tijd is rekbaar.', 'Dan trek jij eraan. Kijk wat er vandaag meebeweegt.']
-        ],
-        why: 'Je brein gelooft wat je het vaakst tegen jezelf zegt, zonder het na te rekenen.' },
-  15: { type: 'doe', title: 'Geef een minuut weg', intro: 'Geef vandaag één minuut van jouw dag aan iemand anders. Bel, app of kijk iemand echt aan.',
-        end: 'De ander onthoudt die minuut langer dan jij.',
-        why: 'Mensen onthouden hoeveel tijd je voor hen had.' },
-  16: { type: 'doe', title: 'Het cadeau voor volgend jaar', intro: 'TODO: nog te schrijven, een brief die je op je verjaardag ontvangt. Uitwerking kan later.' },
-  17: { type: 'luister', title: 'Vijf minuten voor het slapen', intro: 'Druk op afspelen als je naar bed gaat. In de echte app spreekt Kirsten dit in. Nu leest een computerstem mee.',
-        script: 'Het is avond. De dag was snel. Leg een hand op je buik en voel hoe hij omhoog en omlaag gaat. Elke ademhaling is een tik van een andere klok, een klok die niemand kan opjagen. Alles wat vandaag nog moest, ligt morgen op dezelfde plek. Je mag nu stilstaan. Zo meteen is het morgen.',
-        end: 'Welterusten. Tot morgen.',
-        why: 'Ademen loopt op zijn eigen tempo, ook als je dag dat niet deed. Je lijf zet de klok even stil.' },
-  18: { type: 'kies', title: 'Het weer van je dag', intro: 'Welk weer is jouw dag vandaag?',
+  2: { type: 'berg', title: 'Jouw berg van 2026', stelling: 'Jouw jaar verdient een feestje.', intro: 'Wat een jaar. Er is zoveel gebeurd, en veel ervan ben je onderweg alweer vergeten. De grote momenten, maar ook de kleine: dat ene gesprek dat goed afliep, iets wat je eindelijk losliet.' },
+  3: { type: 'kies', title: 'Het weer van je dag', intro: 'Welk weer is jouw dag vandaag?',
         opts: [
           ['Zon met wolkjes', 'Prima weer om buiten te lunchen.'],
           ['Storm', 'Bij storm staan de paarden laag en stevig. Doe dat ook.'],
@@ -143,10 +113,42 @@ const DAYS = {
           ['Windstil', 'Zeldzaam in december. Hang de was buiten.']
         ],
         why: 'Een weertype geeft je dag een naam en dat geeft je een stap afstand. Het weer verandert vanzelf en jouw dag ook.' },
+  4: { type: 'galerij', noAfter: true, title: 'Jouw galerie', intro: 'Een galerie met alleen jouw mooiste foto’s.' },
+  5: { type: 'invul', title: 'Jouw zinnetje', intro: 'Maak de zin af. Hij komt terug in de finale op 24 december.',
+       end: 'Je zinnetje ligt veilig te wachten tot 24 december.',
+       why: 'Wat je opschrijft krijgt een plek. Op 24 december komt hij terug, als je hem al bijna vergeten bent.' },
+  6: { type: 'contrast', title: 'Contrast', intro: '', noHead: true },
+  7: { type: 'kernwaarden', title: 'Jouw kernwaarden', intro: 'Sorteer elk woord op gevoel. Mist er een waarde? Voeg hem toe.' },
+  8: { type: 'les', title: 'Een cadeau uit Timebending® LIV', intro: 'Een stukje uit het programma Timebending® LIV voor jou.', noHead: true,
+       end: 'Neem je droom mee je dag in. Hij hoeft nog nergens aan te voldoen.',
+       why: 'Wat je je levendig voorstelt, krijgt aandacht. En waar je aandacht naartoe gaat, daar beweegt je dag naartoe.' },
+  9: { type: 'kaarten', title: 'Kies een kaart', intro: '' },
+  10: { type: 'doe', title: 'Het cadeau voor volgend jaar', intro: 'TODO: nog te schrijven, een brief die je op je verjaardag ontvangt. Uitwerking kan later.' },
+  11: { type: 'minute', dance: true, title: 'Dans de minuut', intro: 'Zet muziek op of neurie iets. Beweeg een minuut en druk op stop als jij vindt dat hij voorbij is.',
+       why: 'Dansen schat je minuut anders dan wachten. Je lijf heeft een eigen klok.' },
+  12: { type: 'doe', title: 'Een gouden compliment', intro: 'TODO: nog te schrijven. Idee: een gouden compliment voor een ander, met een kaart om te versturen.' },
+  13: { type: 'overgave', title: 'Overgave', intro: '', noHead: true },
+  14: { type: 'rad', title: 'Durf groot te dromen.', noHead: true,
+       why: 'Het gevoel achter een droom kun je los van de omstandigheden al oproepen. Wat je vandaag al voelt, bepaalt wat je morgen aantrekt.' },
+  15: { type: 'doe', title: 'Weerstand verzachten', intro: 'TODO: nog te schrijven, eigen versie van de 10 zinnen om weerstand te verzachten.' },
+  16: { type: 'kies', title: 'Wat je brein hoort', intro: 'Kies het zinnetje dat je vandaag tegen jezelf zegt.',
+        opts: [
+          ['Ik heb geen tijd.', 'Je brein knikt. Na vier keer gelooft het je.'],
+          ['Ik heb precies genoeg tijd.', 'Dat klinkt rijk. Zeg het drie keer hardop in de auto of onder de douche.'],
+          ['Tijd is rekbaar.', 'Dan trek jij eraan. Kijk wat er vandaag meebeweegt.']
+        ],
+        why: 'Je brein gelooft wat je het vaakst tegen jezelf zegt, zonder het na te rekenen.' },
+  17: { type: 'doe', title: 'Geef een minuut weg', intro: 'Geef vandaag één minuut van jouw dag aan iemand anders. Bel, app of kijk iemand echt aan.',
+        end: 'De ander onthoudt die minuut langer dan jij.',
+        why: 'Mensen onthouden hoeveel tijd je voor hen had.' },
+  18: { type: 'doe', title: 'Timebending®-playlist', intro: 'TODO: link naar de Spotify-playlist nog toevoegen.' },
   19: { type: 'doe', title: 'Zet jezelf op 1', intro: 'TODO: nog te schrijven. Bronmateriaal: "Je kunt niet schenken uit een lege kan. Je schuift niemand opzij door jezelf op 1 te zetten, je maakt het juist mogelijk om er nog beter voor anderen te zijn."' },
-  20: { type: 'overgave', title: 'Overgave', intro: '', noHead: true },
+  20: { type: 'context', title: 'Context', intro: '', noHead: true },
   21: { type: 'timer', title: 'Zonnewende', intro: 'TODO: nog te schrijven, zelfcompassie op de kortste dag van het jaar.', secs: 120 },
-  22: { type: 'galerij', noAfter: true, title: 'Jouw galerie', intro: 'Een galerie met alleen jouw mooiste foto’s.' },
+  22: { type: 'luister', title: 'Vijf minuten voor het slapen', intro: 'Druk op afspelen als je naar bed gaat. In de echte app spreekt Kirsten dit in. Nu leest een computerstem mee.',
+        script: 'Het is avond. De dag was snel. Leg een hand op je buik en voel hoe hij omhoog en omlaag gaat. Elke ademhaling is een tik van een andere klok, een klok die niemand kan opjagen. Alles wat vandaag nog moest, ligt morgen op dezelfde plek. Je mag nu stilstaan. Zo meteen is het morgen.',
+        end: 'Welterusten. Tot morgen.',
+        why: 'Ademen loopt op zijn eigen tempo, ook als je dag dat niet deed. Je lijf zet de klok even stil.' },
   23: { type: 'doe', title: 'Lichtpuntjes', intro: 'TODO: nog te schrijven. Idee van Jolanda: een lichtjespot, lichtpuntjes van het jaar verzamelen.' },
   24: { type: 'finale', title: 'Jouw December in tijd', intro: 'Dit deed de tijd met jou.', noAfter: true },
   /* geparkt: de december-bingo stond eerst op dag 4 */
@@ -246,7 +248,7 @@ function buildGrid() {
 function guestBar() {
   if (!guest || $('.guestbar')) return;
   const g = document.createElement('div'); g.className = 'guestbar';
-  g.innerHTML = '<p>' + (gastKaart ? 'Iemand deelde een kaart met je. Dit is luikje 2 van' : 'Je bent uitgedaagd. Dit is luikje 1 van') + ' de Timebending® Adventskalender: 24 luikjes met elk een spel, een weetje en een testje.</p><button type="button" class="btn big">Ik wil de hele kalender · €9,95</button>';
+  g.innerHTML = '<p>' + (gastKaart ? 'Iemand deelde een kaart met je. Dit is luikje 9 van' : 'Je bent uitgedaagd. Dit is luikje 1 van') + ' de Timebending® Adventskalender: 24 luikjes met elk een spel, een weetje en een testje.</p><button type="button" class="btn big">Ik wil de hele kalender · €9,95</button>';
   $('button', g).addEventListener('click', buyGo);
   const cu = $('#catchup'); cu.parentNode.insertBefore(g, cu.nextSibling);
 }
@@ -1170,7 +1172,7 @@ ENG.kies = (root, ctx) => {
     const b = h('button', 'opt', esc(o[0])); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', () => {
       $$('.opt', box).forEach(x => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true');
-      if (ctx.day === 14) state.brein = i; else state.weer = i;
+      if (/brein/i.test(DAYS[ctx.day].title)) state.brein = i; else state.weer = i;
       ctx.finish(o[1]);
     });
     box.appendChild(b);
@@ -1315,6 +1317,7 @@ ENG.galerij = (root, ctx) => {
   let S = { route: null, per: 1, items: {} };
   try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') S = Object.assign(S, o); } catch (e) { }
   if (!S.items || typeof S.items !== 'object') S.items = {};
+  if (S.route === 'dec') S.route = 'jaar'; /* galerie is nu altijd heel 2026; december vullen ze later aan */
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
   const slots = () => S.route === 'dec'
     ? Array.from({ length: 24 }, (_, i) => ({ id: 'd' + (i + 1), label: (i + 1) + ' december', locked: (i + 1) > today }))
@@ -1337,8 +1340,8 @@ ENG.galerij = (root, ctx) => {
   ];
   const SAMPFOTO = ['rust', 'terug', 'los', 'thuis', 'vieren'];
   const SAMPLES = [
-    ['3 december', 'De eerste ochtend zonder haast'], ['8 december', 'Thee, en niemand die iets van me wilde'],
-    ['14 december', 'Een wandeling zonder telefoon'], ['19 december', 'De stilte na een drukke week'], ['24 december', 'Iedereen aan één tafel']
+    ['Maart', 'De eerste ochtend zonder haast'], ['Mei', 'Thee, en niemand die iets van me wilde'],
+    ['Juli', 'Een wandeling zonder telefoon'], ['Oktober', 'De stilte na een drukke week'], ['December', 'Iedereen aan één tafel']
   ];
 
   function card(o) {
@@ -1450,9 +1453,7 @@ ENG.galerij = (root, ctx) => {
       '<div><b>1</b><span>Kies een foto, uit je telefoon of met een foto die je nu maakt.</span></div>' +
       '<div><b>2</b><span>Schrijf één zin waarom hij mag blijven.</span></div>' +
       '<div><b>3</b><span>Hij hangt in je galerie.</span></div></div>' +
-      '<p class="gl-q">Kies hoe je je galerie vult</p>' +
-      opt('dec', 'Alleen december', 'Elke dag één foto, tot kerstdag.') +
-      opt('jaar', 'Heel 2026', 'Elke maand één of twee foto’s.');
+      opt('jaar', 'Jouw 2026', 'Elke maand één of twee foto’s. December vul je later aan.');
     storyRun($('.gl-story', n));
     $$('.gl-card', n).forEach((b, i) => setBg($('.gl-ph', b), 'k/' + SAMPFOTO[i] + '.jpg'));
     const ct = $('.gl-ct', n);
@@ -1466,12 +1467,12 @@ ENG.galerij = (root, ctx) => {
     if (start < 0) start = Math.max(0, list.findIndex(x => !x.locked && !S.items[x.id]));
     if (start < 0) start = 0;
     n.innerHTML =
-      '<button class="gl-up" type="button">← Terug naar de keuze</button>' +
+      '<button class="gl-up" type="button">← Terug</button>' +
       '<div class="gl-title sm"><span>' + (S.route === 'dec' ? 'December 2026' : 'Heel 2026') + '</span></div>' +
       (S.route === 'jaar' ? '<div class="gl-per" role="group" aria-label="Foto’s per maand"><span>Per maand</span><button type="button" data-p="1" class="' + (S.per === 1 ? 'on' : '') + '">1</button><button type="button" data-p="2" class="' + (S.per === 2 ? 'on' : '') + '">2</button></div>' : '') +
-      '<p class="gl-count"><b>' + got + '</b> van ' + list.length + ' opgehangen</p>' +
+      '<p class="gl-count"><b>' + got + '</b> van ' + list.length + ' opgehangen</p>' + (S.route === 'jaar' ? '<p class="gl-hint">December voeg je later toe, als de maand voorbij is.</p>' : '') +
       flowHtml(list.map(x => card({ id: x.id, label: x.label, line: S.items[x.id] ? S.items[x.id].line : '', img: S.items[x.id] ? S.items[x.id].img : '', locked: x.locked && !S.items[x.id], drop: x.id === justHung }))) +
-      '<p class="gl-ct"></p><button class="btn big gl-act" type="button">Voeg een foto toe</button><p class="gl-hint">Veeg door je kaarten om een andere dag te kiezen.</p>' +
+      '<p class="gl-ct"></p><button class="btn big gl-act" type="button">Voeg een foto toe</button><p class="gl-hint">Veeg door je kaarten om een andere maand te kiezen.</p>' +
       '<button class="btn big gl-open" type="button"' + (got ? '' : ' disabled') + '>Bekijk je galerie</button>' +
       (preview ? '<button class="linklike gl-demo" type="button">Voorproef: vul met voorbeeldfoto’s</button><button class="linklike gl-clear" type="button">Voorproef: maak alles leeg</button>' : '');
     const ct = $('.gl-ct', n), act = $('.gl-act', n); let curI = start;
