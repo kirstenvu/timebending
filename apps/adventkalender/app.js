@@ -107,7 +107,7 @@ const DAYS = {
        why: 'Wat je je levendig voorstelt, krijgt aandacht. En waar je aandacht naartoe gaat, daar beweegt je dag naartoe.' },
   3: { type: 'rad', title: 'Durf groot te dromen.', noHead: true,
        why: 'Het gevoel achter een droom kun je los van de omstandigheden al oproepen. Wat je vandaag al voelt, bepaalt wat je morgen aantrekt.' },
-  4: { type: 'berg', title: 'Jouw berg van 2026', stelling: 'Jouw jaar verdient een feestje.', intro: 'Wat een jaar. Zet elk succesmoment van 2026 in het licht, groot of klein, en kijk hoe jouw berg gaat stralen.' },
+  4: { type: 'berg', title: 'Jouw berg van 2026', stelling: 'Jouw jaar verdient een feestje.', intro: 'Wat een jaar. Er is zoveel gebeurd, en veel ervan ben je onderweg alweer vergeten. De grote momenten, maar ook de kleine: dat ene gesprek dat goed afliep, iets wat je eindelijk losliet.' },
   5: { type: 'invul', title: 'Jouw zinnetje', intro: 'Maak de zin af. Hij komt terug in de finale op 24 december.',
        end: 'Je zinnetje ligt veilig te wachten tot 24 december.',
        why: 'Wat je opschrijft krijgt een plek. Op 24 december komt hij terug, als je hem al bijna vergeten bent.' },
@@ -1790,8 +1790,10 @@ ENG.kernwaarden = (root, ctx) => {
    De berg uit het Meavia-logo: paarse flank links, blauwgroene flank rechts, het gouden pad in het midden.
    Iedereen plant zelf vlaggetjes langs het gouden pad, van onder naar boven. Zoveel als ze willen.
    Alles blijft op de eigen telefoon en komt terug in de finale op 24 december. */
-const BERG_IMG = '/adventkalender/media/berg-flanken.png';
-const BERG_PT = [[488, 444], [476, 438], [464, 432], [452, 427], [440, 422], [428, 416], [416, 411], [404, 406], [392, 400], [380, 395], [368, 388], [356, 380], [345, 369], [339, 357], [339, 345], [343, 333], [353, 322], [365, 314], [377, 309], [389, 304], [401, 299], [413, 295], [425, 290], [437, 286], [449, 281], [461, 276], [473, 268], [481, 256], [481, 244], [475, 232], [463, 223], [451, 216], [439, 211], [427, 206], [415, 201], [403, 197], [391, 192], [379, 188], [367, 181], [360, 169], [363, 157], [375, 149], [387, 144], [399, 140], [411, 134], [415, 123], [408, 113], [396, 107], [384, 103], [383, 91]];
+/* De berg komt uit Kirstens eigen logobestand "Berg en pad in kleur.svg" (breinschijf, Branding/Logo). */
+const BERG_DELEN = [['#b39fbb', 'm 102.7194,20.949837 c -0.14957,0.0203 -0.30791,0.0793 -0.47749,0.1881 -2.250267,2.39588 -3.651737,5.31761 -5.623427,7.91838 -2.16464,3.12426 -4.26196,6.28503 -6.42648,9.41028 -2.42151,3.04665 -4.49366,6.33653 -6.88536,9.41027 -1.98896,3.13149 -4.49731,5.93943 -6.35,9.1426 -0.0171,-0.002 -0.0319,-0.0107 -0.0486,-0.0139 1.09969,2.08346 1.67161,3.15104 1.9575,3.67522 2.26323,-3.30643 4.60955,-6.53799 6.85126,-9.85573 3.30806,-4.5282 6.57403,-9.1114 9.75444,-13.73507 1.85147,-2.86839 4.0611,-5.47044 5.852357,-8.37779 0.58098,-0.36773 1.11441,-1.9372 1.65778,-1.98799 -0.061,-1.42193 -0.14828,-3.35448 -0.262,-5.77432 z'], ['#7e6197', 'm 78.94138,60.826652 c -0.28588,-0.52418 -0.85781,-1.59176 -1.9575,-3.67522 -1.03123,-0.20137 -1.12827,-3.26114 -2.66754,-2.12804 -1.80966,2.59994 -3.87453,4.98694 -5.85287,7.45898 -1.17801,1.33517 -2.46992,2.59678 -3.55741,3.98425 -3.13946,3.17533 -6.24554,6.42358 -9.60354,9.32811 -2.0336,1.63313 -4.18805,3.57978 -6.09937,5.10667 -2.53814,2.21168 -5.17498,4.24696 -7.70806,6.48384 0.82354,0.24036 1.67887,-0.51991 2.49752,-0.68833 3.91724,-1.72803 7.63228,-3.93089 11.04429,-6.42648 1.88105,-1.27308 3.55077,-2.78028 5.27875,-4.16977 2.44935,-2.39032 5.15031,-4.57693 7.34477,-7.22747 1.95272,-1.96074 3.52166,-4.1556 5.39398,-6.16086 0.62174,-0.7089 1.60274,-3.02921 2.18023,-1.14774 1.20735,1.42655 1.63747,4.44578 4.13153,3.78685 1.6417,-1.18103 0.41797,-3.20285 -0.4594,-4.47518 0.0114,-0.0167 0.0232,-0.0329 0.0346,-0.0496 z'], ['#7e6197', 'm 96.37288,58.655212 c -0.64176,0.017 -1.28476,0.31713 -1.62936,0.95808 -2.89904,2.30192 -5.84,4.77589 -8.72143,6.95617 -2.46456,2.04577 -4.8745,4.2856 -7.52512,6.12675 -1.14708,0.9899 -2.10582,1.65828 -3.26234,2.5244 -2.67438,2.2922 -5.55914,4.29705 -8.24342,6.54275 -2.77191,2.26852 -5.72406,4.30797 -8.51163,6.54017 0.34407,0.30577 0.68874,-0.0769 1.03302,-0.11524 7.29291,-1.93545 13.32514,-6.53258 19.11821,-11.0169 3.07029,-2.4201 6.05609,-4.90174 9.11262,-7.34425 2.28467,-1.94205 4.60903,-3.77501 6.951,-5.62343 1.02929,-1.35076 3.05635,-1.78846 3.49177,-3.5419 0.32258,-1.27672 -0.74372,-2.035 -1.81332,-2.0066 z'], ['#8abdc1', 'm 102.68056,20.91699 c 0.11372,2.41984 0.20103,4.35239 0.262,5.77432 0.17263,-0.0161 0.34644,0.11784 0.52297,0.49661 1.11024,1.61873 2.47479,3.56299 3.43183,5.004347 1.30182,1.61775 2.15721,3.03438 3.45353,4.63486 1.05167,1.82006 2.7352,3.63208 3.65301,5.27771 2.13814,2.6392 4.08449,5.42544 6.10144,8.14937 1.64144,2.0652 3.11971,4.13781 4.81986,6.31176 0.99261,0.31343 1.52654,-2.08728 2.29547,-2.86907 -1.25471,-1.93505 -2.77721,-3.67749 -4.01681,-5.62343 -1.70701,-2.11385 -3.47503,-4.65752 -5.16403,-7.00009 -2.66923,-3.40013 -5.18991,-6.89082 -7.68894,-10.415387 -1.04936,-1.24971 -2.20309,-2.93868 -2.98379,-4.08244 -0.65458,-0.9632 -1.56192,-2.08314 -2.29495,-3.28972 -0.73079,-0.65892 -1.33103,-2.51308 -2.39159,-2.36884 z'], ['#227e93', 'm 146.35257,88.195643 c -5.59883,-1.83336 -10.70724,-4.47625 -15.37769,-8.03313 -3.54389,-2.38259 -6.77663,-5.20166 -10.07967,-7.93242 -1.91932,-1.28209 0.29503,-4.3689 2.17063,-2.74017 3.17076,2.65999 6.38833,5.28727 9.74515,7.68885 1.95031,1.57804 4.01125,2.88987 5.96749,4.47556 2.47733,1.74523 4.7548,3.74559 7.22985,5.50844 0.37637,0.26178 2.40087,1.55528 0.34424,1.03287 z m 17.21385,-0.91807 c -5.81242,-2.45101 -11.43413,-5.39891 -16.06626,-9.63971 -3.29388,-2.54856 -6.20496,-5.78858 -9.18072,-8.77227 -2.25038,-2.64563 -4.61343,-5.19564 -6.65591,-7.98256 -1.05706,-1.4798 -1.61293,1.14951 -2.29518,1.83614 -0.70988,1.46734 -2.86843,2.83941 -4.01657,1.03283 -0.4155,-2.41879 2.17106,-3.68975 2.98373,-5.73795 0.92527,-1.12667 1.37208,-2.90272 2.75421,-3.4427 1.63329,1.24734 2.67492,3.2842 4.13128,4.81988 1.83747,2.5325 4.07288,4.8009 6.08226,7.22982 1.54228,1.88993 3.4196,3.59721 5.1881,5.39367 1.34125,0.96062 2.32765,2.22483 3.53352,3.09847 2.53879,2.1668 5.03488,4.38846 7.57406,6.54131 2.2359,1.95071 4.62697,3.68918 6.88556,5.6232 l -0.45904,0.11475 -0.45904,-0.11475 z']];
+const BERG_GOUD = 'm 119.02061,94.440822 c -6.71892,-3.6861 -14.20961,-5.86369 -20.806925,-9.77369 -2.81719,-1.79502 -6.149366,-4.04649 -6.322017,-7.75436 0.368572,-4.4949 4.422604,-7.16295 8.272932,-8.54145 4.83795,-2.26243 10.26201,-3.36933 14.80392,-6.19686 1.96126,-1.55411 0.43249,-4.21745 -1.49189,-4.93464 -4.92923,-2.79975 -10.81388,-3.83736 -15.607232,-6.88553 -1.818769,-1.03955 -2.837639,-3.85233 -1.14759,-5.5768 2.189487,-2.75895 6.404842,-2.50127 9.065972,-4.6368 0.27089,-2.05417 -2.67746,-2.18823 -4.02476,-2.98373 -1.65612,-0.24295 -2.946115,-2.38498 -0.90988,-3.09846 2.98024,-1.19992 2.73284,0.0432 0.34427,1.03282 1.03163,1.02428 2.96037,1.09664 4.4756,1.95094 2.04304,0.40175 3.72146,2.81772 2.18043,4.70512 -2.24681,2.44732 -6.13481,2.10209 -8.492175,4.36084 -0.28493,2.36085 2.889075,2.72019 4.475605,3.56234 4.6126,1.74202 9.49239,3.07828 13.42681,6.07736 2.13449,1.63259 3.59893,4.55829 1.95087,7.11505 -2.23983,3.70088 -6.96952,4.5377 -10.71085,6.11596 -3.82449,1.49753 -8.03953,2.51117 -11.322898,5.01564 -2.269197,1.90967 -0.651467,5.29643 1.491863,6.54126 1.16637,0.85554 2.136195,1.48925 3.300295,1.95084 5.10889,2.66613 10.37052,4.43882 15.40776,7.00026 1.44443,0.82826 3.21514,1.34232 4.35843,2.52458 -0.8726,0.57086 -1.87092,2.00131 -2.71854,2.42931 z';
+const BERG_PT = [[121.2, 92.0], [120.0, 92.0], [118.8, 92.2], [117.5, 91.6], [116.2, 91.0], [115.0, 90.4], [113.8, 89.8], [112.5, 89.2], [111.2, 88.7], [110.0, 88.2], [108.8, 87.6], [107.5, 87.1], [106.2, 86.6], [105.0, 86.0], [103.8, 85.4], [102.5, 84.8], [101.2, 84.2], [100.0, 83.6], [98.8, 82.8], [97.5, 82.0], [96.2, 81.0], [95.2, 79.8], [94.5, 78.5], [94.2, 77.2], [94.3, 76.0], [94.6, 74.8], [95.2, 73.5], [96.4, 72.3], [97.6, 71.5], [98.9, 70.8], [100.2, 70.2], [101.4, 69.7], [102.6, 69.2], [103.9, 68.7], [105.2, 68.2], [106.4, 67.8], [107.6, 67.4], [108.9, 66.9], [110.2, 66.4], [111.4, 66.0], [112.6, 65.4], [113.9, 64.8], [115.2, 64.2], [116.4, 63.4], [117.2, 62.1], [117.6, 60.8], [117.5, 59.6], [117.2, 58.4], [116.2, 57.1], [115.0, 56.2], [113.7, 55.4], [112.4, 54.8], [111.2, 54.2], [110.0, 53.7], [108.7, 53.2], [107.4, 52.8], [106.2, 52.3], [105.0, 51.8], [103.7, 51.4], [102.4, 50.8], [101.2, 50.3], [100.0, 49.7], [98.7, 49.0], [97.9, 47.7], [97.9, 46.4], [98.3, 45.2], [99.5, 44.2], [100.8, 43.6], [102.0, 43.2], [103.2, 42.8], [104.5, 42.3], [105.8, 41.7], [106.8, 40.7], [106.8, 39.4], [106.2, 38.2], [104.9, 37.6], [103.6, 37.0], [102.4, 36.6], [101.2, 36.0], [100.8, 34.8], [102.0, 34.1], [102.6, 33.8]];
 const BERG_CUM = (() => { const c = [0]; for (let i = 1; i < BERG_PT.length; i++) c.push(c[i - 1] + Math.hypot(BERG_PT[i][0] - BERG_PT[i - 1][0], BERG_PT[i][1] - BERG_PT[i - 1][1])); return c; })();
 const BERG_LEN = BERG_CUM[BERG_CUM.length - 1];
 function bergPunt(t) {
@@ -1802,55 +1804,48 @@ function bergPunt(t) {
   }
   return BERG_PT[BERG_PT.length - 1];
 }
-/* Het gouden pad uit het logo: breed onderaan, smal bovenaan. */
-const BERG_VORM = (() => {
-  const L = [], R = [];
-  BERG_PT.forEach((p, i) => {
-    const q = BERG_PT[Math.min(i + 1, BERG_PT.length - 1)], o = BERG_PT[Math.max(i - 1, 0)];
-    let dx = q[0] - o[0], dy = q[1] - o[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
-    const w = 12.5 - 9.5 * (BERG_CUM[i] / BERG_LEN);
-    L.push([p[0] - dy * w, p[1] + dx * w]); R.push([p[0] + dy * w, p[1] - dx * w]);
-  });
-  const all = L.concat(R.reverse());
-  return 'M' + all.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L') + 'Z';
-})();
 const BERG_LIJN = 'M' + BERG_PT.map(p => p.join(' ')).join(' L');
 /* De vlaggen beginnen onderaan. Pas vanaf zeven vlaggen reiken ze tot vlak onder de top; daarna schuiven ze dichter op elkaar. */
-const bergT = (i, n) => 0.08 + 0.86 * (i + 0.5) / Math.max(n, 7);
+const bergT = (i, n) => 0.06 + 0.86 * (i + 0.5) / Math.max(n, 7);
 function bergSvg(n, lit, opt) {
   opt = opt || {};
   const top = n ? bergT(n - 1, n) + 0.03 : 0, reveal = lit ? 1 : top;
   let vl = '';
   for (let i = 0; i < n; i++) {
     const [x, y] = bergPunt(bergT(i, n)), r = i % 2 === 0, nw = opt.nieuw === i ? ' nieuw' : '';
-    vl += '<g class="bg-vl" data-i="' + i + '" transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(2.3)"><g class="bg-in' + nw + '">' +
+    vl += '<g class="bg-vl" data-i="' + i + '" transform="translate(' + x.toFixed(2) + ' ' + y.toFixed(2) + ') scale(.39)"><g class="bg-in' + nw + '">' +
       '<circle r="9" fill="url(#bgGlow)"/>' +
-      '<line x1="0" y1="0" x2="0" y2="-17" stroke="#f3dc92" stroke-width="1.3" stroke-linecap="round"/>' +
-      '<path d="' + (r ? 'M0 -17L12 -13L0 -9Z' : 'M0 -17L-12 -13L0 -9Z') + '" fill="url(#bgGold)"/>' +
+      '<line x1="0" y1="0" x2="0" y2="-17" stroke="#4a2a10" stroke-width="2.6" stroke-linecap="round" opacity=".7"/><line x1="0" y1="0" x2="0" y2="-17" stroke="#f3dc92" stroke-width="1.3" stroke-linecap="round"/>' +
+      '<path d="' + (r ? 'M0 -17L12 -13L0 -9Z' : 'M0 -17L-12 -13L0 -9Z') + '" fill="url(#bgGold)" stroke="#4a2a10" stroke-width=".9" stroke-opacity=".7" stroke-linejoin="round"/>' +
       '<circle r="2.2" fill="#fff3d4"/>' +
       (opt.tap ? '<circle r="16" cy="-8" fill="transparent"/>' : '') + '</g></g>';
   }
-  return '<svg class="bg-svg" viewBox="0 -70 775 545"' + (opt.size ? ' width="' + opt.size + '" height="' + Math.round(opt.size * 545 / 775) + '"' : '') + ' xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Jouw berg met ' + n + (n === 1 ? ' lichtje' : ' lichtjes') + '">' +
+  return '<svg class="bg-svg" viewBox="36 12 134 86"' + (opt.size ? ' width="' + opt.size + '" height="' + Math.round(opt.size * 86 / 134) + '"' : '') + ' xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Jouw berg met ' + n + (n === 1 ? ' vlag' : ' vlaggen') + '">' +
     '<defs><linearGradient id="bgGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbeab0"/><stop offset=".5" stop-color="#e3ba5a"/><stop offset="1" stop-color="#b8892f"/></linearGradient>' +
+    '<linearGradient id="bgPadDim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3be62"/><stop offset="1" stop-color="#8c5720"/></linearGradient>' +
     '<linearGradient id="bgPad" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#d9a441"/><stop offset=".6" stop-color="#f6d98e"/><stop offset="1" stop-color="#fff0c4"/></linearGradient>' +
     '<radialGradient id="bgGlow"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".95"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>' +
     '<radialGradient id="bgTop"><stop offset="0" stop-color="#fff3d4" stop-opacity="1"/><stop offset=".35" stop-color="#f3d48a" stop-opacity=".6"/><stop offset="1" stop-color="#f3d48a" stop-opacity="0"/></radialGradient>' +
-    '<mask id="bgMask" maskUnits="userSpaceOnUse" x="0" y="0" width="775" height="465"><path class="bg-licht" d="' + BERG_LIJN + '" fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="' + (BERG_LEN + 40).toFixed(0) + '" stroke-dashoffset="' + ((BERG_LEN + 40) * (1 - reveal)).toFixed(1) + '"/></mask></defs>' +
-    (opt.noImg ? '' : '<circle class="bg-topglow" cx="385" cy="10" r="' + (lit ? 150 : 60) + '" fill="url(#bgTop)" opacity="' + (lit ? 1 : 0.25) + '"/>') +
-    (opt.noImg ? '' : '<image href="' + BERG_IMG + '" x="0" y="0" width="775" height="465"/>') +
-    '<path d="' + BERG_VORM + '" fill="#a77a2c" opacity=".55"/>' +
-    (reveal ? '<path class="bg-goud" d="' + BERG_VORM + '" fill="url(#bgPad)" mask="url(#bgMask)"/>' : '') +
+    '<mask id="bgMask" maskUnits="userSpaceOnUse" x="30" y="10" width="150" height="95"><path class="bg-licht" d="' + BERG_LIJN + '" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="' + (BERG_LEN + 8).toFixed(1) + '" stroke-dashoffset="' + ((BERG_LEN + 8) * (1 - reveal)).toFixed(2) + '"/></mask></defs>' +
+    (opt.noGlow ? '' : '<circle class="bg-topglow" cx="102.7" cy="21" r="' + (lit ? 26 : (10 + Math.min(14, Math.max(0, n - 6) * 1.6)).toFixed(1)) + '" fill="url(#bgTop)" opacity="' + (lit ? 1 : Math.min(0.95, 0.25 + Math.max(0, n - 6) * 0.09).toFixed(2)) + '"/>') +
+    BERG_DELEN.map(p => '<path d="' + p[1] + '" fill="' + p[0] + '"/>').join('') +
+    '<path d="' + BERG_GOUD + '" fill="url(#bgPadDim)" opacity=".5"/>' +
+    (reveal ? '<path class="bg-goud" d="' + BERG_GOUD + '" fill="url(#bgPad)" mask="url(#bgMask)"/>' : '') +
     vl +
-    (lit ? '<g transform="translate(385 8) scale(2.3)"><g class="bg-ster"><path d="M0 -11L3 -3L11 0L3 3L0 11L-3 3L-11 0L-3 -3Z" fill="#fff3d4"/></g></g>' : '') +
+    (lit ? '<g transform="translate(102.7 20.4) scale(.39)"><g class="bg-ster"><path d="M0 -11L3 -3L11 0L3 3L0 11L-3 3L-11 0L-3 -3Z" fill="#fff3d4"/></g></g>' : '') +
     '</svg>';
 }
 
+/* De cheerleader: na elke vlag een zinnetje onder de berg. */
+const BERG_CHEER = ['Daar staat je eerste vlag. Wat komt er nog meer boven?', 'Twee. Je bent lekker op weg.', 'Drie vlaggen al. Je pad begint te glanzen.', 'Vier. Er zit meer in dit jaar dan je dacht, hè?', 'Halverwege je tien. Ga zo door.', 'Zes. Kijk eens hoe ver het licht al komt.', 'Je pad licht op tot aan de top. En je bent nog niet klaar.', 'Acht. Nog twee en je hebt je tien.', 'Negen. Er is vast nog meer om te vieren.', 'Tien! Hoeveel kun jij er nog bij zetten?'];
+const BERG_MEER = ['Je blijft maar gaan.', 'Er komt steeds meer boven, hè?', 'Je berg straalt steeds feller.', 'Dit jaar was rijker dan je dacht.'];
 ENG.berg = (root, ctx) => {
   const B = state.berg = (state.berg && Array.isArray(state.berg.vlaggen)) ? state.berg : { vlaggen: [], klaar: false };
   const timers = [];
   const later = (fn, ms) => { const t = setTimeout(fn, ms); timers.push(t); return t; };
   ctx.onClose(() => timers.forEach(clearTimeout));
   root.innerHTML =
+    '<p class="bg-vraag">Lukt het jou om minstens 10 dingen op je pad te zetten waar je trots op bent?</p>' +
     '<div class="bg-wrap"><div class="bg-berg"></div><p class="bg-teller" aria-live="polite"></p></div>' +
     '<div class="bg-end" hidden><h3>Kijk eens wat een jaar.</h3><p class="bg-sub">Al die lichtjes zijn van jou.</p>' +
     '<button class="btn big bg-save" type="button">Bewaar mijn berg</button><button class="btn ghost big bg-meer" type="button">Nog een vlag</button>' +
@@ -1871,7 +1866,7 @@ ENG.berg = (root, ctx) => {
   function teken(nieuw) {
     const n = B.vlaggen.length;
     holder.innerHTML = bergSvg(n, lit, { nieuw: nieuw, tap: true });
-    teller.textContent = n ? n + (n === 1 ? ' lichtje op jouw berg' : ' lichtjes op jouw berg') : '';
+    teller.textContent = n ? (n <= 10 ? BERG_CHEER[n - 1] : BERG_MEER[(n - 11) % BERG_MEER.length]) : '';
     $$('.bg-vl', holder).forEach(g => g.addEventListener('click', () => toast(B.vlaggen[+g.dataset.i])));
     lijst.innerHTML = '';
     B.vlaggen.slice().reverse().forEach((t, k) => {
@@ -1886,20 +1881,30 @@ ENG.berg = (root, ctx) => {
     const t = inp.value.trim(); if (!t) return;
     B.vlaggen.push(t); inp.value = ''; plant.disabled = true; bewaar();
     teken(B.vlaggen.length - 1); sparkle(wrap);
+    const n = B.vlaggen.length;
+    teller.classList.remove('nu'); void teller.offsetWidth; teller.classList.add('nu');
+    if (n === 10) confetti(reduce ? 0 : 70);
   }
+  /* Vuurwerk vanaf het eindpunt van het gouden pad, in een paar knallen na elkaar. */
   function confetti(many) {
-    const cols = ['#f1e3bd', '#dcc48e', '#c9a45c', '#fff', '#e9d7a8', '#b892e6', '#8fd3d1'];
-    for (let i = 0; i < many; i++) {
-      const p = document.createElement('i'); p.className = 'cf';
-      p.style.cssText = 'left:' + (Math.random() * 100) + '%;background:' + cols[i % cols.length] + ';animation-delay:' + (Math.random() * .5) + 's;animation-duration:' + (1.6 + Math.random() * 1.4) + 's;--dx:' + ((Math.random() - .5) * 120) + 'px';
-      wrap.appendChild(p); later(() => p.remove(), 3600);
-    }
+    const sv = $('svg', holder); if (!sv || !many) return;
+    const r = sv.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+    const ox = (102.6 - 36) / 134 * r.width + r.left - w.left, oy = (33.8 - 12) / 86 * r.height + r.top - w.top;
+    const cols = ['#fff3d4', '#f1e3bd', '#e3ba5a', '#fff', '#b892e6', '#8fd3d1'];
+    const knal = (aantal, vertraging) => later(() => {
+      for (let i = 0; i < aantal; i++) {
+        const a = Math.random() * Math.PI * 2, d = 50 + Math.random() * 110, p = document.createElement('i'); p.className = 'bg-vw';
+        p.style.cssText = 'left:' + ox + 'px;top:' + oy + 'px;background:' + cols[i % cols.length] + ';--x:' + (Math.cos(a) * d).toFixed(0) + 'px;--y:' + (Math.sin(a) * d * 0.85).toFixed(0) + 'px;animation-duration:' + (1.3 + Math.random() * 0.8).toFixed(2) + 's';
+        wrap.appendChild(p); later(() => p.remove(), 2400);
+      }
+    }, vertraging);
+    knal(Math.round(many * 0.45), 0); knal(Math.round(many * 0.3), 420); knal(Math.round(many * 0.25), 850);
   }
   function toonEind(feest) {
     lit = true; B.klaar = true; bewaar();
     form.hidden = true; end.hidden = false; teken();
     if (feest) {
-      wrap.classList.add('bg-feest'); confetti(reduce ? 0 : 120); later(() => confetti(reduce ? 0 : 70), 900); sparkle(wrap);
+      wrap.classList.add('bg-feest'); confetti(reduce ? 0 : 150); sparkle(wrap);
       try { wrap.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); } catch (e) { }
     }
     ctx.finish('');
@@ -1919,22 +1924,18 @@ function bergPoster(vlaggen) {
   c.textAlign = 'center'; c.fillStyle = '#f1e3bd'; c.font = '500 34px Inter, Arial, sans-serif'; if ('letterSpacing' in c) c.letterSpacing = '10px';
   c.fillText('MIJN BERG VAN 2026', W / 2, 120);
   if ('letterSpacing' in c) c.letterSpacing = '0px';
-  const im = new Image(), fl = new Image();
-  let klaarGeladen = 0;
-  const beide = () => { if (++klaarGeladen === 2) teken(); };
-  im.onload = beide; fl.onload = beide; fl.onerror = beide;
-  const teken = () => {
-    const bw = 860, bh = bw * 545 / 775, bx = (W - bw) / 2, by = 170, sc = bw / 775;
-    const gx = bx + 385 * sc, gy = by + 80 * sc, gr = c.createRadialGradient(gx, gy, 0, gx, gy, 190);
+  const im = new Image();
+  im.onload = () => {
+    const bw = 900, bh = bw * 86 / 134, bx = (W - bw) / 2, by = 190, sc = bw / 134;
+    const gx = bx + (102.7 - 36) * sc, gy = by + (21 - 12) * sc, gr = c.createRadialGradient(gx, gy, 0, gx, gy, 190);
     gr.addColorStop(0, 'rgba(255,243,212,1)'); gr.addColorStop(.35, 'rgba(243,212,138,.6)'); gr.addColorStop(1, 'rgba(243,212,138,0)');
     c.fillStyle = gr; c.beginPath(); c.arc(gx, gy, 190, 0, Math.PI * 2); c.fill();
-    if (fl.complete && fl.naturalWidth) c.drawImage(fl, bx, by + 70 * sc, bw, 465 * sc);
     c.drawImage(im, bx, by, bw, bh);
     const lijst = vlaggen.slice(0, 6);
     c.font = 'italic 500 32px "Playfair Display", Georgia, serif'; c.fillStyle = '#f5eedf';
     const kort = t => { let k = t; while (c.measureText('✦  ' + k).width > 900 && k.length > 4) k = k.slice(0, -2); return k === t ? k : k.trim() + '…'; };
     lijst.forEach((t, i) => c.fillText('✦  ' + kort(t), W / 2, 905 + i * 52));
-    if (vlaggen.length > 6) { const r = vlaggen.length - 6; c.fillStyle = '#d9b867'; c.font = '500 26px Inter, Arial, sans-serif'; c.fillText('en nog ' + r + (r === 1 ? ' lichtje' : ' lichtjes'), W / 2, 905 + 6 * 52); }
+    if (vlaggen.length > 6) { const r = vlaggen.length - 6; c.fillStyle = '#d9b867'; c.font = '500 26px Inter, Arial, sans-serif'; c.fillText('en nog ' + r + (r === 1 ? ' vlag' : ' vlaggen'), W / 2, 905 + 6 * 52); }
     c.fillStyle = 'rgba(241,227,189,.85)'; c.font = '500 28px Inter, Arial, sans-serif'; if ('letterSpacing' in c) c.letterSpacing = '8px';
     c.fillText('TIMEBENDING®', W / 2, H - 50);
     cv.toBlob(b => {
@@ -1946,8 +1947,7 @@ function bergPoster(vlaggen) {
     }, 'image/png');
   };
   im.onerror = () => toast('Het plaatje maken lukte niet.');
-  fl.src = BERG_IMG;
-  im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(bergSvg(vlaggen.length, true, { size: 860, noImg: true }));
+  im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(bergSvg(vlaggen.length, true, { size: 900, noGlow: true }));
 }
 
 ENG.invul = (root, ctx) => {
