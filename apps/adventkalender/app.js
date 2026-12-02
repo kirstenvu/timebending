@@ -1484,7 +1484,7 @@ ENG.galerij = (root, ctx) => {
       '<div><b>1</b><span>Kies een foto, uit je telefoon of met een foto die je nu maakt.</span></div>' +
       '<div><b>2</b><span>Schrijf één zin waarom hij mag blijven.</span></div>' +
       '<div><b>3</b><span>Hij hangt in je galerie.</span></div></div>' +
-      opt('jaar', 'Begin met jouw galerie', 'Elke maand één of twee foto’s. December vul je later aan.');
+      opt('jaar', 'Begin met jouw galerie', 'Elke maand één of twee foto’s. December kun je later toevoegen, als je wilt.');
     storyRun($('.gl-story', n));
     $$('.gl-card', n).forEach((b, i) => setBg($('.gl-ph', b), '/adventkalender/k/' + SAMPFOTO[i] + '.jpg'));
     const ct = $('.gl-ct', n);
@@ -1501,7 +1501,7 @@ ENG.galerij = (root, ctx) => {
       '<button class="gl-up" type="button">← Terug</button>' +
       '<div class="gl-title sm"><span>' + (S.route === 'dec' ? 'December 2026' : 'Heel 2026') + '</span></div>' +
       (S.route === 'jaar' ? '<div class="gl-per" role="group" aria-label="Foto’s per maand"><span>Per maand</span><button type="button" data-p="1" class="' + (S.per === 1 ? 'on' : '') + '">1</button><button type="button" data-p="2" class="' + (S.per === 2 ? 'on' : '') + '">2</button></div>' : '') +
-      '<p class="gl-count"><b>' + got + '</b> van ' + list.length + ' opgehangen</p>' + (S.route === 'jaar' ? '<p class="gl-hint">December voeg je later toe, als de maand voorbij is.</p>' : '') +
+      '<p class="gl-count"><b>' + got + '</b> van ' + list.length + ' opgehangen</p>' + (S.route === 'jaar' ? '<p class="gl-hint">December kun je later toevoegen, als je wilt.</p>' : '') +
       flowHtml(list.map(x => card({ id: x.id, label: x.label, line: S.items[x.id] ? S.items[x.id].line : '', img: S.items[x.id] ? S.items[x.id].img : '', locked: x.locked && !S.items[x.id], drop: x.id === justHung }))) +
       '<p class="gl-ct"></p><button class="btn big gl-act" type="button">Voeg een foto toe</button><p class="gl-hint">Veeg door je kaarten om een andere maand te kiezen.</p>' +
       '<button class="btn big gl-open" type="button"' + (got ? '' : ' disabled') + '>Bekijk je galerie</button>' +
