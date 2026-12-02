@@ -606,7 +606,7 @@ ENG.kaarten = (root, ctx) => {
   const VRAGEN2 = ['Zie je het verband?', 'Wat maakt dat deze kaarten elkaar verbinden?'];
   const STAPPEN = ['verleden', 'heden', 'toekomst'];
   let got = [], extra = [], legging = false;
-  const faceHtml = (ci, mini) => { const c = CARDS[ci]; return '<div class="kface kbg' + (ci % 6) + '" style="background-image:linear-gradient(180deg,rgba(10,2,16,.05) 30%,rgba(10,2,16,.82) 100%),url(k/' + KFOTO[ci] + '.jpg)"><i class="kc a"></i><i class="kc b"></i><i class="kc c"></i><i class="kc d"></i><i class="korn2"></i>' + (mini ? '' : '<i class="kshine"></i>') + '<span class="kword">' + esc(c[0]) + '</span>' + (c[1] && !mini ? '<span class="kline">' + esc(c[1]) + '</span>' : '') + '</div>'; };
+  const faceHtml = (ci, mini) => { const c = CARDS[ci]; return '<div class="kface kbg' + (ci % 6) + '" style="background-image:linear-gradient(180deg,rgba(10,2,16,.05) 30%,rgba(10,2,16,.82) 100%),url(/adventkalender/k/' + KFOTO[ci] + '.jpg)"><i class="kc a"></i><i class="kc b"></i><i class="kc c"></i><i class="kc d"></i><i class="korn2"></i>' + (mini ? '' : '<i class="kshine"></i>') + '<span class="kword">' + esc(c[0]) + '</span>' + (c[1] && !mini ? '<span class="kline">' + esc(c[1]) + '</span>' : '') + '</div>'; };
   const fit = (scope) => { const w = $('.kword', scope), f = $('.kface', scope); let fs = 46; w.style.fontSize = fs + 'px'; while (fs > 16 && w.scrollWidth > f.clientWidth - 36) { fs -= 1; w.style.fontSize = fs + 'px'; } return fs; };
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
   const addVragen = (list) => { const v = mk('div', 'kvragen'); list.forEach(q => v.appendChild(mk('p', '', q))); deck.appendChild(v); extra.push(v); };
@@ -1277,7 +1277,7 @@ ENG.droom = (root, ctx) => {
     '<div class="dr-form"><label for="dr-zin" class="glab">Waar verlang je naar?</label>' +
     '<textarea class="field dr-zin" id="dr-zin" rows="2" maxlength="90" autocomplete="off" placeholder="bijvoorbeeld: een ochtend waarin niets hoeft"></textarea>' +
     '<p class="glab dr-lab">Kies een achtergrond</p><div class="dr-fotos" role="group" aria-label="Achtergrond">' +
-    FOTOS.map(f => '<button type="button" class="dr-foto' + (f[0] === foto ? ' on' : '') + '" data-f="' + f[0] + '" aria-label="' + f[1] + '" style="background-image:url(k/' + f[0] + '.jpg)"></button>').join('') +
+    FOTOS.map(f => '<button type="button" class="dr-foto' + (f[0] === foto ? ' on' : '') + '" data-f="' + f[0] + '" aria-label="' + f[1] + '" style="background-image:url(/adventkalender/k/' + f[0] + '.jpg)"></button>').join('') +
     '</div><button class="btn big dr-maak" type="button" disabled>Maak mijn droomkaart</button>' +
     '<p class="dr-note">Je zin blijft op jouw telefoon. Hij wordt nergens opgeslagen.</p></div>' +
     '<div class="dr-result" hidden><img class="dr-img" alt="Jouw droomkaart"><p class="dr-tip">Op je telefoon: houd je vinger op de kaart en kies Bewaar. Of gebruik de knop hieronder.</p>' +
@@ -1315,7 +1315,7 @@ ENG.droom = (root, ctx) => {
       cv.toBlob(b => { blob = b; done(cv.toDataURL('image/png')); }, 'image/png');
     };
     im.onerror = () => { toast('De foto laadde niet. Probeer het nog eens.'); };
-    im.src = 'k/' + foto + '.jpg';
+    im.src = '/adventkalender/k/' + foto + '.jpg';
   }
   mk2.addEventListener('click', () => {
     mk2.disabled = true;
@@ -1429,7 +1429,7 @@ ENG.galerij = (root, ctx) => {
   function storyHtml() {
     /* zo ziet een fotomap eruit: strak op elkaar, dubbele foto's, schermafbeeldingen en rommel. p = foto, d = bijna dezelfde, net anders genomen, s = schermafbeelding, g = close-up van niks. d is bijna dezelfde foto, net iets anders genomen */
     const MAP = [['p', 5, 't'], ['p', 5, ''], ['p', 2, 'w'], ['g'], ['s'], ['p', 0, ''], ['p', 9, 'b'], ['d', 9, ''], ['p', 3, ''], ['p', 4, 't'], ['p', 6, ''], ['g', 0, 'w'], ['s'], ['p', 1, ''], ['d', 1, ''], ['p', 7, 'w'], ['p', 10, ''], ['p', 11, 'b'], ['s', 0, 'w'], ['p', 8, ''], ['p', 2, ''], ['d', 2, ''], ['p', 0, 't'], ['g'], ['p', 5, ''], ['p', 3, 'w'], ['s'], ['p', 6, ''], ['d', 6, ''], ['p', 4, ''], ['p', 9, 't'], ['p', 11, ''], ['g', 0, 'w'], ['p', 1, ''], ['s'], ['p', 7, ''], ['p', 10, 'w'], ['d', 10, ''], ['p', 8, 'b'], ['g'], ['p', 0, ''], ['p', 2, 't'], ['s'], ['p', 5, 'w'], ['p', 3, ''], ['d', 3, ''], ['p', 6, '']];
-    const tiles = MAP.map((m, k) => m[0] === 's' ? '<i class="sc ' + (m[2] || '') + '"><u></u><u></u><u></u></i>' : m[0] === 'g' ? '<i class="gr ' + (m[2] || '') + '"></i>' : '<i class="' + (m[2] || '') + '" style="background-image:url(k/' + KF[m[1]] + '.jpg)' + (m[0] === 'd' ? ';background-size:165%;background-position:' + ['18% 30%', '80% 20%', '30% 75%', '70% 60%'][k % 4] + ';filter:brightness(1.1) saturate(.9)' : '') + '"></i>').join('');
+    const tiles = MAP.map((m, k) => m[0] === 's' ? '<i class="sc ' + (m[2] || '') + '"><u></u><u></u><u></u></i>' : m[0] === 'g' ? '<i class="gr ' + (m[2] || '') + '"></i>' : '<i class="' + (m[2] || '') + '" style="background-image:url(/adventkalender/k/' + KF[m[1]] + '.jpg)' + (m[0] === 'd' ? ';background-size:165%;background-position:' + ['18% 30%', '80% 20%', '30% 75%', '70% 60%'][k % 4] + ';filter:brightness(1.1) saturate(.9)' : '') + '"></i>').join('');
     const T = [
       'Op je telefoon staan duizenden foto’s. De meeste zie je nooit meer terug.',
       'Een filmrolletje had ruimte voor 12, 24 of 36 opnames. Je koos goed wat je nam, en pas bij het afdrukken zag je hoe het geworden was.',
@@ -1438,9 +1438,9 @@ ENG.galerij = (root, ctx) => {
     ];
     const art = [
       '<div class="gs-phone"><div class="gs-bar"><span>12:41</span><i></i></div><div class="gs-screen"><div class="gs-mosaic">' + tiles + '</div></div></div>',
-      '<div class="gs-film"><b></b><div><i style="background-image:url(k/rust.jpg)"></i><i style="background-image:url(k/licht.jpg)"></i><i style="background-image:url(k/vieren.jpg)"></i></div><b></b></div>',
-      '<div class="gs-one"><i style="background-image:url(k/thuis.jpg)"></i></div>',
-      '<div class="gs-nu" style="background-image:url(k/nu.jpg)"></div>'
+      '<div class="gs-film"><b></b><div><i style="background-image:url(/adventkalender/k/rust.jpg)"></i><i style="background-image:url(/adventkalender/k/licht.jpg)"></i><i style="background-image:url(/adventkalender/k/vieren.jpg)"></i></div><b></b></div>',
+      '<div class="gs-one"><i style="background-image:url(/adventkalender/k/thuis.jpg)"></i></div>',
+      '<div class="gs-nu" style="background-image:url(/adventkalender/k/nu.jpg)"></div>'
     ];
     return '<div class="gl-story"><div class="gs-track">' + T.map((t, i) => '<section class="gs-pan gs' + i + '">' + art[i] + '<span class="gs-sh"></span><p>' + t + '</p></section>').join('') + '</div><div class="gs-dots">' + T.map((t, i) => '<span' + (i ? '' : ' class="on"') + '></span>').join('') + '</div></div>';
   }
@@ -1468,7 +1468,7 @@ ENG.galerij = (root, ctx) => {
     n.innerHTML =
       '<div class="gl-title"><span>Jouw galerie</span></div>' +
       storyHtml() +
-      flowHtml(SAMPLES.map((s, i) => card({ label: s[0], line: s[1], img: 'k/' + SAMPFOTO[i] + '.jpg' })), false, true) +
+      flowHtml(SAMPLES.map((s, i) => card({ label: s[0], line: s[1], img: '/adventkalender/k/' + SAMPFOTO[i] + '.jpg' })), false, true) +
       '<p class="gl-ct"></p>' +
       '<div class="gl-steps">' +
       '<div><b>1</b><span>Kies een foto, uit je telefoon of met een foto die je nu maakt.</span></div>' +
@@ -1476,7 +1476,7 @@ ENG.galerij = (root, ctx) => {
       '<div><b>3</b><span>Hij hangt in je galerie.</span></div></div>' +
       opt('jaar', 'Jouw 2026', 'Elke maand één of twee foto’s. December vul je later aan.');
     storyRun($('.gl-story', n));
-    $$('.gl-card', n).forEach((b, i) => setBg($('.gl-ph', b), 'k/' + SAMPFOTO[i] + '.jpg'));
+    $$('.gl-card', n).forEach((b, i) => setBg($('.gl-ph', b), '/adventkalender/k/' + SAMPFOTO[i] + '.jpg'));
     const ct = $('.gl-ct', n);
     flow($('.gl-flow', n), { start: 0, auto: 2900, onIndex: i => { ct.textContent = SAMPLES[i][0]; } });
     $$('.gl-opt', n).forEach(b => b.addEventListener('click', () => { S.route = b.dataset.r; save(); viewWall(); }));
@@ -1523,7 +1523,7 @@ ENG.galerij = (root, ctx) => {
     const dm = $('.gl-demo', n), cl = $('.gl-clear', n);
     if (dm) dm.addEventListener('click', () => {
       const L = ['De eerste ochtend zonder haast', 'Thee, en niemand die iets van me wilde', 'Een wandeling zonder telefoon', 'De stilte na een drukke week', 'Iedereen aan één tafel', 'Even alleen met mijn gedachten', 'Het licht in de keuken', 'Een kleine overwinning', 'Zomaar een mooi moment'];
-      list.filter(x => !x.locked).slice(0, 9).forEach((x, i) => { S.items[x.id] = { img: 'k/' + KF[(i * 3) % 12] + '.jpg', line: L[i % L.length] }; });
+      list.filter(x => !x.locked).slice(0, 9).forEach((x, i) => { S.items[x.id] = { img: '/adventkalender/k/' + KF[(i * 3) % 12] + '.jpg', line: L[i % L.length] }; });
       save(); viewWall();
     });
     if (cl) cl.addEventListener('click', () => { S.items = {}; save(); viewWall(); });
