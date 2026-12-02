@@ -1342,11 +1342,15 @@ ENG.galerij = (root, ctx) => {
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
   const slots = () => S.route === 'dec'
     ? Array.from({ length: 24 }, (_, i) => ({ id: 'd' + (i + 1), label: (i + 1) + ' december', locked: (i + 1) > today }))
-    : MAANDEN.flatMap((m, i) => Array.from({ length: S.per }, (_, k) => ({ id: 'm' + (i + 1) + (k ? 'b' : 'a'), label: m, locked: false })));
+    : MAANDEN.flatMap((m, i) => {
+      /* elke maand één foto; een tweede alleen bij de maanden waar ze er zelf een bij zet */
+      const a = { id: 'm' + (i + 1) + 'a', label: m, locked: false }, b = { id: 'm' + (i + 1) + 'b', label: m, locked: false, extra: true };
+      return (S.items[b.id] || twee === b.id) ? [a, b] : [a];
+    });
   const filled = () => slots().filter(x => S.items[x.id]);
   const setBg = (el, img) => { el.style.backgroundImage = 'url(' + img + ')'; };
   const gl = () => { const n = h('div', 'gl'); root.innerHTML = ''; root.appendChild(n); return n; };
-  let justHung = null, focusId = null;
+  let justHung = null, focusId = null, twee = null;
   /* Galerie met de voornaam van de koper (komt mee bij het inloggen). Jouw bouwversie: Galerie Kirsten. */
   const galNaam = () => { let n = ''; try { n = localStorage.getItem('ak_naam_v1') || ''; } catch (e) { } if (!n && preview) n = 'Kirsten'; return n ? 'Galerie ' + n : 'Jouw galerie'; };
   ctx.sheet.classList.add('gl-on');
@@ -1438,7 +1442,7 @@ ENG.galerij = (root, ctx) => {
     const T = [
       'Op je telefoon staan duizenden foto’s. De meeste zie je nooit meer terug.',
       'Een filmrolletje had ruimte voor 12, 24 of 36 opnames. Je koos goed wat je nam, en pas bij het afdrukken zag je hoe het geworden was.',
-      'Dat doen we hier ook. Elke keer één foto uit je gewone leven, met één zin waarom hij mag blijven.',
+      'Net als toen kies je met aandacht. Per maand één moment dat het verdient om te blijven.',
       'Vergeet het museum. Twaalf maanden, twaalf meesterwerken. Op kerstdag gaan de deuren open van jouw eigen expositie.'
     ];
     const art = [
@@ -1494,19 +1498,20 @@ ENG.galerij = (root, ctx) => {
 
   function viewWall() {
     const n = gl(), list = slots(), got = list.filter(x => S.items[x.id]).length;
+    const maanden = S.route === 'dec' ? got : MAANDEN.filter((m, i) => S.items['m' + (i + 1) + 'a'] || S.items['m' + (i + 1) + 'b']).length;
     let start = list.findIndex(x => x.id === (focusId || justHung));
     if (start < 0) start = Math.max(0, list.findIndex(x => !x.locked && !S.items[x.id]));
     if (start < 0) start = 0;
     n.innerHTML =
       '<button class="gl-up" type="button">← Terug</button>' +
       '<div class="gl-title sm"><span>' + (S.route === 'dec' ? 'December 2026' : 'Heel 2026') + '</span></div>' +
-      (S.route === 'jaar' ? '<div class="gl-per" role="group" aria-label="Foto’s per maand"><span>Per maand</span><button type="button" data-p="1" class="' + (S.per === 1 ? 'on' : '') + '">1</button><button type="button" data-p="2" class="' + (S.per === 2 ? 'on' : '') + '">2</button></div>' : '') +
-      '<p class="gl-count"><b>' + got + '</b> van ' + list.length + ' opgehangen</p>' + (S.route === 'jaar' ? '<p class="gl-hint">December kun je later toevoegen, als je wilt.</p>' : '') +
+      '<p class="gl-count"><b>' + maanden + '</b> van ' + (S.route === 'dec' ? 24 : 12) + ' opgehangen</p>' + (S.route === 'jaar' ? '<p class="gl-hint">December kun je later toevoegen, als je wilt.</p>' : '') +
       flowHtml(list.map(x => card({ id: x.id, label: x.label, line: S.items[x.id] ? S.items[x.id].line : '', img: S.items[x.id] ? S.items[x.id].img : '', locked: x.locked && !S.items[x.id], drop: x.id === justHung }))) +
-      '<p class="gl-ct"></p><button class="btn big gl-act" type="button">Voeg een foto toe</button><p class="gl-hint">Veeg door je kaarten om een andere maand te kiezen.</p>' +
+      '<p class="gl-ct"></p><button class="btn big gl-act" type="button">Voeg een foto toe</button><button class="linklike gl-two" type="button" style="display:none"></button><p class="gl-hint">Veeg door je kaarten om een andere maand te kiezen.</p>' +
       '<button class="btn big gl-open" type="button"' + (got ? '' : ' disabled') + '>Bekijk je galerie</button>' +
       (preview ? '<button class="linklike gl-demo" type="button">Voorproef: vul met voorbeeldfoto’s</button><button class="linklike gl-clear" type="button">Voorproef: maak alles leeg</button>' : '');
-    const ct = $('.gl-ct', n), act = $('.gl-act', n); let curI = start;
+    const ct = $('.gl-ct', n), act = $('.gl-act', n), two = $('.gl-two', n); let curI = start;
+    two.addEventListener('click', () => { const x = list[curI]; if (!x) return; const bId = x.id.replace(/a$/, 'b'); twee = bId; viewEdit({ id: bId, label: x.label, locked: false, extra: true }); });
     act.addEventListener('click', () => {
       const x = list[curI]; if (!x) return;
       if (x.locked && !S.items[x.id]) { toast('Deze foto hang je op zijn eigen dag.'); return; }
@@ -1515,10 +1520,13 @@ ENG.galerij = (root, ctx) => {
     $$('.gl-card', n).forEach((b, i) => { const it = S.items[list[i].id]; if (it) setBg($('.gl-ph', b), it.img); });
     flow($('.gl-flow', n), {
       start, onIndex: i => {
-        ct.textContent = list[i].label + ' · ' + (i + 1) + ' van ' + list.length; curI = i;
+        ct.textContent = list[i].label + (list[i].extra ? ' · tweede foto' : ''); curI = i;
         const lk = list[i].locked && !S.items[list[i].id];
         act.textContent = lk ? 'Op zijn eigen dag' : S.items[list[i].id] ? 'Wijzig deze foto' : 'Voeg een foto toe';
         act.classList.toggle('off', lk);
+        const x = list[i], bId = x.id.replace(/a$/, 'b');
+        two.style.display = (S.route === 'jaar' && /a$/.test(x.id) && S.items[x.id] && !list.some(y => y.id === bId)) ? '' : 'none';
+        two.textContent = 'Nog een foto bij ' + x.label.toLowerCase();
       },
       onTap: i => {
         if (list[i].locked && !S.items[list[i].id]) { toast('Deze foto hang je op zijn eigen dag.'); return; }
@@ -1527,7 +1535,6 @@ ENG.galerij = (root, ctx) => {
     });
     if (justHung && !reduce) setTimeout(() => { const el = $('.gl-card.drop', n); if (el) sparkle(el); }, 350);
     justHung = null; focusId = null;
-    $$('.gl-per button', n).forEach(b => b.addEventListener('click', () => { S.per = +b.dataset.p; save(); viewWall(); }));
     $('.gl-open', n).addEventListener('click', viewExpo);
     $('.gl-up', n).addEventListener('click', viewChoice);
     const dm = $('.gl-demo', n), cl = $('.gl-clear', n);
@@ -1562,7 +1569,7 @@ ENG.galerij = (root, ctx) => {
     const take = f => { if (!f) return; fit(f).then(d => { img = d; paint(); }, () => toast('Deze foto lukte niet. Probeer een andere.')); };
     $('#gl-f1', n).addEventListener('change', e => take(e.target.files[0]));
     $('#gl-f2', n).addEventListener('change', e => take(e.target.files[0]));
-    $('.gl-bk', n).addEventListener('click', () => { focusId = slot.id; viewWall(); });
+    $('.gl-bk', n).addEventListener('click', () => { if (twee === slot.id && !S.items[slot.id]) { twee = null; focusId = slot.id.replace(/b$/, 'a'); } else focusId = slot.id; viewWall(); });
     hang.addEventListener('click', () => {
       if (!img) return;
       S.items[slot.id] = { img: img, line: line.value.trim() };
