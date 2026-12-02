@@ -106,7 +106,7 @@ const DAYS = {
        end: 'Neem je droom mee je dag in. Hij hoeft nog nergens aan te voldoen.',
        why: 'Wat je je levendig voorstelt, krijgt aandacht. En waar je aandacht naartoe gaat, daar beweegt je dag naartoe.' },
   3: { type: 'berg', title: 'Jouw berg van 2026', stelling: 'Jouw jaar verdient een feestje.', intro: 'Wat een jaar. Er is zoveel gebeurd, en veel ervan ben je onderweg alweer vergeten. De grote momenten, maar ook de kleine: dat ene gesprek dat goed afliep, iets wat je eindelijk losliet.' },
-  4: { type: 'galerij', noAfter: true, title: 'Jouw galerie', stelling: 'De tijd vliegt. Tenzij jij hem vangt.', intro: 'Een galerie met alleen jouw mooiste foto’s.' },
+  4: { type: 'galerij', noAfter: true, title: 'Jouw galerie', intro: 'Een galerie met alleen jouw mooiste foto’s.' },
   5: { type: 'invul', title: 'Jouw zinnetje', intro: 'Maak de zin af. Hij komt terug in de finale op 24 december.',
        end: 'Je zinnetje ligt veilig te wachten tot 24 december.',
        why: 'Wat je opschrijft krijgt een plek. Op 24 december komt hij terug, als je hem al bijna vergeten bent.' },
@@ -1347,6 +1347,8 @@ ENG.galerij = (root, ctx) => {
   const setBg = (el, img) => { el.style.backgroundImage = 'url(' + img + ')'; };
   const gl = () => { const n = h('div', 'gl'); root.innerHTML = ''; root.appendChild(n); return n; };
   let justHung = null, focusId = null;
+  /* Galerie met de voornaam van de koper (komt mee bij het inloggen). Jouw bouwversie: Galerie Kirsten. */
+  const galNaam = () => { let n = ''; try { n = localStorage.getItem('ak_naam_v1') || ''; } catch (e) { } if (!n && preview) n = 'Kirsten'; return n ? 'Galerie ' + n : 'Jouw galerie'; };
   ctx.sheet.classList.add('gl-on');
   ctx.onClose(() => ctx.sheet.classList.remove('gl-on'));
 
@@ -1466,24 +1468,26 @@ ENG.galerij = (root, ctx) => {
     const back = cnt('dec') + cnt('jaar') > 0;
     const opt = (r, t, sub) => {
       const c = cnt(r);
-      return '<button class="gl-opt' + (S.route === r ? ' cur' : '') + '" data-r="' + r + '" type="button"><b>' + t + '</b><span>' + sub + '</span>' +
-        (c ? '<em>' + c + (c === 1 ? ' foto hangt al. Verder met deze galerie.' : ' foto’s hangen al. Verder met deze galerie.') + '</em>' : '') + '</button>';
+      return '<button class="btn big gl-go" data-r="' + r + '" type="button">' + (c ? 'Verder met jouw galerie' : t) + '</button>' +
+        '<p class="gl-go-sub">' + sub + (c ? '<em>' + c + (c === 1 ? ' foto hangt al.' : ' foto’s hangen al.') + '</em>' : '') + '</p>';
     };
     n.innerHTML =
-      '<div class="gl-title"><span>Jouw galerie</span></div>' +
+      '<div class="gl-title"><span>' + esc(galNaam()) + '</span></div>' +
+      '<p class="gl-quote">De tijd vliegt. Tenzij jij hem vangt.</p>' +
       storyHtml() +
+      '<p class="gl-ex">Zo kan jouw galerie eruitzien</p>' +
       flowHtml(SAMPLES.map((s, i) => card({ label: s[0], line: s[1], img: '/adventkalender/k/' + SAMPFOTO[i] + '.jpg' })), false, true) +
       '<p class="gl-ct"></p>' +
       '<div class="gl-steps">' +
       '<div><b>1</b><span>Kies een foto, uit je telefoon of met een foto die je nu maakt.</span></div>' +
       '<div><b>2</b><span>Schrijf één zin waarom hij mag blijven.</span></div>' +
       '<div><b>3</b><span>Hij hangt in je galerie.</span></div></div>' +
-      opt('jaar', 'Jouw 2026', 'Elke maand één of twee foto’s. December vul je later aan.');
+      opt('jaar', 'Begin met jouw galerie', 'Elke maand één of twee foto’s. December vul je later aan.');
     storyRun($('.gl-story', n));
     $$('.gl-card', n).forEach((b, i) => setBg($('.gl-ph', b), '/adventkalender/k/' + SAMPFOTO[i] + '.jpg'));
     const ct = $('.gl-ct', n);
     flow($('.gl-flow', n), { start: 0, auto: 2900, onIndex: i => { ct.textContent = SAMPLES[i][0]; } });
-    $$('.gl-opt', n).forEach(b => b.addEventListener('click', () => { S.route = b.dataset.r; save(); viewWall(); }));
+    $$('.gl-go', n).forEach(b => b.addEventListener('click', () => { S.route = b.dataset.r; save(); viewWall(); }));
   }
 
   function viewWall() {

@@ -169,6 +169,9 @@
   }
 
   var VERIFY_URL = '/api/adventkalender-verify';
+  var NAAM_KEY = 'ak_naam_v1';
+  function bewaarNaam(d) { try { if (d && d.name) localStorage.setItem(NAAM_KEY, String(d.name)); } catch (e) {} }
+  function sessieUrl() { var heeft = ''; try { heeft = localStorage.getItem(NAAM_KEY) || ''; } catch (e) {} return '/api/adventkalender-session' + (heeft ? '' : '?naam=1'); }
   var STORAGE_KEY = 'ak_toegang_v1';
   var body = document.body;
   var gate = document.getElementById('ak-gate');
@@ -199,10 +202,11 @@
   // Vertrouwd apparaat: als de browser zijn lokale opslag kwijt is (Safari
   // ruimt die soms op), herkent de server dit apparaat nog via een cookie.
   if (body.classList.contains('ak-locked')) {
-    fetch('/api/adventkalender-session', { credentials: 'same-origin', cache: 'no-store' })
+    fetch(sessieUrl(), { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (data) {
         if (data && data.valid) {
+          bewaarNaam(data);
           try { localStorage.setItem(STORAGE_KEY, 'ok'); } catch (e) {}
           unlock();
         }
@@ -210,7 +214,10 @@
       .catch(function () {});
   } else {
     // Ook ingelogde bezoekers: cookie verlengen, zodat het apparaat onthouden blijft.
-    fetch('/api/adventkalender-session', { credentials: 'same-origin', cache: 'no-store' }).catch(function () {});
+    fetch(sessieUrl(), { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (data) { if (data && data.valid) bewaarNaam(data); })
+      .catch(function () {});
   }
 
   // iPhone in Safari (niet via het beginscherm-icoontje): uitleg tonen.
@@ -238,6 +245,7 @@
         .then(function (r) { return r.json(); })
         .then(function (data) {
           if (data && data.valid) {
+            bewaarNaam(data);
             try { localStorage.setItem(STORAGE_KEY, 'ok'); } catch (e) {}
             unlock();
           } else {

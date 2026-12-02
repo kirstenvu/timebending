@@ -87,7 +87,9 @@ module.exports = async function handler(req, res) {
       if (cookie) res.setHeader('Set-Cookie', cookie);
     }
 
-    return res.status(200).json({ ok: true, valid });
+    // Voornaam meesturen, zodat de kalender iemand persoonlijk kan aanspreken (bijv. "Galerie Marieke").
+    const name = valid ? String(fields.name || '').trim().split(/\s+/)[0].slice(0, 40) : '';
+    return res.status(200).json({ ok: true, valid, name });
   } catch (error) {
     console.error('Adventkalender verify error:', error.message);
     return res.status(200).json({ ok: true, valid: false });
