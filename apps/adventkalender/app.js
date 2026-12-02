@@ -259,6 +259,7 @@ function refreshDoors() {
     b.classList.toggle('done', !!state.done[d]);
     b.setAttribute('aria-label', (d === 24 ? 'Het grote cadeau, luikje 24' : 'Cadeau, luikje ' + d) + (d > today ? ', nog dicht' : d === today ? ', vandaag' : '') + (state.done[d] ? ', gedaan' : ''));
   });
+  refreshMijn();
   const sp = $('#spire'); if (sp) sp.classList.toggle('lit', today >= 24 || !!state.opened[24]);
   const sg = $('#starglow'); if (sg) sg.setAttribute('opacity', (0.3 + 0.5 * Math.min(1, today / 24)).toFixed(2));
   $('#dayLabel').textContent = 'dag ' + today;
@@ -273,6 +274,25 @@ function refreshDoors() {
       cu.hidden = preview || behind < 7;
       cu.textContent = 'Je loopt een weekje achter. Geen stress, de luikjes blijven op je wachten. Open vandaag het luikje van vandaag en laat de rest rustig liggen. Eén luikje per dag is genoeg.';
     }
+  }
+}
+
+/* ---------- Mijn cadeaus: een lijstje van alle luikjes die al open zijn geweest ---------- */
+const KORT = { 2: 'Durf te dromen' };
+function refreshMijn() {
+  const box = $('#mijn'), list = $('#mijnList'), btn = $('#mijnBtn');
+  if (!box || !list || !btn) return;
+  const open = [];
+  for (let d = 1; d <= 24; d++) if (state.opened[d] && d <= today && DAYS[d]) open.push(d);
+  box.hidden = guest || !open.length;
+  list.innerHTML = open.map(d => '<button type="button" data-d="' + d + '"><b>' + d + '</b><span>' + esc((KORT[d] || DAYS[d].title).replace(/\.$/, '')) + '</span></button>').join('');
+  $$('button', list).forEach(b => b.addEventListener('click', () => {
+    const d = +b.dataset.d, door = $('.box[data-day="' + d + '"]', grid);
+    if (door) openDay(d, door);
+  }));
+  if (!btn.dataset.ok) {
+    btn.dataset.ok = '1';
+    btn.addEventListener('click', () => { const o = list.hidden; list.hidden = !o; btn.setAttribute('aria-expanded', String(o)); });
   }
 }
 
@@ -989,7 +1009,7 @@ ENG.rad = (root, ctx) => {
 
   root.innerHTML =
     '<div class="dr">' +
-    '<p class="ls-over"><span>✦</span>Dag 3 · vervolg op gisteren<span>✦</span></p>' +
+    '<p class="ls-over"><span>✦</span>Van droom naar nu<span>✦</span></p>' +
     '<h2 class="ls-title dr-title">Durf groot te dromen.<br><i>Maar je start ligt in het nu.</i></h2>' +
     '<div class="ls-liv dr-liv">' +
     '<p class="ls-livk">Wat je vaak denkt</p>' +
@@ -998,7 +1018,8 @@ ENG.rad = (root, ctx) => {
     '<p>“Ik loop mezelf voorbij.”</p></div>' +
     '<p class="ls-livk ans">Het antwoord</p>' +
     '<p class="ls-livb">Je hoeft niet te wachten tot je droom compleet is.<br>Het gevoel mag je nu al voelen.</p>' +
-    '<p class="ls-body">Gisteren liet je jezelf toe om een droom echt te voelen. Vandaag ga je daarmee verder: je draait het rad en voelt bij het woord dat erop staat welk gevoel erachter zit. Dát gevoel hoeft niet te wachten tot de droom compleet is — je mag het nu al, vandaag, een beetje bij jezelf oproepen.</p>' +
+    '<p class="ls-body">Op dag 2 liet je jezelf toe om een droom echt te voelen. Vandaag draai je het rad en voel je bij het woord dat erop staat welk gevoel erachter zit. Dát gevoel hoeft niet te wachten tot je droom compleet is. Je mag het nu al, vandaag, een beetje bij jezelf oproepen.</p>' +
+    '<button class="linklike dr-dag2" type="button">Kijk dag 2 nog eens terug</button>' +
     '</div>' +
     '<div class="wheelbox">' +
     '<div class="dr-burst" aria-hidden="true"></div><div class="dr-glow" aria-hidden="true"></div>' +
@@ -1007,12 +1028,14 @@ ENG.rad = (root, ctx) => {
     '<button class="btn big" type="button" id="dr-spin">Draai</button>' +
     '<button class="linklike dr-edittoggle" type="button" id="dr-edittoggle">Pas je eigen rad aan</button>' +
     '<div class="dr-editor" id="dr-editor">' +
-    '<p class="dr-edithint">Dit zijn ideeën om te beginnen. Haal weg wat niet bij jou past en zet in wat jij gisteren bij jezelf ontdekte — het rad is van jou.</p>' +
+    '<p class="dr-edithint">Dit zijn ideeën om te beginnen. Haal weg wat niet bij jou past en zet erin wat jij bij jezelf ontdekte. Het rad is van jou.</p>' +
     '<div id="dr-wlist"></div>' +
     '<button class="linklike dr-addbtn" type="button" id="dr-addbtn">+ Voeg een droom toe</button>' +
     '</div>' +
     '<div class="res dr-res" aria-live="polite"></div>' +
     '</div>';
+  const terug2 = root.querySelector('.dr-dag2');
+  if (terug2) terug2.addEventListener('click', () => { closeSheet(); setTimeout(() => { const door = $('.box[data-day="2"]', grid); if (door) openDay(2, door); }, 750); });
 
   const wrap = $('#dr-wrap', root), wlist = $('#dr-wlist', root), res = $('.dr-res', root);
   const editor = $('#dr-editor', root), edittoggle = $('#dr-edittoggle', root);
