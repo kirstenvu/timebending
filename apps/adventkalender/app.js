@@ -1509,7 +1509,7 @@ ENG.galerij = (root, ctx) => {
       flowHtml(list.map(x => card({ id: x.id, label: x.label, line: S.items[x.id] ? S.items[x.id].line : '', img: S.items[x.id] ? S.items[x.id].img : '', locked: x.locked && !S.items[x.id], drop: x.id === justHung }))) +
       '<p class="gl-ct"></p><button class="btn big gl-act" type="button">Voeg een foto toe</button><button class="linklike gl-two" type="button" style="display:none"></button><p class="gl-hint">Veeg door je kaarten om een andere maand te kiezen.</p>' +
       '<button class="btn big gl-open" type="button"' + (got ? '' : ' disabled') + '>Bekijk je galerie</button>' +
-      (preview ? '<button class="linklike gl-demo" type="button">Voorproef: vul met voorbeeldfoto’s</button><button class="linklike gl-clear" type="button">Voorproef: maak alles leeg</button>' : '');
+      '';
     const ct = $('.gl-ct', n), act = $('.gl-act', n), two = $('.gl-two', n); let curI = start;
     two.addEventListener('click', () => { const x = list[curI]; if (!x) return; const bId = x.id.replace(/a$/, 'b'); twee = bId; viewEdit({ id: bId, label: x.label, locked: false, extra: true }); });
     act.addEventListener('click', () => {
