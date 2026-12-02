@@ -106,7 +106,7 @@ const DAYS = {
        end: 'Neem je droom mee je dag in. Hij hoeft nog nergens aan te voldoen.',
        why: 'Wat je je levendig voorstelt, krijgt aandacht. En waar je aandacht naartoe gaat, daar beweegt je dag naartoe.' },
   3: { type: 'berg', title: 'Jouw berg van 2026', stelling: 'Jouw jaar verdient een feestje.', intro: 'Wat een jaar. Er is zoveel gebeurd, en veel ervan ben je onderweg alweer vergeten. De grote momenten, maar ook de kleine: dat ene gesprek dat goed afliep, iets wat je eindelijk losliet.' },
-  4: { type: 'galerij', noAfter: true, title: 'Jouw galerie', intro: 'Een galerie met alleen jouw mooiste foto’s.' },
+  4: { type: 'galerij', noAfter: true, title: 'Jouw galerie', stelling: 'De tijd vliegt. Tenzij jij hem vangt.', intro: 'Een galerie met alleen jouw mooiste foto’s.' },
   5: { type: 'invul', title: 'Jouw zinnetje', intro: 'Maak de zin af. Hij komt terug in de finale op 24 december.',
        end: 'Je zinnetje ligt veilig te wachten tot 24 december.',
        why: 'Wat je opschrijft krijgt een plek. Op 24 december komt hij terug, als je hem al bijna vergeten bent.' },
@@ -1434,7 +1434,7 @@ ENG.galerij = (root, ctx) => {
       'Op je telefoon staan duizenden foto’s. De meeste zie je nooit meer terug.',
       'Een filmrolletje had ruimte voor 12, 24 of 36 opnames. Je koos goed wat je nam, en pas bij het afdrukken zag je hoe het geworden was.',
       'Dat doen we hier ook. Elke keer één foto uit je gewone leven, met één zin waarom hij mag blijven.',
-      'Tijd rekt op als je er aandacht aan geeft. Op kerstdag hangt jouw galerie klaar en zie je hoeveel er is gebeurd.'
+      'Vergeet het museum. Twaalf maanden, twaalf meesterwerken. Op kerstdag gaan de deuren open van jouw eigen expositie.'
     ];
     const art = [
       '<div class="gs-phone"><div class="gs-bar"><span>12:41</span><i></i></div><div class="gs-screen"><div class="gs-mosaic">' + tiles + '</div></div></div>',
@@ -1449,11 +1449,15 @@ ENG.galerij = (root, ctx) => {
     const idx = () => Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth));
     const go = i => tr.scrollTo({ left: i * tr.clientWidth, behavior: reduce ? 'auto' : 'smooth' });
     tr.addEventListener('scroll', () => { const i = idx(); dots.forEach((d, k) => d.classList.toggle('on', k === i)); }, { passive: true });
-    const stop = () => { clearInterval(timer); timer = 0; };
+    const stop = () => { clearTimeout(timer); timer = 0; };
     ['pointerdown', 'touchstart', 'wheel'].forEach(ev => tr.addEventListener(ev, stop, { passive: true }));
     dots.forEach((d, i) => d.addEventListener('click', () => { stop(); go(i); }));
     ctx.onClose(stop);
-    if (!reduce) timer = setInterval(() => { const i = idx(); if (i >= dots.length - 1) { stop(); return; } go(i + 1); }, 5200);
+    /* elke kaart blijft staan naar lengte van de tekst, zodat je hem rustig kunt lezen */
+    const tijd = i => 4000 + ($$('.gs-pan p', box)[i] || { textContent: '' }).textContent.length * 45;
+    let at = 0;
+    const next = () => { if (at >= dots.length - 1) { stop(); return; } timer = setTimeout(() => { at++; go(at); next(); }, tijd(at)); };
+    if (!reduce) next();
   }
 
   function viewChoice() {
