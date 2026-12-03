@@ -22,7 +22,7 @@ export function looksLikeCoda(text: string): boolean {
 /** Regels van 128 tekens; ook bestanden zonder regeleinden worden opgeknipt. */
 function codaLines(text: string): string[] {
   const clean = text.replace(/^﻿/, "");
-  let lines = clean.split(/\r?\n/).filter(l => l.trim().length > 0);
+  let lines = clean.split(/\r\n|\r|\n/).filter(l => l.trim().length > 0);
   if (lines.length === 1 && lines[0].length > 128 && lines[0].length % 128 === 0) {
     lines = lines[0].match(/.{128}/g) || [];
   }

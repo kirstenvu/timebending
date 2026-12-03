@@ -200,32 +200,33 @@ function rowAmount(cols: CsvColumns, row: string[]): number {
   return 0;
 }
 
-/** Kolomnamen zonder cijfers, zodat een foutmelding veilig doorgestuurd kan worden (geen rekeningnummers/bedragen). */
+/**
+ * Kolomnamen voor in een foutmelding, zodat die veilig doorgestuurd kan worden.
+ * Alleen de eerste regel, en we stoppen zodra een cel op een waarde lijkt
+ * (rekeningnummer, datum, bedrag). Cijfers worden #.
+ */
 function safeHeaderList(line: string): string {
   const delimiter = detectDelimiter(line) || ",";
-  return splitLine(line, delimiter)
-    .map(h => h.replace(/["']/g, "").replace(/\d+/g, "#").trim().slice(0, 40))
-    .filter(Boolean)
-    .slice(0, 25)
-    .join(" | ");
+  const out: string[] = [];
+  for (const raw of splitLine(line, delimiter)) {
+    const h = raw.replace(/["']/g, "").trim();
+    if (/\d{3,}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|[A-Z]{2}\d{2}/.test(h)) break;
+    if (h) out.push(h.replace(/\d+/g, "#").slice(0, 40));
+    if (out.length >= 30) break;
+  }
+  return out.join(" | ") || "(geen kolomnamen gevonden)";
 }
 
 function unknownColumnsError(lines: string[]): Error {
-  // Kies de regel met de meeste kolommen als waarschijnlijke kolomnamen
-  const candidate = lines.slice(0, 30).reduce((best, l) => {
-    const d = detectDelimiter(l);
-    const n = d ? splitLine(l, d).length : 0;
-    return n > best.n ? { l, n } : best;
-  }, { l: lines[0] || "", n: 0 }).l;
   return new BankFileError(
-    `De kolommen in dit CSV-bestand werden niet herkend. De app zag deze kolomnamen: ${safeHeaderList(candidate)}. ` +
-    `Stuur deze melding gerust door aan Kirsten: er staan geen bedragen of namen in, en daarmee kan de app worden aangepast.`
+    `De kolommen in dit CSV-bestand werden niet herkend. De app zag deze kolomnamen: ${safeHeaderList(lines[0] || "")}. ` +
+    `Stuur deze melding gerust door aan Kirsten: er staan alleen kolomnamen in, geen bedragen of namen, en daarmee kan de app worden aangepast.`
   );
 }
 
 // Parse custom formats or CSV lines
 export function parseBankStatementCSV(content: string, filename: string): Transaction[] {
-  const lines = content.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const lines = content.split(/\r\n|\r|\n/).map(line => line.trim()).filter(Boolean);
   if (lines.length === 0) return [];
 
   const layout = locateCsvHeader(lines);
@@ -372,7 +373,7 @@ export function parseBankStatementCSV(content: string, filename: string): Transa
  * nieuw→oud) wordt bepaald door te kijken welke kant de saldo's sluitend maakt.
  */
 export function csvCheck(content: string): import("./bankFormats").StatementCheck {
-  const lines = content.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const lines = content.split(/\r\n|\r|\n/).map(l => l.trim()).filter(Boolean);
   const layout = locateCsvHeader(lines);
   if (!layout) return {};
   const { headerIndex, delimiter, cols } = layout;
@@ -409,7 +410,7 @@ export function csvCheck(content: string): import("./bankFormats").StatementChec
 
 // Intelligent fallback parser for unstructured text (like a copy-pasted bank list or bank overview)
 export function parseRawUnstructuredText(content: string): Transaction[] {
-  const lines = content.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const lines = content.split(/\r\n|\r|\n/).map(line => line.trim()).filter(Boolean);
   const transactions: Transaction[] = [];
 
   // Dutch date formats regex: e.g. "10-02-2025", "10/02/2025", "10 feb 2025", "2025-02-10"

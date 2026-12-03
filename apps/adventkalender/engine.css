@@ -920,3 +920,4 @@
 /* dag 14: link naar dag 2 boven de gloed */
 .dr-glow,.dr-burst{pointer-events:none}
 .dr-dag2{position:relative;z-index:6}
+.mijn-tip{margin:12px auto 0;max-width:360px;font-size:12.5px;line-height:1.5;color:var(--mist,#cbbfd6);opacity:.85}
