@@ -288,7 +288,7 @@ function refreshMijn() {
   list.innerHTML = open.map(d => '<button type="button" data-d="' + d + '"><b>' + d + '</b><span>' + esc((KORT[d] || DAYS[d].title).replace(/\.$/, '')) + '</span></button>').join('');
   $$('button', list).forEach(b => b.addEventListener('click', () => {
     const d = +b.dataset.d, door = $('.box[data-day="' + d + '"]', grid);
-    if (door) openDay(d, door);
+    if (door) openDay(d, door, true);
   }));
   if (!btn.dataset.ok) {
     btn.dataset.ok = '1';
@@ -296,7 +296,7 @@ function refreshMijn() {
   }
 }
 
-function openDay(d, door) {
+function openDay(d, door, direct) {
   if (busy) return;
   if (guest ? d !== today : d > today) {
     door.classList.remove('shake'); void door.offsetWidth; door.classList.add('shake');
@@ -313,7 +313,7 @@ function openDay(d, door) {
   buildSheet(d);
   // vangnet: het luikje gaat altijd open, ook als het uitpakken haperte
   setTimeout(() => { try { showSheet(); } catch (e) { } try { endUnwrap(); } catch (e) { } }, 2600);
-  if (reduce) { showSheet(); return; }
+  if (reduce || direct) { showSheet(); return; }
   try { unwrap(d, door); } catch (e) { endUnwrap(); showSheet(); }
 }
 
