@@ -1,0 +1,10 @@
+Boekingsdatum vanaf;01/03/2026
+Boekingsdatum tot en met;31/03/2026
+Bedrag vanaf;
+Bedrag tot en met;
+Rekeningnummer;BE68000123456789
+
+Rekening;Boekingsdatum;Rekeninguittrekselnummer;Transactienummer;Rekening tegenpartij;Naam tegenpartij bevat;Straat en nummer;Postcode en plaats;Transactie;Valutadatum;Bedrag;Devies;BIC;Landcode;Mededelingen
+BE68000123456789;02/03/2026;3;101;BE38310987654321;Klant Maes;Dorp 2;9000 Gent;Overschrijving;02/03/2026;2.400,00;EUR;GKCCBEBB;BE;Factuur 2026-014
+BE68000123456789;04/03/2026;3;102;BE28068111222333;Verhuur Lindehof bv;;;Doorlopende opdracht;04/03/2026;-850,00;EUR;GKCCBEBB;BE;Huur maart
+BE68000123456789;09/03/2026;3;103;;;;;Betaling met debetkaart Colruyt Gent;09/03/2026;-63,15;EUR;;;

@@ -1,13 +1,14 @@
 import { Transaction } from "../types";
 import { parseBankStatementCSV, csvCheck } from "./parser";
+import { looksLikeCoda, parseCoda, codaCheck } from "./coda";
 
 /**
  * Herkent het formaat van een bankbestand en leest het in.
- * Ondersteund: CAMT.053 (XML), MT940 (.swi/.sta/.940), CSV en PDF.
+ * Ondersteund: CAMT.053 (XML), MT940 (.swi/.sta/.940), CODA (Belgisch, .cod), CSV en PDF.
  * Alles gebeurt lokaal in de browser.
  */
 
-export type BankFormat = "camt053" | "mt940" | "csv" | "pdf" | "onbekend";
+export type BankFormat = "camt053" | "mt940" | "coda" | "csv" | "pdf" | "onbekend";
 
 export interface ParseResult {
   format: BankFormat;
@@ -36,6 +37,7 @@ export class BankFileError extends Error {}
 const FORMAT_LABELS: Record<BankFormat, string> = {
   camt053: "CAMT.053",
   mt940: "MT940",
+  coda: "CODA",
   csv: "CSV",
   pdf: "PDF",
   onbekend: "onbekend formaat",
@@ -127,9 +129,11 @@ export function detectFormat(bytes: Uint8Array, filename: string): BankFormat {
   if (/^\s*(<\?xml|<Document)/i.test(head) && /camt\.05[234]|<BkToCstmrStmt|<Ntry>/i.test(head + decodeText(bytes.subarray(0, 20000)))) {
     return "camt053";
   }
+  if (looksLikeCoda(decodeText(bytes.subarray(0, 8000)))) return "coda";
   if (/(^|\n):20:/.test(head) && /:61:|:60F:|:25:/.test(decodeText(bytes))) return "mt940";
   const ext = filename.toLowerCase().split(".").pop() || "";
   if (["swi", "sta", "940", "mt940"].includes(ext)) return "mt940";
+  if (["cod", "coda"].includes(ext)) return "coda";
   if (ext === "xml") return "camt053";
   if (looksBinary(bytes)) return "onbekend";
   return "csv";
@@ -688,6 +692,12 @@ export async function parseBankFile(bytes: Uint8Array, filename: string): Promis
       check = mt940Check(text);
       break;
     }
+    case "coda": {
+      const text = decodeText(bytes);
+      transactions = parseCoda(text, makeTx);
+      check = codaCheck(text);
+      break;
+    }
     case "csv": {
       const text = decodeText(bytes);
       transactions = parseBankStatementCSV(text, filename);
@@ -703,7 +713,7 @@ export async function parseBankFile(bytes: Uint8Array, filename: string): Promis
       }
       if (pages.every((p) => p.length === 0)) {
         throw new BankFileError(
-          "Deze PDF bevat geen leesbare tekst, waarschijnlijk is het een scan of foto. Download het afschrift liever als CAMT.053, MT940 of CSV in je internetbankieren."
+          "Deze PDF bevat geen leesbare tekst, waarschijnlijk is het een scan of foto. Download het afschrift liever als CAMT.053, MT940, CODA of CSV in je internetbankieren."
         );
       }
       const pdfLines = groupIntoLines(pages);
@@ -715,7 +725,7 @@ export async function parseBankFile(bytes: Uint8Array, filename: string): Promis
     }
     default:
       throw new BankFileError(
-        "Dit bestandstype wordt niet herkend. Gebruik een CAMT.053 (.xml), MT940 (.swi/.sta/.940), CSV of PDF uit je internetbankieren."
+        "Dit bestandstype wordt niet herkend. Gebruik een CAMT.053 (.xml), MT940 (.swi/.sta/.940), CODA (.cod), CSV of PDF uit je internetbankieren."
       );
   }
 

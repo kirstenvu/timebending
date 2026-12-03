@@ -1,0 +1,5 @@
+Rekeningnummer;Rubrieknaam;Naam;Munt;Afschriftnummer;Datum;Omschrijving;Valuta;Bedrag;Saldo;credit;debet;rekeningnummer tegenpartij;BIC tegenpartij;Naam tegenpartij;Adres tegenpartij;gestructureerde mededeling;Vrije mededeling
+BE68000123456789;Zichtrekening;TEST BV;EUR;20260003;15/03/2026;OVERSCHRIJVING;15/03/2026;-850,00;2.650,00;;850,00;BE28068111222333;GKCCBEBB;Verhuur Lindehof bv;Kerkstraat 1 2000 Antwerpen;;Huur maart
+BE68000123456789;Zichtrekening;TEST BV;EUR;20260003;10/03/2026;STORTING;10/03/2026;1.500,00;3.500,00;1.500,00;;BE38310987654321;GKCCBEBB;Klant Peeters;;+++123/4567/89012+++;
+BE68000123456789;Zichtrekening;TEST BV;EUR;20260003;05/03/2026;BETALING BANCONTACT;05/03/2026;-42,30;2.000,00;;42,30;;;;;;Delhaize Gent
+BE68000123456789;Zichtrekening;TEST BV;EUR;20260003;01/03/2026;OVERSCHRIJVING;01/03/2026;-500,00;2.042,30;;500,00;BE07000999888777;KREDBEBB;Eigen spaarrekening;;;Naar buffer

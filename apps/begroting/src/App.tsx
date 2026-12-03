@@ -1744,7 +1744,7 @@ export default function App() {
                 <div>
                   <h3 className="text-lg font-bold font-display text-slate-900">3. Upload bankafschriften</h3>
                   <p className="text-xs text-slate-500 mt-1">
-                    Download je afschrift in internetbankieren en sleep het hieronder naartoe. Meerdere bestanden tegelijk mag ook (bijvoorbeeld vier kwartalen). Het beste werkt CAMT.053 (.xml), daarna MT940 (.swi/.sta), CSV of PDF.
+                    Download je afschrift in internetbankieren en sleep het hieronder naartoe. Meerdere bestanden tegelijk mag ook (bijvoorbeeld vier kwartalen). Het beste werkt CAMT.053 (.xml), daarna MT940 (.swi/.sta), CODA (.cod, Belgische banken), CSV of PDF.
                   </p>
                 </div>
 
@@ -1763,7 +1763,7 @@ export default function App() {
                     id="file-input"
                     type="file"
                     multiple
-                    accept=".xml,.swi,.sta,.940,.mt940,.csv,.txt,.pdf,text/csv,text/plain,application/xml,text/xml,application/pdf"
+                    accept=".xml,.swi,.sta,.940,.mt940,.cod,.coda,.csv,.txt,.pdf,text/csv,text/plain,application/xml,text/xml,application/pdf"
                     className="hidden"
                     onChange={handleFileSelect}
                   />

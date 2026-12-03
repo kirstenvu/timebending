@@ -1,5 +1,5 @@
 import { Transaction } from "../types";
-import { normalizeIban } from "./bankFormats";
+import { normalizeIban, BankFileError } from "./bankFormats";
 
 // Generate a random ID
 function generateId() {
@@ -29,61 +29,230 @@ function cleanAmount(val: string): number {
   return isNaN(parsed) ? 0 : Math.abs(parsed);
 }
 
+// ---------------------------------------------------------------------------
+// CSV: kolommen herkennen (Nederlandse én Belgische banken, NL/FR/EN kolomnamen)
+// ---------------------------------------------------------------------------
+
+/** Kolomnaam gelijktrekken: kleine letters, geen accenten/aanhalingstekens, geen ":" of "." aan het eind. */
+function normHeader(h: string): string {
+  return (h || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/["']/g, "")
+    .replace(/[\s:.]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function detectDelimiter(line: string): string {
+  const count = (d: string) => {
+    let n = 0, q = false;
+    for (const ch of line) {
+      if (ch === '"') q = !q;
+      else if (ch === d && !q) n++;
+    }
+    return n;
+  };
+  const options = [";", "\t", ","].map(d => ({ d, n: count(d) }));
+  options.sort((a, b) => b.n - a.n);
+  return options[0].n > 0 ? options[0].d : "";
+}
+
+function splitLine(line: string, delimiter: string): string[] {
+  const result: string[] = [];
+  let current = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    if (char === '"') {
+      if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
+      else inQuotes = !inQuotes;
+    } else if (char === delimiter && !inQuotes) {
+      result.push(current.trim());
+      current = "";
+    } else {
+      current += char;
+    }
+  }
+  result.push(current.trim());
+  return result;
+}
+
+const SYN = {
+  date: ["boekingsdatum", "boekdatum", "datum", "uitvoeringsdatum", "verrichtingsdatum", "datum verrichting", "transactiedatum",
+    "date", "date comptable", "date de comptabilisation", "date dexecution", "date doperation", "date de loperation",
+    "booking date", "execution date", "transaction date",
+    // pas als laatste keus: valutadatum
+    "valutadatum", "rentedatum", "date valeur", "value date"],
+  amount: ["bedrag", "bedrag (eur)", "bedrag v/d verrichting", "bedrag van de verrichting", "bedrag verrichting", "transactiebedrag",
+    "montant", "montant (eur)", "montant de loperation", "amount", "amount (eur)"],
+  credit: ["credit", "bij", "ontvangsten", "inkomend", "credit amount"],
+  debit: ["debet", "debit", "af", "uitgaven", "uitgaand", "debit amount"],
+  direction: ["af bij", "af/bij", "debet/credit", "credit/debet", "debit/credit", "d/c", "c/d", "sens"],
+  name: ["naam tegenpartij", "naam van de tegenpartij", "naam v/d tegenpartij", "naam tegenpartij bevat", "tegenpartij naam",
+    "naam begunstigde", "nom contrepartie", "nom de la contrepartie", "nom du beneficiaire", "counterparty name"],
+  counterAccount: ["rekeningnummer tegenpartij", "rekening tegenpartij", "tegenrekening", "tegenrekening iban/bban", "tegenrekening iban",
+    "tegenpartij rekeningnummer", "rekening van de tegenpartij", "rekening v/d tegenpartij", "iban tegenpartij",
+    "numero de compte contrepartie", "compte contrepartie", "compte de la contrepartie", "counterparty account",
+    // kan een naam óf een rekeningnummer bevatten; per regel bekeken
+    "tegenpartij", "contrepartie", "counterparty"],
+  own: ["iban/bban", "rekeningnummer", "rekening", "nr v/d rekening", "nummer van de rekening", "iban", "numero de compte", "compte", "account", "account number"],
+  desc: ["omschrijving", "mededeling", "mededelingen", "vrije mededeling", "gestructureerde mededeling", "bericht", "beschrijving",
+    "details", "detail", "detail van de omzet", "transactie", "type verrichting", "communication", "communication libre",
+    "communication structuree", "description", "libelle", "details de loperation", "type de transaction", "transaction type"],
+  balance: ["saldo", "saldo na trn", "saldo na verrichting", "solde", "balance"],
+  status: ["status", "statut"],
+};
+
+export interface CsvColumns {
+  date: number; amount: number; credit: number; debit: number; direction: number;
+  name: number; counterAccount: number; own: number; balance: number; status: number;
+  desc: number[];
+}
+
+function mapColumns(headers: string[]): CsvColumns {
+  const find = (names: string[], exclude: number[] = []) => {
+    for (const n of names) {
+      const idx = headers.findIndex((h, i) => h === n && !exclude.includes(i));
+      if (idx !== -1) return idx;
+    }
+    return -1;
+  };
+  const date = find(SYN.date);
+  let amount = find(SYN.amount);
+  if (amount === -1) {
+    amount = headers.findIndex(h => /^(bedrag|montant|amount)\b/.test(h) && !/vanaf|tot|min|max|a partir|jusqu/.test(h));
+  }
+  const credit = find(SYN.credit);
+  const debit = find(SYN.debit);
+  const direction = find(SYN.direction);
+  const name = find(SYN.name);
+  const counterAccount = find(SYN.counterAccount, [name]);
+  const own = find(SYN.own, [counterAccount]);
+  const balance = find(SYN.balance);
+  const status = find(SYN.status);
+  const used = [date, amount, credit, debit, direction, name, counterAccount, own, balance, status];
+  const desc = headers
+    .map((h, i) => (!used.includes(i) && (SYN.desc.includes(h) || /^(omschrijving|mededeling|communication|description)\b/.test(h)) ? i : -1))
+    .filter(i => i !== -1);
+  return { date, amount, credit, debit, direction, name, counterAccount, own, balance, status, desc };
+}
+
+export interface CsvLayout {
+  headerIndex: number;
+  delimiter: string;
+  headers: string[];
+  cols: CsvColumns;
+}
+
+/**
+ * Zoekt de regel met kolomnamen. Sommige banken (o.a. Belfius) zetten eerst een paar
+ * regels met zoekcriteria boven de echte kolomnamen.
+ */
+export function locateCsvHeader(lines: string[]): CsvLayout | null {
+  for (let i = 0; i < Math.min(lines.length, 30); i++) {
+    const delimiter = detectDelimiter(lines[i]);
+    if (!delimiter) continue;
+    const headers = splitLine(lines[i], delimiter).map(normHeader);
+    if (headers.length < 3) continue;
+    const cols = mapColumns(headers);
+    if (cols.date !== -1 && (cols.amount !== -1 || (cols.credit !== -1 && cols.debit !== -1))) {
+      return { headerIndex: i, delimiter, headers, cols };
+    }
+  }
+  return null;
+}
+
+/** Bedrag met teken: "-1.250,50", "1 250,50-", "+12,00", "€ 12,50". */
+function signedAmount(val: string): number {
+  let v = (val || "").replace(/[\s  ]/g, "").replace(/eur|€/gi, "");
+  if (!v) return 0;
+  let neg = false;
+  if (v.startsWith("-")) { neg = true; v = v.slice(1); }
+  else if (v.endsWith("-")) { neg = true; v = v.slice(0, -1); }
+  else if (/^\(.*\)$/.test(v)) { neg = true; v = v.slice(1, -1); }
+  v = v.replace(/^\+/, "");
+  const n = cleanAmount(v);
+  return neg ? -n : n;
+}
+
+function isRejected(status: string): boolean {
+  return /geweigerd|geannuleerd|refus|annul|rejected|cancel/i.test(status || "");
+}
+
+/** Bedrag met teken voor één regel, volgens de gevonden kolommen. */
+function rowAmount(cols: CsvColumns, row: string[]): number {
+  if (cols.amount !== -1 && (row[cols.amount] || "").trim()) {
+    const raw = row[cols.amount];
+    let amt = signedAmount(raw);
+    if (cols.direction !== -1) {
+      const d = normHeader(row[cols.direction] || "");
+      if (/^(af|d|debet|debit|-)$/.test(d)) amt = -Math.abs(amt);
+      else if (/^(bij|c|credit|\+)$/.test(d)) amt = Math.abs(amt);
+    }
+    return amt;
+  }
+  const c = cols.credit !== -1 ? Math.abs(signedAmount(row[cols.credit])) : 0;
+  const d = cols.debit !== -1 ? Math.abs(signedAmount(row[cols.debit])) : 0;
+  if (c > 0) return c;
+  if (d > 0) return -d;
+  return 0;
+}
+
+/** Kolomnamen zonder cijfers, zodat een foutmelding veilig doorgestuurd kan worden (geen rekeningnummers/bedragen). */
+function safeHeaderList(line: string): string {
+  const delimiter = detectDelimiter(line) || ",";
+  return splitLine(line, delimiter)
+    .map(h => h.replace(/["']/g, "").replace(/\d+/g, "#").trim().slice(0, 40))
+    .filter(Boolean)
+    .slice(0, 25)
+    .join(" | ");
+}
+
+function unknownColumnsError(lines: string[]): Error {
+  // Kies de regel met de meeste kolommen als waarschijnlijke kolomnamen
+  const candidate = lines.slice(0, 30).reduce((best, l) => {
+    const d = detectDelimiter(l);
+    const n = d ? splitLine(l, d).length : 0;
+    return n > best.n ? { l, n } : best;
+  }, { l: lines[0] || "", n: 0 }).l;
+  return new BankFileError(
+    `De kolommen in dit CSV-bestand werden niet herkend. De app zag deze kolomnamen: ${safeHeaderList(candidate)}. ` +
+    `Stuur deze melding gerust door aan Kirsten: er staan geen bedragen of namen in, en daarmee kan de app worden aangepast.`
+  );
+}
+
 // Parse custom formats or CSV lines
 export function parseBankStatementCSV(content: string, filename: string): Transaction[] {
   const lines = content.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   if (lines.length === 0) return [];
 
-  const transactions: Transaction[] = [];
-
-  // Try to parse headers
-  const firstLine = lines[0];
-  const isCSV = firstLine.includes(",") || firstLine.includes(";") || firstLine.includes("\t");
-
-  if (!isCSV) {
+  const layout = locateCsvHeader(lines);
+  if (!layout) {
+    // Geen kolommen gevonden. Is het wel een tabel (met scheidingstekens)? Dan eerlijk melden
+    // in plaats van te gokken; anders proberen we het als losse geplakte tekst.
+    if (detectDelimiter(lines[0])) throw unknownColumnsError(lines);
     return parseRawUnstructuredText(content);
   }
 
-  // Detect delimiter
-  let delimiter = ",";
-  if (firstLine.includes(";")) delimiter = ";";
-  else if (firstLine.includes("\t")) delimiter = "\t";
+  const { headerIndex, delimiter, headers, cols } = layout;
+  const transactions: Transaction[] = [];
 
-  // Split helper supporting quotes
-  const splitCSVLine = (line: string): string[] => {
-    const result: string[] = [];
-    let current = "";
-    let inQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-      const char = line[i];
-      if (char === '"') {
-        inQuotes = !inQuotes;
-      } else if (char === delimiter && !inQuotes) {
-        result.push(current.trim());
-        current = "";
-      } else {
-        current += char;
-      }
-    }
-    result.push(current.trim());
-    return result;
-  };
-
-  const headers = splitCSVLine(firstLine).map(h => h.toLowerCase().replace(/["']/g, ""));
-
-  // Check common Dutch formats
+  // Bekende Nederlandse exports houden hun eigen, geteste verwerking
   // 1. ING: "Datum","Naam / Omschrijving","Rekening","Tegenrekening","Code","Af Bij","Bedrag (EUR)","MutatieSoort","Mededelingen"
-  const isING = headers.includes("af bij") && (headers.includes("bedrag (eur)") || headers.includes("bedrag"));
+  const isING = headers.includes("af bij") && headers.includes("naam / omschrijving") &&
+    (headers.includes("bedrag (eur)") || headers.includes("bedrag"));
   // 2. Rabobank: "IBAN/BBAN","Munt","Datum","Rentedatum","Bedrag","Tegenrekening","Naam tegenpartij","Code","Omschrijving"
   // Nieuwere Rabobank-exports gebruiken "Omschrijving-1", "Omschrijving-2", "Omschrijving-3"
-  const isRabo = headers.includes("naam tegenpartij") && headers.includes("bedrag") &&
+  const isRabo = headers.includes("iban/bban") && headers.includes("naam tegenpartij") && headers.includes("bedrag") &&
     (headers.includes("omschrijving") || headers.includes("omschrijving-1"));
-  // 3. ABN AMRO: Headers are often: "rekeningnummer", "munt", "transactiedatum", "rentebedrag", "beginsaldo", "eindsaldo", "boekdatum", "bedrag", "omschrijving"
-  const isABN = headers.includes("transactiedatum") && headers.includes("bedrag") && headers.includes("omschrijving");
+  // 3. ABN AMRO: "rekeningnummer", "munt", "transactiedatum", "rentebedrag", "beginsaldo", "eindsaldo", "boekdatum", "bedrag", "omschrijving"
+  const isABN = headers.includes("transactiedatum") && headers.includes("beginsaldo") && headers.includes("bedrag") && headers.includes("omschrijving");
 
-  for (let i = 1; i < lines.length; i++) {
-    const cols = splitCSVLine(lines[i]).map(c => c.replace(/["']/g, ""));
-    if (cols.length < 3) continue;
+  for (let i = headerIndex + 1; i < lines.length; i++) {
+    const cols2 = splitLine(lines[i], delimiter).map(c => c.replace(/["']/g, ""));
+    if (cols2.length < 3) continue;
 
     try {
       let date = "";
@@ -91,16 +260,15 @@ export function parseBankStatementCSV(content: string, filename: string): Transa
       let amount = 0;
       let type: "income" | "expense" = "expense";
       let counterparty = "";
-      // Eigen rekening en tegenrekening (nodig om overboekingen tussen eigen rekeningen te herkennen)
       const colOf = (...names: string[]) => {
         for (const n of names) {
           const idx = headers.indexOf(n);
-          if (idx !== -1) return cols[idx] || "";
+          if (idx !== -1) return cols2[idx] || "";
         }
         return "";
       };
-      const ownAccount = normalizeIban(colOf("iban/bban", "rekening", "rekeningnummer", "iban"));
-      const counterAccount = normalizeIban(colOf("tegenrekening iban/bban", "tegenrekening", "tegenrekening iban", "tegenrekeningnummer"));
+      let ownAccount = normalizeIban(colOf("iban/bban", "rekening", "rekeningnummer", "iban"));
+      let counterAccount = normalizeIban(colOf("tegenrekening iban/bban", "tegenrekening", "tegenrekening iban", "tegenrekeningnummer"));
 
       if (isING) {
         const dateIdx = headers.indexOf("datum");
@@ -109,16 +277,16 @@ export function parseBankStatementCSV(content: string, filename: string): Transa
         const amountIdx = headers.indexOf("bedrag (eur)") !== -1 ? headers.indexOf("bedrag (eur)") : headers.indexOf("bedrag");
         const descIdx = headers.indexOf("mededelingen");
 
-        date = cols[dateIdx] || "";
-        const name = cols[nameIdx] || "";
+        date = cols2[dateIdx] || "";
+        const name = cols2[nameIdx] || "";
         counterparty = name.trim();
-        const memo = cols[descIdx] || "";
+        const memo = cols2[descIdx] || "";
         description = name + (memo ? ` - ${memo}` : "");
-        amount = cleanAmount(cols[amountIdx]);
-        
-        const direction = (cols[afBijIdx] || "").toLowerCase();
+        amount = cleanAmount(cols2[amountIdx]);
+
+        const direction = (cols2[afBijIdx] || "").toLowerCase();
         type = direction === "bij" || direction === "b" || direction === "credit" ? "income" : "expense";
-      } 
+      }
       else if (isRabo) {
         const dateIdx = headers.indexOf("datum");
         const nameIdx = headers.indexOf("naam tegenpartij");
@@ -127,15 +295,14 @@ export function parseBankStatementCSV(content: string, filename: string): Transa
           .map((h, idx) => (h === "omschrijving" || /^omschrijving-\d$/.test(h) ? idx : -1))
           .filter(idx => idx !== -1);
 
-        date = cols[dateIdx] || "";
-        const name = cols[nameIdx] || "";
+        date = cols2[dateIdx] || "";
+        const name = cols2[nameIdx] || "";
         counterparty = name.trim();
-        const memo = descIdxs.map(idx => cols[idx] || "").filter(Boolean).join(" ");
+        const memo = descIdxs.map(idx => cols2[idx] || "").filter(Boolean).join(" ");
         description = name + (memo ? ` - ${memo}` : "");
-        
-        const rawAmountStr = cols[amountIdx] || "0";
+
+        const rawAmountStr = cols2[amountIdx] || "0";
         amount = cleanAmount(rawAmountStr);
-        // Rabo uses positive/negative or debit/credit. If negative amount or signed negative, it's expense
         type = rawAmountStr.startsWith("-") ? "expense" : "income";
       }
       else if (isABN) {
@@ -143,35 +310,38 @@ export function parseBankStatementCSV(content: string, filename: string): Transa
         const amountIdx = headers.indexOf("bedrag");
         const descIdx = headers.indexOf("omschrijving");
 
-        date = cols[dateIdx] || "";
-        description = cols[descIdx] || "";
-        const rawAmountStr = cols[amountIdx] || "0";
+        date = cols2[dateIdx] || "";
+        description = cols2[descIdx] || "";
+        const rawAmountStr = cols2[amountIdx] || "0";
         amount = cleanAmount(rawAmountStr);
         type = rawAmountStr.startsWith("-") ? "expense" : "income";
       }
       else {
-        // Generic CSV mapping based on closest headers
-        const dateIdx = headers.findIndex(h => h.includes("dat") || h.includes("dag") || h.includes("date"));
-        const descIdx = headers.findIndex(h => h.includes("omschr") || h.includes("desc") || h.includes("mededel") || h.includes("naam") || h.includes("memo") || h.includes("counterparty"));
-        const amountIdx = headers.findIndex(h => h.includes("bedrag") || h.includes("amount") || h.includes("val") || h.includes("eur") || h.includes("som"));
-        const typeIdx = headers.findIndex(h => h.includes("type") || h.includes("af bij") || h.includes("af/bij") || h.includes("credit") || h.includes("debet"));
+        // Alle andere banken (o.a. KBC, Belfius, BNP Paribas Fortis, ING België, Argenta):
+        // kolommen op naam herkend, in het Nederlands, Frans of Engels.
+        if (cols.status !== -1 && isRejected(cols2[cols.status])) continue;
+        const signed = rowAmount(cols, cols2);
+        amount = Math.abs(signed);
+        type = signed < 0 ? "expense" : "income";
+        date = cols2[cols.date] || "";
 
-        date = dateIdx !== -1 ? cols[dateIdx] : "";
-        description = descIdx !== -1 ? cols[descIdx] : cols.slice(0, 3).join(" ");
-        
-        const rawAmountStr = amountIdx !== -1 ? cols[amountIdx] : "0";
-        amount = cleanAmount(rawAmountStr);
+        let name = cols.name !== -1 ? (cols2[cols.name] || "").trim() : "";
+        const counterRaw = cols.counterAccount !== -1 ? (cols2[cols.counterAccount] || "").trim() : "";
+        const counterIban = normalizeIban(counterRaw);
+        if (counterIban) counterAccount = counterIban;
+        else if (counterRaw && !name && /[a-z]/i.test(counterRaw)) name = counterRaw; // kolom "Tegenpartij" met een naam
+        if (cols.own !== -1) ownAccount = normalizeIban(cols2[cols.own]) || ownAccount;
 
-        if (typeIdx !== -1) {
-          const typeVal = cols[typeIdx].toLowerCase();
-          type = typeVal.includes("bij") || typeVal.includes("credit") || typeVal.includes("in") || typeVal.includes("+") ? "income" : "expense";
-        } else {
-          // Fallback to +/- sign
-          type = rawAmountStr.startsWith("-") ? "expense" : "income";
+        counterparty = name;
+        const memoParts: string[] = [];
+        for (const idx of cols.desc) {
+          const v = (cols2[idx] || "").replace(/\s+/g, " ").trim();
+          if (v && v !== name && !memoParts.includes(v)) memoParts.push(v);
         }
+        const memo = memoParts.join(" ");
+        description = name ? name + (memo ? ` - ${memo}` : "") : memo || "Banktransactie";
       }
 
-      // Convert date standardizer (DD-MM-YYYY or similar to YYYY-MM-DD if possible)
       date = standardizeDate(date);
 
       if (description.trim() && amount > 0) {
@@ -192,11 +362,7 @@ export function parseBankStatementCSV(content: string, filename: string): Transa
     }
   }
 
-  // If we parsed headers but found nothing, fallback to raw parsing
-  if (transactions.length === 0) {
-    return parseRawUnstructuredText(content);
-  }
-
+  if (transactions.length === 0) throw unknownColumnsError(lines);
   return transactions;
 }
 
@@ -207,41 +373,20 @@ export function parseBankStatementCSV(content: string, filename: string): Transa
  */
 export function csvCheck(content: string): import("./bankFormats").StatementCheck {
   const lines = content.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  if (lines.length < 2) return {};
-  const first = lines[0];
-  const delimiter = first.includes(";") ? ";" : first.includes("\t") ? "\t" : first.includes(",") ? "," : "";
-  if (!delimiter) return {};
-  const split = (line: string) => {
-    const r: string[] = []; let cur = ""; let q = false;
-    for (const ch of line) {
-      if (ch === '"') q = !q;
-      else if (ch === delimiter && !q) { r.push(cur.trim()); cur = ""; }
-      else cur += ch;
-    }
-    r.push(cur.trim());
-    return r;
-  };
-  const headers = split(first).map(h => h.toLowerCase().replace(/["']/g, ""));
-  const amountIdx = headers.findIndex(h => h === "bedrag" || h === "bedrag (eur)" || h === "amount");
-  const saldoIdx = headers.findIndex(h => h.startsWith("saldo na") || h === "saldo");
-  const afBijIdx = headers.findIndex(h => h === "af bij" || h === "af/bij");
-  const rows = lines.slice(1).map(split).filter(c => c.length >= 3);
-  const check: import("./bankFormats").StatementCheck = { rawCount: rows.filter(c => amountIdx === -1 || cleanAmount(c[amountIdx]) > 0).length };
-  if (amountIdx === -1 || saldoIdx === -1) return check;
-
-  const signedNum = (v: string) => {
-    const n = cleanAmount(v);
-    return (v || "").trim().startsWith("-") ? -n : n;
-  };
-  const data = rows.map(c => {
-    let amt = signedNum(c[amountIdx]);
-    if (afBijIdx !== -1) {
-      const d = (c[afBijIdx] || "").toLowerCase();
-      amt = d === "af" || d === "debit" ? -Math.abs(amt) : Math.abs(amt);
-    }
-    return { amt, saldo: signedNum(c[saldoIdx]) };
-  });
+  const layout = locateCsvHeader(lines);
+  if (!layout) return {};
+  const { headerIndex, delimiter, cols } = layout;
+  const rows = lines
+    .slice(headerIndex + 1)
+    .map(l => splitLine(l, delimiter).map(c => c.replace(/["']/g, "")))
+    .filter(c => c.length >= 3)
+    .filter(c => cols.status === -1 || !isRejected(c[cols.status]));
+  const data = rows.map(c => ({ amt: rowAmount(cols, c), saldo: cols.balance !== -1 ? signedAmount(c[cols.balance]) : 0 }))
+    .filter(d => d.amt !== 0);
+  const check: import("./bankFormats").StatementCheck = { rawCount: data.length };
+  if (cols.balance === -1 || data.length < 2) return check;
   if (data.every(d => d.saldo === 0)) return check; // saldokolom niet gevuld
+
   const near = (a: number, b: number) => Math.abs(a - b) < 0.015;
   let ascBad = 0, descBad = 0;
   for (let i = 1; i < data.length; i++) {
@@ -249,6 +394,9 @@ export function csvCheck(content: string): import("./bankFormats").StatementChec
     if (!near(data[i].saldo + data[i - 1].amt, data[i - 1].saldo)) descBad++;
   }
   const n = data.length - 1;
+  // Loopt de saldokolom niet mee met de boekingen (bv. overal hetzelfde actuele saldo)?
+  // Dan is hij niet bruikbaar als controle en laten we hem weg.
+  if (Math.min(ascBad, descBad) > n / 2) return check;
   if (ascBad <= descBad) {
     check.opening = Math.round((data[0].saldo - data[0].amt) * 100) / 100;
     check.closing = data[n].saldo;
@@ -337,7 +485,7 @@ function standardizeDate(rawDate: string): string {
   }
 
   // Handle DD-MM-YYYY or DD/MM/YYYY
-  const parts = dateStr.split(/[-/]/);
+  const parts = dateStr.split(/[-/.]/);
   if (parts.length === 3) {
     // Check if YYYY is first or last
     if (parts[0].length === 4) {

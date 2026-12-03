@@ -1,13 +1,20 @@
 import { readFileSync } from "fs";
-import { detectFormat, parseCamt053, parseMT940, decodeText, groupIntoLines, parsePdfLines } from "../src/utils/bankFormats";
-import { parseBankStatementCSV } from "../src/utils/parser";
+import { detectFormat, groupIntoLines, parsePdfLines, parseBankFile, evaluateCheck } from "../src/utils/bankFormats";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 
 const dir = process.argv[2];
-const show = (name: string, fmt: string, txs: any[], w: string[] = []) => {
+const show = (name: string, fmt: string, txs: any[], w: string[] = [], check?: any) => {
   console.log(`\n== ${name}  [${fmt}]  ${txs.length} transacties`);
-  for (const t of txs) console.log(`  ${t.date}  ${t.type === "income" ? "+" : "-"}${t.amount.toFixed(2).padStart(9)}  ${t.description}`);
+  for (const t of txs) console.log(`  ${t.date}  ${t.type === "income" ? "+" : "-"}${t.amount.toFixed(2).padStart(9)}  ${t.description}${t.counterparty ? `  [${t.counterparty}]` : ""}${t.counterAccount ? `  {${t.counterAccount}}` : ""}`);
   w.forEach(x => console.log("  ! " + x));
+  if (check) {
+    const o = evaluateCheck(check, txs);
+    const parts: string[] = [];
+    if (o.count) parts.push(`aantal ${o.count.ok ? "ok" : "FOUT"} (${o.count.got}/${o.count.expected})`);
+    if (o.totals) parts.push(`totalen ${o.totals.ok ? "ok" : "FOUT"}`);
+    if (o.balance) parts.push(`saldo ${o.balance.ok ? "ok" : "FOUT"} (${o.balance.opening} -> ${o.balance.closing})`);
+    console.log("  controle: " + (parts.join(", ") || "geen"));
+  }
 };
 async function pdf(file: string) {
   const doc = await pdfjs.getDocument({ data: new Uint8Array(readFileSync(file)) }).promise;
@@ -22,10 +29,10 @@ async function pdf(file: string) {
   for (const f of process.argv.slice(3)) {
     const bytes = new Uint8Array(readFileSync(`${dir}/${f}`));
     const fmt = detectFormat(bytes, f);
-    if (fmt === "camt053") show(f, fmt, parseCamt053(decodeText(bytes)));
-    else if (fmt === "mt940") show(f, fmt, parseMT940(decodeText(bytes)));
-    else if (fmt === "csv") show(f, fmt, parseBankStatementCSV(decodeText(bytes), f));
-    else if (fmt === "pdf") { const r = await pdf(`${dir}/${f}`); show(f, fmt, r.transactions, r.warnings); }
-    else console.log(`\n== ${f} [${fmt}] -> geweigerd`);
+    if (fmt === "pdf") { const r = await pdf(`${dir}/${f}`); show(f, fmt, r.transactions, r.warnings); }
+    else {
+      try { const r = await parseBankFile(bytes, f); show(f, fmt, r.transactions, r.warnings, r.check); }
+      catch (e: any) { console.log(`\n== ${f} [${fmt}] -> geweigerd: ${e.message}`); }
+    }
   }
 })();

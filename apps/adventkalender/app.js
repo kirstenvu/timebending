@@ -1338,6 +1338,8 @@ ENG.galerij = (root, ctx) => {
   let S = { route: null, per: 1, items: {} };
   try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') S = Object.assign(S, o); } catch (e) { }
   if (!S.items || typeof S.items !== 'object') S.items = {};
+  /* oude voorbeeldfoto's uit de voorproef opruimen: eigen foto's van kopers blijven altijd staan */
+  Object.keys(S.items).forEach(k => { const it = S.items[k]; if (it && typeof it.img === 'string' && /^(\/adventkalender\/)?k\//.test(it.img)) delete S.items[k]; });
   if (S.route === 'dec') S.route = 'jaar'; /* galerie is nu altijd heel 2026; december vullen ze later aan */
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
   const slots = () => S.route === 'dec'
@@ -1586,8 +1588,8 @@ ENG.galerij = (root, ctx) => {
     const n = gl();
     n.innerHTML =
       '<div class="gl-expo"><button class="back gl-xb" type="button">← Foto’s wijzigen</button>' +
-      '<div class="gl-title"><span>Alleen mooie foto’s</span></div>' +
-      '<p class="gl-sub">Loop erdoor met iemand die je dierbaar is.</p>' +
+      '<div class="gl-title"><span>' + esc(galNaam()) + '</span></div>' +
+      '<p class="gl-sub">Welkom in de galerie. Neem rustig je tijd tussen al deze juweeltjes.</p>' +
       flowHtml(items.map(x => card({ id: x.id, label: x.label, line: S.items[x.id].line, img: S.items[x.id].img })), true) +
       '<p class="gl-ct"></p>' +
       '<div class="gl-end"><h3>Het jaar vloog voorbij. Wat je aandacht geeft, groeit.</h3><button class="btn big gl-save" type="button">Bewaar je expositie</button><button class="linklike gl-back2" type="button">Foto’s wijzigen</button></div></div>';
@@ -1607,7 +1609,7 @@ ENG.galerij = (root, ctx) => {
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
     const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#3a1a45'); bg.addColorStop(1, '#170a1f'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
     c.textAlign = 'center'; c.fillStyle = '#f1e3bd'; c.font = '500 34px Inter, Arial, sans-serif'; if ('letterSpacing' in c) c.letterSpacing = '10px';
-    c.fillText('MIJN GALERIE', W / 2, 130);
+    c.fillText(galNaam().toUpperCase(), W / 2, 130);
     c.fillStyle = '#d9b867'; c.font = '500 28px Inter, Arial, sans-serif'; if ('letterSpacing' in c) c.letterSpacing = '8px';
     c.fillText(S.route === 'dec' ? 'DECEMBER 2026' : '2026', W / 2, 180);
     if ('letterSpacing' in c) c.letterSpacing = '0px';

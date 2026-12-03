@@ -1,0 +1,3 @@
+Rekeningnummer;Naam van de rekening;Rekening tegenpartij;Omzetnummer;Boekingsdatum;Valutadatum;Bedrag;Munteenheid;Omschrijving;Detail van de omzet;Bericht
+BE68000123456789;Zichtrekening;BE38310987654321;001;03/03/2026;03/03/2026;750,00;EUR;Overschrijving van Klant Wouters;Klant Wouters;Factuur 2026-020
+BE68000123456789;Zichtrekening;;002;06/03/2026;06/03/2026;-15,99;EUR;Betaling Maestro;Spotify Stockholm;

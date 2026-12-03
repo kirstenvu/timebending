@@ -1,0 +1,4 @@
+Volgnummer;Uitvoeringsdatum;Valutadatum;Bedrag;Valuta rekening;Rekeningnummer;Type verrichting;Tegenpartij;Naam van de tegenpartij;Mededeling;Details;Status;Reden van weigering
+2026-0007;12/03/2026;12/03/2026;-120,50;EUR;BE68000123456789;Overschrijving;BE28068111222333;Proximus;Factuur 55501;OVERSCHRIJVING NAAR PROXIMUS;Uitgevoerd;
+2026-0006;08/03/2026;08/03/2026;980,00;EUR;BE68000123456789;Overschrijving;BE38310987654321;Klant Janssens;Coaching maart;OVERSCHRIJVING VAN KLANT;Uitgevoerd;
+2026-0005;07/03/2026;07/03/2026;-2000,00;EUR;BE68000123456789;Overschrijving;BE28068111222333;Proximus;Fout;;Geweigerd;Onvoldoende saldo
