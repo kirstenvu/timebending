@@ -25,7 +25,7 @@ function dateLabel(d) {
 }
 
 /* ---------- toestand ---------- */
-const fresh = () => ({ opened: {}, done: {}, minute: [], niks: null, cross: null, clock: null, horse: null, nee: null, recipe: null, nog: null, sentence: '', cards: {}, brein: null, weer: null, kernwaarden: {}, berg: null, droomwoorden: null, droomwoord: null, droomnote: '' });
+const fresh = () => ({ opened: {}, done: {}, minute: [], niks: null, cross: null, clock: null, horse: null, nee: null, recipe: null, nog: null, sentence: '', post5: '', cards: {}, brein: null, weer: null, kernwaarden: {}, berg: null, droomwoorden: null, droomwoord: null, droomnote: '' });
 let state = fresh();
 /* echte datum: luikjes gaan pas open op hun eigen dag. Voor 1 december (of met ?voorproef) staat de voorproef aan. */
 function realDay() {
@@ -107,9 +107,7 @@ const DAYS = {
        why: 'Wat je je levendig voorstelt, krijgt aandacht. En waar je aandacht naartoe gaat, daar beweegt je dag naartoe.' },
   3: { type: 'berg', title: 'Jouw berg van 2026', stelling: 'Jouw jaar verdient een feestje.', intro: 'Wat een jaar. Er is zoveel gebeurd, en veel ervan ben je onderweg alweer vergeten. De grote momenten, maar ook de kleine: dat ene gesprek dat goed afliep, iets wat je eindelijk losliet.' },
   4: { type: 'galerij', noAfter: true, title: 'Jouw galerie', intro: 'Een galerie met alleen jouw mooiste foto’s.' },
-  5: { type: 'invul', title: 'Jouw zinnetje', intro: 'Maak de zin af. Hij komt terug in de finale op 24 december.',
-       end: 'Je zinnetje ligt veilig te wachten tot 24 december.',
-       why: 'Wat je opschrijft krijgt een plek. Op 24 december komt hij terug, als je hem al bijna vergeten bent.' },
+  5: { type: 'post', title: 'Er komt post voor je op kerstavond', intro: '', noHead: true },
   6: { type: 'contrast', title: 'Contrast', intro: '', noHead: true },
   7: { type: 'kernwaarden', title: 'Jouw kernwaarden', intro: 'Sorteer elk woord op gevoel. Mist er een waarde? Voeg hem toe.' },
   8: { type: 'kaarten', title: 'Kies een kaart', intro: '' },
@@ -189,6 +187,7 @@ const ICON = {
   droom: '<path d="M20 6l3.2 8.4 8.8.6-6.8 5.7 2.2 8.7L20 24.6 12.6 29.4l2.2-8.7L8 15l8.8-.6z"/>',
   les: '<path d="M20 6l3.2 8.4 8.8.6-6.8 5.7 2.2 8.7L20 24.6 12.6 29.4l2.2-8.7L8 15l8.8-.6z"/>',
   invul: '<rect x="6" y="10" width="28" height="20" rx="2"/><path d="M6 12l14 11 14-11"/>',
+  post: '<rect x="6" y="10" width="28" height="20" rx="2"/><path d="M6 12l14 11 14-11"/>',
   finale: '<path d="M20 5l9 12h-5l8 10H8l8-10h-5zM18 27h4v8h-4z"/>',
   galerij: '<rect x="7" y="7" width="26" height="26" rx="1.5"/><rect x="12" y="12" width="16" height="16"/><path d="M12 26l4.5-5.5 3.5 3.5 3-4 5 6"/>',
   kernwaarden: '<path d="M9 30h7V19H9zM17 30h7V9h-7zM25 30h7V22h-7z"/>'
@@ -2000,6 +1999,162 @@ ENG.invul = (root, ctx) => {
   btn.addEventListener('click', () => { state.sentence = f.value.trim(); ctx.finish(ctx.data.end); });
 };
 
+/* ---------- dag 5: post voor kerstavond ----------
+   Een kaart met de kerstbal voorop. Achterop schrijft ze iets aan zichzelf. De kaart gaat in de envelop,
+   krijgt het paarse zegel en reist naar kerstavond. Op 24 december opent ze dezelfde envelop in de finale. */
+const PK = '/adventkalender/post/';
+const PK_IN = 'translate(0px,84px) scale(.81)', PK_SUNK = 'translate(0px,111px) scale(.81)', PK_BIG = 'translate(0px,0px) scale(1)';
+const PK_OPTS = ['Ik ben trots op je.', 'Kijk eens hoe ver je gekomen bent.', 'Je hebt het goed gedaan dit jaar.', 'Geniet van vanavond. Je hebt het verdiend.', 'Ik ben er altijd voor je.'];
+
+function postStage(host, o) {
+  host.innerHTML =
+    '<div class="pk-stage"><div class="pk-snow" aria-hidden="true"></div><div class="pk-pool"></div>' +
+    '<img class="pk-lay pk-back" src="' + PK + 'back.webp" alt="">' +
+    '<div class="pk-scene"><div class="pk-card">' +
+    '<div class="pk-face pk-front"><img src="' + PK + 'kaart.jpg" alt="Kerstkaart met een paarse kerstbal"></div>' +
+    '<div class="pk-face pk-rear"><img class="pk-star" src="' + PK + 'star.webp" alt=""><textarea class="pk-ta" maxlength="110" placeholder="Mijn woorden voor jou..." aria-label="Jouw woorden op de kaart"></textarea><p class="pk-msg" hidden></p></div>' +
+    '</div></div>' +
+    '<img class="pk-lay pk-pocket" src="' + PK + 'pocket.webp" alt="">' +
+    '<div class="pk-cw"><div class="pk-cwi"><img src="' + PK + 'closed.webp" alt="Verzegelde envelop"><div class="pk-seal"><img class="pk-sl" src="' + PK + 'seal.webp" alt=""><img class="pk-sr" src="' + PK + 'seal.webp" alt=""></div></div></div>' +
+    '<div class="pk-flash"></div><div class="pk-fx"></div><div class="pk-sky"></div></div>' +
+    '<p class="pk-hint"></p>';
+  const q = s => $(s, host);
+  const stage = q('.pk-stage'), scene = q('.pk-scene'), card = q('.pk-card'), ta = q('.pk-ta'), msg = q('.pk-msg');
+  const back = q('.pk-back'), pocket = q('.pk-pocket'), cw = q('.pk-cw'), cwi = q('.pk-cwi'), seal = q('.pk-seal'), pool = q('.pk-pool'), fx = q('.pk-fx'), hint = q('.pk-hint');
+  let busy = false, phase = 0;
+  const A = (el, kf, op) => el.animate(kf, Object.assign({ fill: 'forwards', easing: 'cubic-bezier(.4,0,.2,1)' }, op)).finished;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const snow = q('.pk-snow');
+  if (!reduce) for (let i = 0; i < 22; i++) { const f = h('span'), s = 1.5 + Math.random() * 2.5; f.style.cssText = 'left:' + Math.random() * 100 + '%;width:' + s + 'px;height:' + s + 'px;background:' + (i % 3 ? '#e9cc8c' : '#f7eedb') + ';animation-duration:' + (6 + Math.random() * 6) + 's;animation-delay:' + (-Math.random() * 10) + 's'; snow.appendChild(f); }
+  function burst(n, big) {
+    if (reduce) return;
+    for (let i = 0; i < n; i++) {
+      const d = h('span'), a = Math.random() * 6.28, r = (big ? 70 : 40) + Math.random() * (big ? 120 : 70), s = 2 + Math.random() * 4;
+      d.style.cssText = 'position:absolute;width:' + s + 'px;height:' + s + 'px;border-radius:50%;background:' + (i % 3 ? '#d9b56f' : '#fff4dc');
+      fx.appendChild(d);
+      A(d, [{ transform: 'translate(0,0)', opacity: 1 }, { transform: 'translate(' + Math.cos(a) * r + 'px,' + (Math.sin(a) * r - 20) + 'px) scale(.2)', opacity: 0 }], { duration: 1100 + Math.random() * 700, easing: 'cubic-bezier(.1,.6,.3,1)' }).then(() => d.remove());
+    }
+  }
+  function ring() { const r = h('span', 'pk-ring'); fx.appendChild(r); A(r, [{ transform: 'scale(.6)', opacity: 1 }, { transform: 'scale(4.5)', opacity: 0 }], { duration: 1200 }).then(() => r.remove()); }
+  const flash = () => A(q('.pk-flash'), [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1)', offset: .45 }, { opacity: 0, transform: 'scale(1.3)' }], { duration: 1300 });
+  const toStage = () => { try { stage.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); } catch (e) { } };
+  const layers = v => { back.style.opacity = v; pocket.style.opacity = v; };
+
+  function sealedState() {
+    phase = 9; scene.style.visibility = 'hidden'; card.classList.remove('pk-flip');
+    cw.style.opacity = 1; seal.style.transform = 'scale(1)'; pool.style.opacity = 1; pool.classList.add('glow'); cwi.classList.add('float');
+  }
+  if (o.mode === 'write') {
+    stage.classList.add('short'); hint.textContent = 'Tik op de kaart om hem om te draaien';
+  } else {
+    stage.classList.add(o.mode === 'open' ? 'open' : 'tall');
+    msg.hidden = false; ta.hidden = true; msg.textContent = o.text || '';
+    sealedState();
+    if (o.mode === 'open') { cw.classList.add('tap'); cw.setAttribute('role', 'button'); cw.setAttribute('tabindex', '0'); cw.setAttribute('aria-label', 'Open de envelop'); hint.textContent = 'Tik op de envelop'; }
+  }
+  function flipToBack() { if (phase !== 0 || o.mode !== 'write') return; card.classList.add('pk-flip'); hint.textContent = ''; }
+  ta.addEventListener('click', e => e.stopPropagation());
+  scene.addEventListener('click', () => {
+    if (o.mode === 'write' && phase === 0 && !card.classList.contains('pk-flip')) { flipToBack(); setTimeout(() => ta.focus({ preventScroll: true }), 700); }
+    else if (phase === 10) card.classList.toggle('pk-flip');
+  });
+
+  async function intoEnvelope(text) {
+    if (busy) return; busy = true; phase = 1;
+    ta.readOnly = true; ta.blur(); hint.textContent = '';
+    stage.classList.remove('short'); toStage();
+    card.classList.remove('pk-flip'); await wait(1100);
+    [back, pocket].forEach(el => A(el, [{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 800 }));
+    await wait(300);
+    await A(scene, [{ transform: PK_BIG }, { transform: PK_IN }], { duration: 1200, easing: 'cubic-bezier(.5,0,.2,1)' });
+    burst(10); busy = false;
+  }
+  async function sealAndSend() {
+    if (busy) return; busy = true; toStage();
+    await A(scene, [{ transform: PK_IN }, { transform: PK_SUNK }], { duration: 900, easing: 'cubic-bezier(.5,0,.2,1)' });
+    flash(); await wait(450);
+    [back, pocket, scene].forEach(el => A(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 500 }));
+    await A(cw, [{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 600 });
+    scene.style.visibility = 'hidden';
+    await wait(250);
+    await A(seal, [{ transform: 'scale(2.6) rotate(-30deg)', opacity: 0 }, { transform: 'scale(.86) rotate(4deg)', opacity: 1, offset: .65 }, { transform: 'scale(1) rotate(0)', opacity: 1 }], { duration: 750 });
+    ring(); burst(30, true); await wait(1300);
+    const star = h('span', 'pk-newstar'); q('.pk-sky').appendChild(star);
+    await A(cw, [{ transform: 'translateY(0) scale(1)', opacity: 1 }, { transform: 'translateY(-14px) scale(1.04)', opacity: 1, offset: .25 }, { transform: 'translateY(-200px) scale(.04)', opacity: 0 }], { duration: 1800, easing: 'cubic-bezier(.5,0,.3,1)' });
+    star.classList.add('on'); fx.style.top = '44px'; burst(18);
+    stage.classList.add('gone');
+    busy = false;
+  }
+  async function openIt() {
+    if (o.mode !== 'open' || busy || phase !== 9) return; busy = true; hint.textContent = ''; cwi.classList.remove('float');
+    await A(seal, [{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }], { duration: 350 });
+    A(q('.pk-sl'), [{ transform: 'none', opacity: 1 }, { transform: 'translate(-24px,50px) rotate(-38deg)', opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.5,0,.8,.6)' });
+    A(q('.pk-sr'), [{ transform: 'none', opacity: 1 }, { transform: 'translate(24px,54px) rotate(42deg)', opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.5,0,.8,.6)' });
+    burst(16); await wait(500); flash(); await wait(450);
+    scene.style.visibility = 'visible';
+    A(scene, [{ transform: PK_SUNK, opacity: 0 }, { transform: PK_SUNK, opacity: 1 }], { duration: 500 });
+    [back, pocket].forEach(el => A(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 500 }));
+    await A(cw, [{ opacity: 1 }, { opacity: 0 }], { duration: 500 }); cw.style.pointerEvents = 'none';
+    await wait(300);
+    await A(scene, [{ transform: PK_SUNK }, { transform: PK_IN }], { duration: 1400, easing: 'cubic-bezier(.3,0,.2,1)' });
+    await A(scene, [{ transform: PK_IN }, { transform: 'translate(0px,-20px) scale(.81)' }], { duration: 1400, easing: 'cubic-bezier(.3,0,.2,1)' });
+    [back, pocket, pool].forEach(el => A(el, [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(30px)' }], { duration: 900 }));
+    await A(scene, [{ transform: 'translate(0px,-20px) scale(.81)' }, { transform: 'translate(0px,40px) scale(1)' }], { duration: 1100, easing: 'cubic-bezier(.3,0,.2,1)' });
+    fx.style.top = '170px'; ring(); burst(34, true); phase = 10; busy = false;
+    hint.textContent = 'Tik op de kaart om hem om te draaien';
+    if (o.onOpened) o.onOpened();
+  }
+  cw.addEventListener('click', openIt);
+  cw.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openIt(); } });
+  layers(0);
+  return { ta, flipToBack, intoEnvelope, sealAndSend, isBusy: () => busy };
+}
+
+ENG.post = (root, ctx) => {
+  const sent = !!state.post5 && !bouwmodus;
+  root.innerHTML =
+    '<div class="pk">' +
+    '<p class="pk-lbl">Bericht aan de toekomst</p>' +
+    '<h2 class="pk-ttl">Er komt post voor je<br>op kerstavond</h2>' +
+    (sent ? '' : '<div class="pk-intro"><p class="pk-story">Stel je voor: het is kerstavond.<br>De lichtjes branden, het huis wordt stil<br>en er ligt een kaart op je te wachten.<br>Het handschrift herken je meteen.<br>Het is dat van jou.</p><p>Vandaag mag je hem schrijven. Wat wil jij jezelf laten weten, op het moment dat de feestdagen beginnen?</p></div>') +
+    '<div class="pk-host"></div>' +
+    '<div class="pk-p1"' + (sent ? ' hidden' : '') + '><p class="pk-err" aria-live="polite"></p>' +
+    '<button class="pk-insp" type="button" aria-expanded="false">Of laat je inspireren<span aria-hidden="true">⌄</span></button>' +
+    '<div class="pk-list">' + PK_OPTS.map(t => '<button class="pk-opt" type="button">' + esc(t) + '</button>').join('') + '</div>' +
+    '<button class="btn big pk-b1" type="button">Stop je kaart in de envelop</button></div>' +
+    '<div class="pk-p2" hidden><button class="btn big pk-b2" type="button">Verzegel en verstuur naar kerstavond</button></div>' +
+    '<div class="pk-done"' + (sent ? '' : ' hidden') + '><p class="pk-dt">Onderweg door de tijd</p><p class="pk-dd">Je kaart reist nu naar kerstavond. Daar wacht hij op je.</p>' +
+    '<div class="pk-wk"><p class="pk-wl">Wist je dat</p><p>Psycholoog Hal Hershfield zag in hersenscans dat we aan onszelf over tien jaar denken bijna zoals aan een ander persoon. Vandaag schrijf jij die ander alvast een kaart.</p></div></div>' +
+    '</div>';
+  const q = s => $(s, root);
+  if (sent) { postStage(q('.pk-host'), { mode: 'sealed', text: state.post5 }); ctx.finish(''); return; }
+  const st = postStage(q('.pk-host'), { mode: 'write' });
+  const opts = $$('.pk-opt', root), err = q('.pk-err'), list = q('.pk-list'), insp = q('.pk-insp');
+  insp.addEventListener('click', () => { const op = list.classList.toggle('open'); insp.classList.toggle('open', op); insp.setAttribute('aria-expanded', String(op)); });
+  opts.forEach(b => b.addEventListener('click', () => {
+    opts.forEach(x => x.classList.remove('sel')); b.classList.add('sel');
+    st.ta.value = b.textContent; err.textContent = ''; st.flipToBack();
+    setTimeout(() => { try { q('.pk-host').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); } catch (e) { } }, 300);
+  }));
+  st.ta.addEventListener('input', () => { err.textContent = ''; opts.forEach(x => { if (x.textContent !== st.ta.value) x.classList.remove('sel'); }); });
+  q('.pk-b1').addEventListener('click', async () => {
+    if (st.isBusy()) return;
+    const t = st.ta.value.trim();
+    if (!t) { err.textContent = 'Tik op de kaart en schrijf je woorden, of laat je inspireren.'; return; }
+    q('.pk-p1').hidden = true;
+    await st.intoEnvelope(t);
+    q('.pk-p2').hidden = false;
+  });
+  q('.pk-b2').addEventListener('click', async () => {
+    if (st.isBusy()) return;
+    q('.pk-p2').hidden = true;
+    state.post5 = st.ta.value.trim(); bewaar();
+    await st.sealAndSend();
+    q('.pk-done').hidden = false;
+    ctx.finish('');
+  });
+};
+
 ENG.finale = (root, ctx) => {
   /* De finale bouwt zich op uit wat iemand echt gedaan heeft. Wat ze niet speelde, komt er niet in.
      Nieuwe of verschoven luikjes hoeven hier dus niet steeds aangepast te worden. */
@@ -2030,7 +2185,7 @@ ENG.finale = (root, ctx) => {
   const bergV = state.berg && Array.isArray(state.berg.vlaggen) ? state.berg.vlaggen : [];
   const bergDag = gifts.find(d => DAYS[d].type === 'berg');
   if (bergV.length) slides.push('<p class="eb">Jouw berg van 2026</p>' + bergSvg(bergV.length, true) + '<p class="t">' + bergV.length + (bergV.length === 1 ? ' lichtje' : ' lichtjes') + (bergDag ? ', op ' + bergDag + ' december' : '') + ' in het licht gezet.</p><ul class="bg-fl">' + bergV.slice(0, 6).map(t => '<li>' + esc(t) + '</li>').join('') + (bergV.length > 6 ? '<li>en nog ' + (bergV.length - 6) + ' meer</li>' : '') + '</ul>');
-  if (state.sentence) slides.push('<p class="eb">Jouw zin' + (gifts.find(d => DAYS[d].type === 'invul') ? ' van ' + gifts.find(d => DAYS[d].type === 'invul') + ' december' : '') + '</p><p class="bigx it" id="myz"></p><p class="t">Weet je nog dat je dit schreef?</p>');
+  if (state.post5) slides.push('<p class="eb">Er is post voor je</p><div class="pk-fin"></div><p class="t pk-fint" hidden>Van jou, voor jou.</p>');
   if (vergeten.length) slides.push('<p class="eb">Nog voor jou</p><p class="bigx sm">' + (vergeten.length === 1 ? 'Er ligt nog één cadeau' : 'Er liggen nog ' + vergeten.length + ' cadeaus') + '</p><p class="t">Alles blijft voor je beschikbaar. Open ' + (vergeten.length === 1 ? 'hem' : 'ze') + ' wanneer jij wilt.</p><div class="vg-list">' +
     vergeten.map(d => '<button class="btn ghost vg" type="button" data-d="' + d + '">' + d + ' · ' + esc(DAYS[d].title) + '</button>').join('') + '</div>');
   slides.push('<div class="poster"><p class="eb">' + (type ? 'Jouw tijdtype' : 'Jouw december') + '</p><p class="bigx sm">' + (type || 'Tijd is rekbaar') + '</p><p class="t">' + (type ? tline + ' ' : '') + 'Tijd is rekbaar en jij trok eraan.</p><p class="t">Wil je dit het hele jaar? <a href="https://meavia.nu" target="_blank" rel="noopener">Lees meer over LIV op meavia.nu</a></p></div>');
@@ -2038,7 +2193,7 @@ ENG.finale = (root, ctx) => {
   root.innerHTML = '<div class="story"><div class="bars"></div><div class="slides"></div><div class="nav"><button class="btn ghost" type="button" id="prev">Terug</button><button class="btn" type="button" id="next">Verder</button></div></div>';
   const bars = $('.bars', root), box = $('.slides', root), prev = $('#prev', root), next = $('#next', root);
   slides.forEach(sl => { bars.appendChild(h('i')); box.appendChild(h('div', 'sl', sl)); });
-  const mz = $('#myz', box); if (mz) mz.textContent = '“Op 31 december kijk ik terug op ' + state.sentence + '.”';
+  const pf = $('.pk-fin', box); if (pf) postStage(pf, { mode: 'open', text: state.post5, onOpened() { const t = $('.pk-fint', box); if (t) t.hidden = false; } });
   $$('.vg', box).forEach(b => b.addEventListener('click', () => {
     const d = +b.dataset.d, door = $('.box[data-day="' + d + '"]', grid);
     closeSheet();
