@@ -2039,6 +2039,9 @@ function postStage(host, o) {
   const flash = () => A(q('.pk-flash'), [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1)', offset: .45 }, { opacity: 0, transform: 'scale(1.3)' }], { duration: 1300 });
   const toStage = () => { try { stage.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); } catch (e) { } };
   const layers = v => { back.style.opacity = v; pocket.style.opacity = v; };
+  /* hoe meer ze schrijft, hoe kleiner de letters, zodat alles op de kaart past */
+  function fit(el) { let s = 26; el.style.fontSize = s + 'px'; while (s > 13 && el.scrollHeight > el.clientHeight + 1) { s -= 1; el.style.fontSize = s + 'px'; } }
+  ta.addEventListener('input', () => fit(ta));
 
   function sealedState() {
     phase = 9; scene.style.visibility = 'hidden'; card.classList.remove('pk-flip');
@@ -2091,7 +2094,7 @@ function postStage(host, o) {
     A(q('.pk-sl'), [{ transform: 'none', opacity: 1 }, { transform: 'translate(-24px,50px) rotate(-38deg)', opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.5,0,.8,.6)' });
     A(q('.pk-sr'), [{ transform: 'none', opacity: 1 }, { transform: 'translate(24px,54px) rotate(42deg)', opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.5,0,.8,.6)' });
     burst(16); await wait(500); flash(); await wait(450);
-    scene.style.visibility = 'visible';
+    scene.style.visibility = 'visible'; fit(msg);
     A(scene, [{ transform: PK_SUNK, opacity: 0 }, { transform: PK_SUNK, opacity: 1 }], { duration: 500 });
     [back, pocket].forEach(el => A(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 500 }));
     await A(cw, [{ opacity: 1 }, { opacity: 0 }], { duration: 500 }); cw.style.pointerEvents = 'none';
@@ -2100,14 +2103,14 @@ function postStage(host, o) {
     await A(scene, [{ transform: PK_IN }, { transform: 'translate(0px,-20px) scale(.81)' }], { duration: 1400, easing: 'cubic-bezier(.3,0,.2,1)' });
     [back, pocket, pool].forEach(el => A(el, [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(30px)' }], { duration: 900 }));
     await A(scene, [{ transform: 'translate(0px,-20px) scale(.81)' }, { transform: 'translate(0px,40px) scale(1)' }], { duration: 1100, easing: 'cubic-bezier(.3,0,.2,1)' });
-    fx.style.top = '170px'; ring(); burst(34, true); phase = 10; busy = false;
+    fit(msg); fx.style.top = '170px'; ring(); burst(34, true); phase = 10; busy = false;
     hint.textContent = 'Tik op de kaart om hem om te draaien';
     if (o.onOpened) o.onOpened();
   }
   cw.addEventListener('click', openIt);
   cw.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openIt(); } });
   layers(0);
-  return { ta, flipToBack, intoEnvelope, sealAndSend, isBusy: () => busy };
+  return { ta, fit: () => fit(ta), flipToBack, intoEnvelope, sealAndSend, isBusy: () => busy };
 }
 
 ENG.post = (root, ctx) => {
@@ -2133,7 +2136,7 @@ ENG.post = (root, ctx) => {
   insp.addEventListener('click', () => { const op = list.classList.toggle('open'); insp.classList.toggle('open', op); insp.setAttribute('aria-expanded', String(op)); });
   opts.forEach(b => b.addEventListener('click', () => {
     opts.forEach(x => x.classList.remove('sel')); b.classList.add('sel');
-    st.ta.value = b.textContent; err.textContent = ''; st.flipToBack();
+    st.ta.value = b.textContent; st.fit(); err.textContent = ''; st.flipToBack();
     setTimeout(() => { try { q('.pk-host').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); } catch (e) { } }, 300);
   }));
   st.ta.addEventListener('input', () => { err.textContent = ''; opts.forEach(x => { if (x.textContent !== st.ta.value) x.classList.remove('sel'); }); });

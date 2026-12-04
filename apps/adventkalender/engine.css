@@ -950,6 +950,7 @@
 .pk-rear{transform:rotateY(180deg);background:#ECE0CF;padding:16px 20px 14px;display:flex;flex-direction:column;align-items:center;text-align:center}
 .pk-star{width:30px;height:30px;margin:2px 0 6px}
 .pk-ta,.pk-msg{width:100%;flex:1;margin:0;background:transparent;-webkit-appearance:none;appearance:none;border:0;color:#5B2A86;padding:0;font:600 26px/1.28 'Dancing Script',cursive;resize:none;outline:none;text-align:center}
+.pk-ta,.pk-msg{min-height:0;overflow:hidden}
 .pk-ta::placeholder{color:#A8937C;font-weight:500}
 .pk-cw{position:absolute;left:50%;margin-left:-145px;top:144.5px;width:290px;height:194px;z-index:4;opacity:0;pointer-events:none}
 .pk-cw.tap{pointer-events:auto;cursor:pointer}
