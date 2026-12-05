@@ -109,7 +109,7 @@ const DAYS = {
   4: { type: 'galerij', noAfter: true, title: 'Jouw galerie', intro: 'Een galerie met alleen jouw mooiste foto’s.' },
   5: { type: 'post', title: 'Er komt post voor je op kerstavond', intro: '', noHead: true },
   6: { type: 'contrast', title: 'Contrast', intro: '', noHead: true },
-  7: { type: 'kernwaarden', title: 'Jouw kernwaarden', intro: 'Sorteer elk woord op gevoel. Mist er een waarde? Voeg hem toe.' },
+  7: { type: 'kernwaarden', title: 'Jouw kernwaarden', intro: '', noHead: true },
   8: { type: 'kaarten', title: 'Kies een kaart', intro: 'Tik op de kaart die je roept.' },
   9: { type: 'doe', title: 'Timebending®-playlist', intro: 'TODO: link naar de Spotify-playlist nog toevoegen.' },
   10: { type: 'doe', title: 'Het cadeau voor volgend jaar', intro: 'TODO: nog te schrijven, een brief die je op je verjaardag ontvangt. Uitwerking kan later.' },
@@ -190,7 +190,7 @@ const ICON = {
   post: '<rect x="6" y="10" width="28" height="20" rx="2"/><path d="M6 12l14 11 14-11"/>',
   finale: '<path d="M20 5l9 12h-5l8 10H8l8-10h-5zM18 27h4v8h-4z"/>',
   galerij: '<rect x="7" y="7" width="26" height="26" rx="1.5"/><rect x="12" y="12" width="16" height="16"/><path d="M12 26l4.5-5.5 3.5 3.5 3-4 5 6"/>',
-  kernwaarden: '<path d="M9 30h7V19H9zM17 30h7V9h-7zM25 30h7V22h-7z"/>'
+  kernwaarden: '<g><rect x="4" y="12" width="14" height="20" rx="2" transform="rotate(-14 11 22)"/><rect x="22" y="12" width="14" height="20" rx="2" transform="rotate(14 29 22)"/><rect x="13" y="8" width="14" height="22" rx="2"/><path d="M20 14l1.6 3.3 3.6.5-2.6 2.5.6 3.6L20 22.2l-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z"/></g>'
 };
 const TICK = '<path d="M7 1l1.7 4.3 4.6.3-3.5 3 1.1 4.5L7 10.4 3.1 13l1.1-4.5-3.5-3 4.6-.3z"/>';
 function flake(cx, cy, r) {
@@ -1676,19 +1676,56 @@ const KW_WOORDEN = [
   "Ambitie","Gemeenschapszin","Leergierigheid","Optimisme"
 ];
 
+/* ---------- dag 7: jouw kernwaarden (volledig verloop) ---------- */
+const KW_STELLING = 'Jouw waarden beslissen eerder dan jij.';
+
 ENG.kernwaarden = (root, ctx) => {
   const saved = state.kernwaarden[ctx.day];
-  if (saved && saved.done) {
-    root.innerHTML =
-      '<div class="kw-result"><p class="kw-result-line">Jij koos <b>' + saved.zeer + '</b> keer zeer belangrijk, <b>' + saved.belangrijk + '</b> keer belangrijk en <b>' + saved.niet + '</b> keer niet belangrijk.</p>' +
-      '<button class="btn ghost" type="button">Opnieuw sorteren</button></div>';
-    $('.btn', root).addEventListener('click', () => { state.kernwaarden[ctx.day] = null; start(); });
-    return;
-  }
-  start();
+  if (saved && saved.done && saved.zin) { showFinal(saved, false); return; }
+  opening();
 
-  function start() {
-    let words = KW_WOORDEN.slice();
+  function top() { try { ctx.sheet.scrollTop = 0; } catch (e) { } }
+  function lc(w) { return String(w).toLowerCase(); }
+  function bouwZin(o) {
+    const w = o.map(lc);
+    return 'Met ' + w[0] + ', ' + w[1] + ' en ' + w[2] + ' krijg je ' + w[3] + ', ' + w[4] + ' en ' + w[5] +
+      '. Dat leidt tot ' + w[6] + ', ' + w[7] + ' en ' + w[8] + ', en dat levert jou ' + w[9] + ' op.';
+  }
+
+  /* ---- stap 0: opening ---- */
+  function opening() {
+    top();
+    root.innerHTML =
+      '<div class="kw2 kw2-open">' +
+        '<div class="kw2-fan" aria-hidden="true">' +
+          '<div class="kw2-fc l"><span>Vrijheid</span></div>' +
+          '<div class="kw2-fc r"><span>Liefde</span></div>' +
+          '<div class="kw2-fc m"><span>Avontuur</span></div>' +
+        '</div>' +
+        '<p class="stelling kw2-stel">' + esc(KW_STELLING) + '</p>' +
+        '<h2 class="sheet-title kw2-c">Jouw kernwaarden</h2>' +
+        '<p class="kw2-p kw2-lead kw2-c">Je krijgt 57 woorden, één voor één. Sorteer ze op gevoel, want je gevoel weet het eerder dan je hoofd.</p>' +
+        '<div class="kw2-keys">' +
+          '<span class="kw2-key niet"><i>&times;</i>Niet belangrijk</span>' +
+          '<span class="kw2-key belangrijk"><i>&bull;</i>Belangrijk</span>' +
+          '<span class="kw2-key zeer"><i>&#9733;</i>Zeer belangrijk</span>' +
+        '</div>' +
+        '<p class="kw2-small kw2-c">Mist er een woord dat bij jou hoort? Voeg het zelf toe.</p>' +
+        '<button class="btn big kw2-go kw2-shine" type="button">Begin met sorteren</button>' +
+        '<div class="kw2-story">' +
+          '<p class="kw2-eyebrow kw2-c">Waarom dit zoveel zegt</p>' +
+          '<p class="kw2-drop">Weet je wat ik zo bijzonder vind? Je kernwaarden kiezen eigenlijk de hele dag al met je mee. Bij die ene afspraak waar je ja op zei, terwijl alles in je nee riep. Bij dat gesprek waar je vol energie uitkwam. En bij dat andere gesprek, waar je de hele avond nog over liep te malen. Dat is echt geen toeval. Daar raakte iets aan wat jij belangrijk vindt.</p>' +
+          '<p>Zolang je ze niet bij naam kent, doen ze hun werk in stilte. Je voelt dan wel dat er iets schuurt, alleen weet je niet wat. Zodra je ze kent, valt er ineens van alles op zijn plek. Dan snap je waarom iets je zo raakt. En dan kies je er bewust mee.</p>' +
+          '<p>Met mijn klanten werk ik hier ook mee. Kernwaarden bewegen met je mee, net als jij. Wat op je twintigste bovenaan stond, heeft nu misschien een heel andere plek gekregen. Dus juist aan het eind van het jaar is het mooi om te kijken wat er nu voor jou bovenaan staat.</p>' +
+        '</div>' +
+      '</div>';
+    $('.kw2-go', root).addEventListener('click', sorteer);
+  }
+
+  /* ---- stap 1: sorteren ---- */
+  function sorteer() {
+    top();
+    const words = KW_WOORDEN.slice();
     let index = 0;
     const piles = { niet: [], belangrijk: [], zeer: [] };
     const history = [];
@@ -1709,61 +1746,47 @@ ENG.kernwaarden = (root, ctx) => {
           '<div class="kw-pile zeer"><b>0</b>zeer belangrijk</div>' +
         '</div>' +
       '</div>';
-
     const stage = $('.kw-stage', root), bar = $('.kw-bar i', root), count = $('.kw-count', root), backBtn = $('.kw-back', root);
     const sb = { niet: $('.kw-sbtn.niet', root), belangrijk: $('.kw-sbtn.belangrijk', root), zeer: $('.kw-sbtn.zeer', root) };
     const pileEls = { niet: $('.kw-pile.niet b', root), belangrijk: $('.kw-pile.belangrijk b', root), zeer: $('.kw-pile.zeer b', root) };
-
-    function clearHi() { Object.values(sb).forEach(b => b.classList.remove('on')); }
-
     const MAXF = 40, MINF = 12;
+    let busyFly = false;
+    function clearHi() { Object.values(sb).forEach(b => b.classList.remove('on')); }
     function render(hi) {
-      stage.innerHTML = '';
-      clearHi();
+      stage.innerHTML = ''; clearHi(); busyFly = false;
       backBtn.disabled = history.length === 0;
-      if (index >= words.length) { finishUp(); return; }
+      if (index >= words.length) { indeling(piles); return; }
       const w = words[index], isOwn = w && w.own === true, text = isOwn ? w.text : w;
       const card = h('div', 'kw-card kw-enter');
       card.innerHTML = '<div class="kw-word" style="font-size:' + MAXF + 'px">' + esc(text) + '</div>' + (isOwn ? '<span class="kw-chip">jouw woord</span>' : '');
       stage.appendChild(card);
       requestAnimationFrame(() => {
         card.classList.remove('kw-enter');
-        const wordEl = $('.kw-word', card);
-        let size = MAXF;
-        while (wordEl.scrollWidth > wordEl.clientWidth && size > MINF) { size -= 1; wordEl.style.fontSize = size + 'px'; }
+        const el = $('.kw-word', card); let s = MAXF;
+        while (el.scrollWidth > el.clientWidth && s > MINF) { s -= 1; el.style.fontSize = s + 'px'; }
       });
       if (hi) sb[hi].classList.add('on');
       bar.style.width = (index / words.length * 100) + '%';
       count.textContent = Math.min(index, words.length) + ' / ' + words.length;
     }
-
-    function updatePiles() {
-      pileEls.niet.textContent = piles.niet.length;
-      pileEls.belangrijk.textContent = piles.belangrijk.length;
-      pileEls.zeer.textContent = piles.zeer.length;
-    }
-
+    function updatePiles() { Object.keys(piles).forEach(k => { pileEls[k].textContent = piles[k].length; }); }
     function sortCur(cat, fly) {
       const card = $('.kw-card', stage);
-      if (!card) return;
-      clearHi();
-      const cur = words[index], word = (cur && cur.own) ? cur.text : cur;
-      piles[cat].push(word); history.push({ cat });
-      updatePiles();
-      card.classList.add(fly);
+      if (!card || busyFly) return;
+      busyFly = true; clearHi();
+      const cur = words[index];
+      piles[cat].push((cur && cur.own) ? cur.text : cur); history.push(cat);
+      updatePiles(); card.classList.add(fly);
       setTimeout(() => { index++; render(); }, 280);
     }
     function goBack() {
       if (!history.length) return;
-      const last = history.pop();
-      piles[last.cat].pop(); updatePiles();
-      index--; render(last.cat);
+      const cat = history.pop(); piles[cat].pop(); updatePiles(); index--; render(cat);
     }
     sb.niet.addEventListener('click', () => sortCur('niet', 'kw-fly-left'));
     sb.belangrijk.addEventListener('click', () => sortCur('belangrijk', 'kw-fly-up'));
     sb.zeer.addEventListener('click', () => sortCur('zeer', 'kw-fly-right'));
     backBtn.addEventListener('click', goBack);
-
     const addRow = $('.kw-addrow', root);
     function openAdd() {
       addRow.innerHTML = '<input class="kw-input" type="text" maxlength="24" placeholder="bijv. Avontuur"><button class="kw-confirm" type="button">Toevoegen</button>';
@@ -1777,79 +1800,358 @@ ENG.kernwaarden = (root, ctx) => {
       inp.addEventListener('keydown', e => { if (e.key === 'Enter') $('.kw-confirm', addRow).click(); });
     }
     $('.kw-add', root).addEventListener('click', openAdd);
+    render();
+  }
 
-    function saveAndFinish() {
-      state.kernwaarden[ctx.day] = { done: true, niet: piles.niet.length, belangrijk: piles.belangrijk.length, zeer: piles.zeer.length, woorden: piles.zeer.slice() };
-      ctx.finish(piles.zeer.length + ' keer zeer belangrijk, ' + piles.belangrijk.length + ' keer belangrijk en ' + piles.niet.length + ' keer niet belangrijk voor jou.');
+  /* ---- stap 2: jouw indeling ---- */
+  function indeling(piles) {
+    top();
+    const n = piles.zeer.length;
+    let tekst, knop, next;
+    if (n > 10) {
+      tekst = 'Bij jou staan er <b>' + n + '</b> in Zeer belangrijk. Als er zoveel voor je telt, is het lastig om de echte uitschieters te vinden. Toch zitten daar je kernwaarden.<br><br>En nu komt het mooiste stuk. Tussen die ' + n + ' woorden schitteren er tien net iets feller dan de rest. Die ga jij nu vinden.';
+      knop = 'Vind jouw tien'; next = () => terug(piles);
+    } else if (n < 10) {
+      tekst = 'Bij jou staan er <b>' + n + '</b> in Zeer belangrijk. Die woorden staan stevig.<br><br>Vaak liggen er in Belangrijk nog een paar woorden te wachten die eigenlijk bij jou horen. Haal ze erbij, tot je er tien hebt.';
+      knop = 'Haal ze erbij'; next = () => aanvullen(piles);
+    } else {
+      tekst = 'Bij jou staan er precies <b>10</b> in Zeer belangrijk. Alsof ze al op je lagen te wachten.';
+      knop = 'Verder'; next = () => volgorde(piles.zeer.slice());
     }
+    root.innerHTML =
+      '<div class="kw2 kw2-center">' +
+        '<p class="kw2-eyebrow">Jouw indeling</p>' +
+        '<p class="kw2-big">Alle ' + (piles.niet.length + piles.belangrijk.length + n) + ' woorden hebben een plek. Nu wordt het persoonlijk.</p>' +
+        '<div class="kw-piles kw2-piles">' +
+          '<div class="kw-pile niet"><b>' + piles.niet.length + '</b>niet belangrijk</div>' +
+          '<div class="kw-pile belangrijk"><b>' + piles.belangrijk.length + '</b>belangrijk</div>' +
+          '<div class="kw-pile zeer"><b>' + n + '</b>zeer belangrijk</div>' +
+        '</div>' +
+        '<p class="kw2-p">' + tekst + '</p>' +
+        '<button class="btn big kw2-go" type="button">' + knop + '</button>' +
+      '</div>';
+    $('.kw2-go', root).addEventListener('click', next);
+  }
 
-    function renderTrim() {
-      root.innerHTML =
-        '<div class="kw-trim">' +
-          '<button class="kw-back" type="button" disabled>&larr; vorige</button>' +
-          '<p class="kw-trim-eyebrow">Jouw Zeer Belangrijke woorden</p>' +
-          '<p class="kw-trim-instruct"></p>' +
-          '<div class="kw-trim-grid"></div>' +
-        '</div>';
-      const instructEl = $('.kw-trim-instruct', root);
-      const gridEl = $('.kw-trim-grid', root);
-      const trimRoot = $('.kw-trim', root);
-      const trimBack = $('.kw-back', root);
-      const trimHistory = [];
+  /* ---- route te veel: terugleggen ---- */
+  function terug(piles) {
+    top();
+    const hist = [];
+    root.innerHTML =
+      '<div class="kw2 kw2-center">' +
+        '<p class="kw2-eyebrow">Jouw Zeer belangrijke woorden</p>' +
+        '<p class="kw2-p">Tik op een woord om het terug te zetten naar Belangrijk. Lijken twee woorden op elkaar? Houd het woord dat het meest als jij klinkt.</p>' +
+        '<p class="kw-trim-counter"></p>' +
+        '<div class="kw-trim-grid"></div>' +
+        '<button class="kw-back kw2-undo" type="button">&larr; terugzetten</button>' +
+        '<button class="btn big kw2-go" type="button" hidden>Verder</button>' +
+      '</div>';
+    const grid = $('.kw-trim-grid', root), cnt = $('.kw-trim-counter', root), undo = $('.kw2-undo', root), go = $('.kw2-go', root);
+    function draw() {
+      const n = piles.zeer.length;
+      cnt.textContent = n === 10 ? 'Dit zijn jouw tien.' : n + ' van de 10';
+      undo.disabled = !hist.length;
+      go.hidden = n !== 10;
+      grid.innerHTML = '';
+      piles.zeer.forEach((w, i) => {
+        const c = h('button', 'kw-trim-chip' + (n === 10 ? ' kw-trim-chip-fixed' : ''), esc(w)); c.type = 'button';
+        if (n > 10) c.addEventListener('click', () => { piles.zeer.splice(i, 1); piles.belangrijk.push(w); hist.push(w); draw(); });
+        grid.appendChild(c);
+      });
+    }
+    undo.addEventListener('click', () => {
+      const w = hist.pop(); if (w == null) return;
+      piles.belangrijk.splice(piles.belangrijk.lastIndexOf(w), 1); piles.zeer.push(w); draw();
+    });
+    go.addEventListener('click', () => volgorde(piles.zeer.slice()));
+    draw();
+  }
 
-      function undo() {
-        if (!trimHistory.length) return;
-        const word = trimHistory.pop();
-        const bi = piles.belangrijk.lastIndexOf(word);
-        if (bi > -1) piles.belangrijk.splice(bi, 1);
-        piles.zeer.push(word);
-        updatePiles();
-        draw();
-      }
-      trimBack.addEventListener('click', undo);
-
-      function draw() {
-        trimBack.disabled = trimHistory.length === 0;
-        const n = piles.zeer.length;
-        gridEl.innerHTML = '';
-        if (n <= 10) {
-          instructEl.innerHTML = '<span class="kw-trim-done">Dit zijn jouw 10.</span>';
-          piles.zeer.forEach((word) => {
-            const chip = h('span', 'kw-trim-chip kw-trim-chip-fixed', esc(word));
-            gridEl.appendChild(chip);
-          });
-          let cta = $('.kw-trim-cta', root);
-          if (!cta) {
-            cta = h('button', 'btn big kw-trim-cta', 'Verder');
-            cta.type = 'button';
-            trimRoot.appendChild(cta);
-            cta.addEventListener('click', saveAndFinish);
-          }
-          return;
-        }
-        instructEl.innerHTML = 'Je hebt er <b>' + n + '</b> gekozen. Welke 10 zijn het meest jij?<br>Tik een woord aan om het terug te leggen bij Belangrijk.<br><span class="kw-trim-counter">' + n + ' van de 10</span>';
-        piles.zeer.forEach((word, i) => {
-          const chip = h('button', 'kw-trim-chip', esc(word));
-          chip.type = 'button';
-          chip.addEventListener('click', () => {
-            piles.zeer.splice(i, 1);
-            piles.belangrijk.push(word);
-            trimHistory.push(word);
-            updatePiles();
-            draw();
-          });
-          gridEl.appendChild(chip);
+  /* ---- route te weinig: aanvullen ---- */
+  function aanvullen(piles) {
+    top();
+    const added = [], from = {};
+    root.innerHTML =
+      '<div class="kw2 kw2-center">' +
+        '<p class="kw2-eyebrow">Aanvullen tot tien</p>' +
+        '<p class="kw2-p">Tik op een woord om het erbij te zetten. Lastig kiezen? Neem het woord dat je het meest zou missen.</p>' +
+        '<p class="kw-trim-counter"></p>' +
+        '<div class="kw-trim-grid kw2-chosen"></div>' +
+        '<p class="kw2-sub">Uit Belangrijk</p>' +
+        '<div class="kw-trim-grid kw2-pool"></div>' +
+        '<button class="btn big kw2-go" type="button" hidden>Verder</button>' +
+      '</div>';
+    const chosen = $('.kw2-chosen', root), pool = $('.kw2-pool', root), cnt = $('.kw-trim-counter', root), go = $('.kw2-go', root), sub = $('.kw2-sub', root);
+    function draw() {
+      const n = piles.zeer.length;
+      cnt.textContent = n === 10 ? 'Dit zijn jouw tien.' : n + ' van de 10';
+      go.hidden = n !== 10;
+      chosen.innerHTML = '';
+      piles.zeer.forEach((w) => {
+        const mine = added.includes(w);
+        const c = h('button', 'kw-trim-chip kw-trim-chip-fixed' + (mine ? ' kw2-added' : ''), esc(w)); c.type = 'button';
+        if (mine) c.addEventListener('click', () => {
+          piles.zeer.splice(piles.zeer.indexOf(w), 1); added.splice(added.indexOf(w), 1);
+          (from[w] === 'niet' ? piles.niet : piles.belangrijk).push(w); draw();
         });
-      }
+        chosen.appendChild(c);
+      });
+      const bron = piles.belangrijk.length ? piles.belangrijk : piles.niet;
+      sub.textContent = piles.belangrijk.length ? 'Uit Belangrijk' : 'Uit Niet belangrijk';
+      pool.innerHTML = '';
+      if (n < 10) bron.forEach((w, i) => {
+        const c = h('button', 'kw-trim-chip', esc(w)); c.type = 'button';
+        c.addEventListener('click', () => { from[w] = bron === piles.niet ? 'niet' : 'belangrijk'; bron.splice(i, 1); piles.zeer.push(w); added.push(w); draw(); });
+        pool.appendChild(c);
+      });
+      sub.hidden = n >= 10;
+    }
+    go.addEventListener('click', () => volgorde(piles.zeer.slice()));
+    draw();
+  }
+
+  /* ---- stap 3a: zelf schuiven ---- */
+  function lijstHtml(order, cls) {
+    return '<ol class="kw2-list ' + (cls || '') + '">' + order.map((w, i) =>
+      '<li data-i="' + i + '"><span class="kw2-nr">' + (i + 1) + '</span><span class="kw2-w">' + esc(w) + '</span>' +
+      (cls === 'move' ? '<span class="kw2-arrows"><button type="button" class="up" aria-label="omhoog"' + (i === 0 ? ' disabled' : '') + '>&#9650;</button><button type="button" class="down" aria-label="omlaag"' + (i === order.length - 1 ? ' disabled' : '') + '>&#9660;</button></span>' : '') +
+      '</li>').join('') + '</ol>';
+  }
+  function volgorde(order) {
+    top();
+    root.innerHTML =
+      '<div class="kw2">' +
+        '<p class="kw2-zintitel kw2-c">Jouw tien</p>' +
+        '<p class="kw2-p kw2-c">Daar zijn ze. Allemaal belangrijk, en toch ligt er eentje net iets dichter bij je hart dan de rest. Schuif ze gerust naar de plek waar jij voelt dat ze horen.</p>' +
+        '<div class="kw2-listwrap"></div>' +
+        '<button class="btn big kw2-go kw2-shine" type="button">Ontdek wat bovenaan staat</button>' +
+      '</div>';
+    const wrap = $('.kw2-listwrap', root);
+    function draw() {
+      wrap.innerHTML = lijstHtml(order, 'move');
+      wrap.querySelectorAll('li').forEach(li => {
+        const i = +li.dataset.i;
+        $('.up', li).addEventListener('click', () => { if (i > 0) { [order[i - 1], order[i]] = [order[i], order[i - 1]]; draw(); } });
+        $('.down', li).addEventListener('click', () => { if (i < order.length - 1) { [order[i + 1], order[i]] = [order[i], order[i + 1]]; draw(); } });
+      });
+    }
+    draw();
+    $('.kw2-go', root).addEventListener('click', () => vergelijk(order));
+  }
+
+  /* ---- stap 3b: twee woorden naast elkaar ---- */
+  function vergelijk(order) {
+    top();
+    let i = order.length - 2, j = i, steps = 0;
+    root.innerHTML =
+      '<div class="kw2">' +
+        '<p class="kw2-zintitel kw2-c">Welke kies jij?</p>' +
+        '<p class="kw2-p kw2-c kw2-small">Twee levens naast elkaar. Kies op gevoel.</p>' +
+        '<div class="kw2-duel">' +
+          '<button class="kw2-opt a" type="button"></button>' +
+          '<button class="kw2-opt b" type="button"></button>' +
+        '</div>' +
+        '<p class="kw2-step kw2-c"></p>' +
+        '<div class="kw2-listwrap"></div>' +
+      '</div>';
+    const A = $('.kw2-opt.a', root), B = $('.kw2-opt.b', root), wrap = $('.kw2-listwrap', root), stepEl = $('.kw2-step', root);
+    let moved = -1;
+    function draw() {
+      wrap.innerHTML = lijstHtml(order);
+      wrap.querySelectorAll('li').forEach(li => {
+        const k = +li.dataset.i;
+        if (k === j || k === j + 1) li.classList.add('duel');
+        if (k === moved) li.classList.add('moved');
+      });
+      if (i < 0) { klaar(); return; }
+      const boven = order[j], onder = order[j + 1];
+      A.innerHTML = 'Stel, je hebt wel <b>' + esc(onder) + '</b> en je hebt niet <b>' + esc(boven) + '</b>.';
+      B.innerHTML = 'Stel, je hebt wel <b>' + esc(boven) + '</b> en je hebt niet <b>' + esc(onder) + '</b>.';
+      stepEl.textContent = '';
+    }
+    function volgende() {
+      i--; j = i;
       draw();
     }
-
-    function finishUp() {
-      if (piles.zeer.length > 10) { renderTrim(); return; }
-      saveAndFinish();
+    A.addEventListener('click', () => {
+      if (i < 0) return;
+      steps++;
+      [order[j], order[j + 1]] = [order[j + 1], order[j]];
+      moved = j;
+      if (j + 1 < order.length - 1) { j++; draw(); } else volgende();
+    });
+    B.addEventListener('click', () => { if (i < 0) return; steps++; moved = -1; volgende(); });
+    function klaar() {
+      root.innerHTML =
+        '<div class="kw2">' +
+          '<p class="kw2-eyebrow kw2-c">Dit is jouw volgorde</p>' +
+          '<div class="kw2-listwrap">' + lijstHtml(order) + '</div>' +
+          '<p class="kw2-p kw2-c">Klopt hij?</p>' +
+          '<div class="kw2-two">' +
+            '<button class="btn ghost kw2-no" type="button">Nog een keer</button>' +
+            '<button class="btn kw2-yes" type="button">Ja, dit klopt</button>' +
+          '</div>' +
+        '</div>';
+      $('.kw2-yes', root).addEventListener('click', () => zin(order));
+      $('.kw2-no', root).addEventListener('click', () => volgorde(order));
     }
+    draw();
+  }
 
-    render();
+  /* ---- stap 4: jouw waardenzin ---- */
+  function zin(order) {
+    top();
+    const z = bouwZin(order);
+    root.innerHTML =
+      '<div class="kw2 kw2-center">' +
+        '<p class="kw2-zintitel">Jouw waardenzin</p>' +
+        '<p class="kw2-zin">' + esc(z) + '</p>' +
+        '<p class="kw2-p">Lees hem hardop. Klopt dit voor jou?</p>' +
+        '<div class="kw2-two">' +
+          '<button class="btn ghost kw2-no" type="button">Nee, opnieuw ordenen</button>' +
+          '<button class="btn kw2-yes" type="button">Ja, deze klopt voor mij</button>' +
+        '</div>' +
+      '</div>';
+    $('.kw2-no', root).addEventListener('click', () => volgorde(order));
+    $('.kw2-yes', root).addEventListener('click', () => {
+      root.innerHTML =
+        '<div class="kw2 kw2-center">' +
+          '<p class="kw2-zintitel">Jouw waardenzin</p>' +
+          '<p class="kw2-zin">' + esc(z) + '</p>' +
+          '<p class="kw2-p">Deze zin is van jou. Hoe vaker je hem leest, hoe dichter je bij jezelf blijft. Twijfel je ergens over? Leg je keuze naast deze zin, dan voel je meteen of hij past.</p>' +
+          '<button class="btn big kw2-go" type="button">Maak je geheugenwoord</button>' +
+        '</div>';
+      $('.kw2-go', root).addEventListener('click', () => geheugen(order, z));
+    });
+  }
+
+  /* ---- stap 5: jouw geheugenwoord ---- */
+  function geheugen(order, z) {
+    top();
+    const drie = order.slice(0, 3);
+    const letters = drie.map(w => String(w).charAt(0).toUpperCase());
+    root.innerHTML =
+      '<div class="kw2 kw2-center">' +
+        '<p class="kw2-zintitel">Jouw geheugenwoord</p>' +
+        '<p class="kw2-p">Je hebt je eerste drie woorden nodig om de rest te laten ontstaan. Maak van hun beginletters één woord of een mini-zin die je makkelijk onthoudt. Zo draag je je kernwaarden altijd bij je.</p>' +
+        '<p class="kw2-three">' + drie.map(w => '<span><b>' + esc(String(w).charAt(0)) + '</b>' + esc(String(w).slice(1)) + '</span>').join('') + '</p>' +
+        '<p class="kw2-sub kw2-sugtitle" hidden>Deze woorden zitten in jouw letters verstopt, in jouw volgorde</p>' +
+        '<div class="kw2-sugs"></div>' +
+        '<p class="kw2-sub kw2-zintitle" hidden>Of kies een mini-zin</p>' +
+        '<div class="kw2-sugs kw2-zinnen"></div>' +
+        '<input class="kw-input kw2-mem-in" type="text" maxlength="40" placeholder="Of verzin je eigen woord">' +
+        '<button class="btn big kw2-go" type="button">Bewaar mijn woord</button>' +
+        '<button class="kw2-skip" type="button">Liever alleen de beginletters: ' + letters.join(' · ') + '</button>' +
+      '</div>';
+    const inp = $('.kw2-mem-in', root), sugBox = $('.kw2-sugs', root), sugT = $('.kw2-sugtitle', root);
+    function chip(box, txt, cls) {
+      const c = h('button', 'kw2-sug ' + (cls || ''), esc(txt)); c.type = 'button';
+      c.addEventListener('click', () => {
+        inp.value = txt;
+        root.querySelectorAll('.kw2-sug').forEach(x => x.classList.remove('on'));
+        c.classList.add('on');
+      });
+      box.appendChild(c);
+    }
+    const zinnen = maakZinnen(drie), zinBox = $('.kw2-zinnen', root), zinT = $('.kw2-zintitle', root);
+    zoekWoorden(drie).then(list => {
+      if (list.length) {
+        sugT.hidden = false;
+        list.forEach(wd => chip(sugBox, wd));
+      }
+      if (zinnen.length) {
+        zinT.hidden = false;
+        zinT.textContent = list.length ? 'Of kies een mini-zin' : 'In jouw letters zit geen bekend woord verstopt. Wel deze mini-zinnen';
+        zinnen.forEach(z => chip(zinBox, z, 'kw2-sug-zin'));
+      } else if (!list.length) {
+        sugT.hidden = false;
+        sugT.textContent = 'Verzin er zelf een, een fantasiewoord mag ook.';
+      }
+    });
+    function save(mem) {
+      const res = { done: true, woorden: order.slice(), zin: z, geheugen: mem, drie: drie };
+      state.kernwaarden[ctx.day] = res; bewaar();
+      showFinal(res, true);
+    }
+    $('.kw2-go', root).addEventListener('click', () => { const v = inp.value.trim(); if (!v) { inp.focus(); return; } save(v); });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') $('.kw2-go', root).click(); });
+    $('.kw2-skip', root).addEventListener('click', () => save(letters.join('')));
+  }
+
+  /* mini-zinnen als ezelsbruggetje: per letter een bijvoeglijk woord, iemand of iets, en iets wat ze doen */
+  const KW_ZIN = {
+    a: [['Avontuurlijke','Aardige','Actieve','Aandachtige'], ['Apen','Adelaars','Artiesten','Avonturiers'], ['Ademen','Applaudisseren','Arriveren','Aarden']],
+    b: [['Blije','Bonte','Brave','Bruisende','Blozende'], ['Beren','Bloemen','Bijen','Bomen','Ballerina’s'], ['Bloeien','Blijven','Bouwen','Bakken','Blinken']],
+    c: [['Charmante','Creatieve','Chique','Curieuze'], ['Clowns','Cupcakes','Cactussen','Circusartiesten'], ['Cirkelen','Creëren','Componeren','Charmeren']],
+    d: [['Dappere','Dansende','Dromerige','Dartele'], ['Dolfijnen','Dansers','Draken','Duiven'], ['Dansen','Dromen','Dobberen','Dartelen']],
+    e: [['Eerlijke','Echte','Elegante','Eigenwijze'], ['Eenden','Engelen','Eekhoorns','Egels'], ['Eten','Ervaren','Experimenteren','Eren']],
+    f: [['Fiere','Fijne','Frisse','Feestelijke','Fonkelende'], ['Feeën','Fazanten','Flamingo’s','Fietsers','Fluitisten'], ['Fluiten','Fietsen','Feesten','Fonkelen','Fladderen']],
+    g: [['Gouden','Gulle','Gezellige','Grappige'], ['Giraffen','Goudvissen','Ganzen','Gidsen'], ['Glimlachen','Groeien','Genieten','Glanzen']],
+    h: [['Heldere','Hartelijke','Huppelende','Hoopvolle'], ['Herten','Helden','Honden','Harpisten'], ['Huppelen','Helpen','Hopen','Hollen']],
+    i: [['IJverige','Innige','Inspirerende','Intense'], ['IJsberen','Imkers','Ingenieurs','Illusionisten'], ['Improviseren','Inspireren','IJsschaatsen','Innoveren']],
+    j: [['Jolige','Jonge','Juichende','Jeugdige'], ['Jongleurs','Jaguars','Juffen','Jockeys'], ['Juichen','Jongleren','Joggen','Jubelen']],
+    k: [['Kleurrijke','Kalme','Koene','Krachtige'], ['Koningen','Katten','Kunstenaars','Kikkers'], ['Kletsen','Klimmen','Koken','Knuffelen']],
+    l: [['Lieve','Lichte','Lachende','Levendige'], ['Leeuwen','Lammetjes','Libellen','Lieveheersbeestjes'], ['Lachen','Leren','Lezen','Luisteren']],
+    m: [['Moedige','Mooie','Magische','Muzikale'], ['Muzikanten','Meeuwen','Muizen','Molenaars'], ['Musiceren','Mijmeren','Mediteren','Marcheren']],
+    n: [['Nieuwsgierige','Nobele','Nette','Nijvere'], ['Nachtegalen','Nijlpaarden','Narren','Nimfen'], ['Neuriën','Nestelen','Navigeren','Noteren']],
+    o: [['Opgewekte','Open','Oprechte','Originele'], ['Otters','Ooievaars','Ontdekkers','Oma’s'], ['Ontdekken','Oefenen','Ontspannen','Oogsten']],
+    p: [['Prachtige','Pittige','Parmantige','Pure'], ['Pauwen','Paarden','Prinsessen','Pinguïns'], ['Pronken','Proeven','Picknicken','Praten']],
+    r: [['Rustige','Robuuste','Ronde','Rijke'], ['Ridders','Reigers','Reizigers','Rozen'], ['Rennen','Reizen','Rusten','Rijmen']],
+    s: [['Stralende','Slimme','Sterke','Sprankelende'], ['Sterren','Spechten','Schilders','Slakken'], ['Stralen','Schitteren','Springen','Spelen']],
+    t: [['Trouwe','Tevreden','Tedere','Tintelende'], ['Tijgers','Tovenaars','Tuiniers','Trompettisten'], ['Tekenen','Toveren','Twinkelen','Tuinieren']],
+    u: [['Unieke','Uitbundige','Uitgeruste','Uitgelaten'], ['Uilen','Uitvinders','Uitvaarders','Uitblinkers'], ['Uitrusten','Uitblinken','Uitvinden','Uitpakken']],
+    v: [['Vrolijke','Vrije','Vurige','Verwonderde'], ['Vrouwen','Vrienden','Vogels','Vlinders','Vossen'], ['Vliegen','Vieren','Verwonderen','Verzamelen']],
+    w: [['Warme','Wijze','Wilde','Wonderlijke'], ['Walvissen','Wolven','Wandelaars','Waterjuffers'], ['Wandelen','Wiegen','Winnen','Wensen']],
+    z: [['Zachte','Zonnige','Zorgzame','Zalige'], ['Zwanen','Zangers','Zeelieden','Zebra’s'], ['Zingen','Zweven','Zwemmen','Zonnebaden']]
+  };
+  function maakZinnen(drie) {
+    const l = drie.map(w => String(w).charAt(0).toLowerCase());
+    const a = KW_ZIN[l[0]], b = KW_ZIN[l[1]], c = KW_ZIN[l[2]];
+    if (!a || !b || !c) return [];
+    const A = a[0], B = b[1], C = c[2], out = [];
+    for (let k = 0; out.length < 5 && k < 40; k++) {
+      const z = A[k % A.length] + ' ' + B[(k * 3 + 1) % B.length] + ' ' + C[(k * 3 + 2) % C.length];
+      if (!out.includes(z)) out.push(z);
+    }
+    return out;
+  }
+
+  /* zoekt echte Nederlandse woorden die met de beginletters te maken zijn (zoals GeVeL) */
+  function zoekWoorden(drie) {
+    const laad = window.KW_WOORDENLIJST ? Promise.resolve(window.KW_WOORDENLIJST)
+      : fetch('/adventkalender/kwwoorden.txt').then(r => r.ok ? r.text() : '').catch(() => '');
+    return laad.then(txt => {
+      window.KW_WOORDENLIJST = txt;
+      const lijst = txt ? txt.split(' ') : [];
+      const ini = drie.map(w => String(w).charAt(0).toLowerCase());
+      const re = new RegExp('^(' + ini[0] + ')([a-z]{0,3})(' + ini[1] + ')([a-z]{0,3})(' + ini[2] + ')([a-z]{0,4})$');
+      const hits = [];
+      lijst.forEach((w, rank) => {
+        const m = w.match(re);
+        if (!m) return;
+        const mooi = (m[1].toUpperCase() + m[2] + m[3].toUpperCase() + m[4] + m[5].toUpperCase() + m[6]).replace(/Ij/g, 'IJ');
+        hits.push({ mooi, score: rank + w.length * 300 });
+      });
+      hits.sort((a, b) => a.score - b.score);
+      return hits.slice(0, 6).map(x => x.mooi);
+    });
+  }
+
+  /* ---- slot: jouw kernwaarden ---- */
+  function showFinal(res, fresh) {
+    top();
+    root.innerHTML =
+      '<div class="kw2 kw2-center kw2-final">' +
+        '<p class="kw2-eyebrow">Jouw geheugenwoord</p>' +
+        '<p class="kw2-mem' + (String(res.geheugen || '').length > 12 ? ' lang' : '') + '">' + esc(res.geheugen || '') + '</p>' +
+        '<p class="kw2-zintitel">Jouw waardenzin</p>' +
+        '<p class="kw2-zin">' + esc(res.zin) + '</p>' +
+        '<div class="kw2-listwrap">' + lijstHtml(res.woorden) + '</div>' +
+        '<p class="kw2-p kw2-small">Je geheugenwoord en je waardenzin komen terug op kerstavond.</p>' +
+        '<button class="btn ghost kw2-again" type="button">Opnieuw beginnen</button>' +
+      '</div>';
+    $('.kw2-again', root).addEventListener('click', () => { state.kernwaarden[ctx.day] = null; bewaar(); opening(); });
+    if (fresh) ctx.finish('');
   }
 };
 
@@ -2213,7 +2515,7 @@ ENG.finale = (root, ctx) => {
   if (k1) slides.push('<p class="eb">Jouw woord voor 2027</p><p class="bigx sm">' + esc(k1.kaart[0]) + '</p>' + kNote(k1) + '<p class="t">Dit woord trok je op ' + (k1.dag || 8) + ' december.</p>');
   if (k3) slides.push('<p class="eb">Verleden · heden · toekomst</p><p class="bigx sm">' + k3.kaart.map(esc).join(' · ') + '</p>' + kNote(k3) + '<p class="t">Deze kaarten trok je op ' + (k3.dag || 8) + ' december.</p>');
   if (kaart && !k1 && !k3) slides.push('<p class="eb">' + (kaart.length > 1 ? 'Jouw kaarten' : 'Jouw kaart') + '</p><p class="bigx sm">' + kaart.map(esc).join(' · ') + '</p><p class="t">Dit ' + (kaart.length > 1 ? 'zijn de woorden' : 'is het woord') + ' dat je op gevoel koos.</p>');
-  if (kw) slides.push('<p class="eb">Jouw kernwaarden</p><p class="t kwf">' + kw.woorden.map(w => '<b>' + esc(w) + '</b>').join(' · ') + '</p><p class="t">Dit is wat voor jou zeer belangrijk is.</p>');
+  if (kw) slides.push('<p class="eb">Jouw kernwaarden</p>' + (kw.geheugen ? '<p class="bigx sm">' + esc(kw.geheugen) + '</p>' : '') + (kw.zin ? '<p class="t"><i>' + esc(kw.zin) + '</i></p>' : '') + '<p class="t kwf">' + kw.woorden.map(w => '<b>' + esc(w) + '</b>').join(' · ') + '</p>' + (kw.zin ? '' : '<p class="t">Dit is wat voor jou zeer belangrijk is.</p>'));
   if (state.droomnote) slides.push('<p class="eb">Jouw droom van 3 december</p><p class="bigx it">“' + esc(state.droomnote) + '”</p><p class="t">' + (state.droomwoord ? 'Dit schreef je op bij ' + esc(state.droomwoord) + '.' : 'Weet je nog dat je dit schreef?') + '</p>');
   if (brein || weer) slides.push('<p class="eb">Zo klonken je dagen</p>' + (brein ? '<p class="bigx it">“' + esc(brein) + '”</p>' : '') + (weer ? '<p class="t">Het weer van je dag: ' + esc(weer.toLowerCase()) + '.</p>' : ''));
   const bergV = state.berg && Array.isArray(state.berg.vlaggen) ? state.berg.vlaggen : [];
