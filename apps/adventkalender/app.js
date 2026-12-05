@@ -25,7 +25,7 @@ function dateLabel(d) {
 }
 
 /* ---------- toestand ---------- */
-const fresh = () => ({ opened: {}, done: {}, minute: [], niks: null, cross: null, clock: null, horse: null, nee: null, recipe: null, nog: null, sentence: '', post5: '', cards: {}, brein: null, weer: null, kernwaarden: {}, berg: null, droomwoorden: null, droomwoord: null, droomnote: '' });
+const fresh = () => ({ opened: {}, done: {}, minute: [], niks: null, cross: null, clock: null, horse: null, nee: null, recipe: null, nog: null, sentence: '', post5: '', cards: {}, brein: null, weer: null, kernwaarden: {}, berg: null, droomwoorden: null, droomwoord: null, droomnote: '', kompas1: null, kompas3: null });
 let state = fresh();
 /* echte datum: luikjes gaan pas open op hun eigen dag. Voor 1 december (of met ?voorproef) staat de voorproef aan. */
 function realDay() {
@@ -110,7 +110,7 @@ const DAYS = {
   5: { type: 'post', title: 'Er komt post voor je op kerstavond', intro: '', noHead: true },
   6: { type: 'contrast', title: 'Contrast', intro: '', noHead: true },
   7: { type: 'kernwaarden', title: 'Jouw kernwaarden', intro: 'Sorteer elk woord op gevoel. Mist er een waarde? Voeg hem toe.' },
-  8: { type: 'kaarten', title: 'Kies een kaart', intro: '' },
+  8: { type: 'kaarten', title: 'Kies een kaart', intro: 'Tik op de kaart die je roept.' },
   9: { type: 'doe', title: 'Timebending®-playlist', intro: 'TODO: link naar de Spotify-playlist nog toevoegen.' },
   10: { type: 'doe', title: 'Het cadeau voor volgend jaar', intro: 'TODO: nog te schrijven, een brief die je op je verjaardag ontvangt. Uitwerking kan later.' },
   11: { type: 'minute', dance: true, title: 'Dans de minuut', intro: 'Zet muziek op of neurie iets. Beweeg een minuut en druk op stop als jij vindt dat hij voorbij is.',
@@ -604,7 +604,9 @@ ENG.kaarten = (root, ctx) => {
   const VRAGEN = ['Waar resoneert deze kaart bij mij?', 'Wat komt er direct bij me op?', 'Welke gevoelens ervaar ik?', 'Welke sensaties merk ik op in mijn lichaam?', 'Aan welk thema in mijn leven linkt het?', 'Wat mag ik leren van het feit dat ik deze kaart vandaag ontvang?'];
   const VRAGEN2 = ['Zie je het verband?', 'Wat maakt dat deze kaarten elkaar verbinden?'];
   const STAPPEN = ['verleden', 'heden', 'toekomst'];
-  let got = [], extra = [], legging = false;
+  /* kompas: de eerste trekking met 1 kaart en de eerste met 3 kaarten gaan mee naar dag 24 */
+  const startLeg = () => !guest && !!state.kompas1 && !state.kompas3;
+  let got = [], extra = [], legging = startLeg();
   const faceHtml = (ci, mini) => { const c = CARDS[ci]; return '<div class="kface kbg' + (ci % 6) + '" style="background-image:linear-gradient(180deg,rgba(10,2,16,.05) 30%,rgba(10,2,16,.82) 100%),url(/adventkalender/k/' + KFOTO[ci] + '.jpg)"><i class="kc a"></i><i class="kc b"></i><i class="kc c"></i><i class="kc d"></i><i class="korn2"></i>' + (mini ? '' : '<i class="kshine"></i>') + '<span class="kword">' + esc(c[0]) + '</span>' + (c[1] && !mini ? '<span class="kline">' + esc(c[1]) + '</span>' : '') + '</div>'; };
   const fit = (scope) => { const w = $('.kword', scope), f = $('.kface', scope); let fs = 46; w.style.fontSize = fs + 'px'; while (fs > 16 && w.scrollWidth > f.clientWidth - 36) { fs -= 1; w.style.fontSize = fs + 'px'; } return fs; };
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
@@ -612,15 +614,35 @@ ENG.kaarten = (root, ctx) => {
   function clearAll() {
     ctx.sheet.classList.remove('is-result'); picked = false; picking = false; got = [];
     pick.hidden = true; pick.innerHTML = ''; extra.forEach(e => e.remove()); extra = [];
-    stage.classList.remove('kgone'); hint.hidden = false; modeSet = true; legging = false;
+    stage.classList.remove('kgone'); hint.hidden = false; modeSet = true; legging = startLeg();
     $$('.kcard', ring).forEach(k => { k.classList.remove('kchosen', 'kdone'); });
     modeShow();
   }
   const modeEl = $('.kmode', root);
+  function hintHtml() {
+    const intent = '<span class="kint">' + (legging ? 'Verleden · heden · toekomst' : 'Jouw woord voor 2027') + '</span>';
+    if (guest) return intent;
+    if (state.kompas1 && state.kompas3) return 'De kaarten voor je kompas zijn getrokken.<br>Trek opnieuw, met je eigen intentie.';
+    if (legging ? state.kompas3 : state.kompas1) return (legging ? 'Je kaarten voor je kompas zijn getrokken.' : 'Je kaart voor je kompas is getrokken.') + '<br>Trek opnieuw, met je eigen intentie.';
+    return intent + '<br>' + (legging ? 'Deze kaarten gaan' : 'Deze kaart gaat') + ' mee naar jouw kompas op 24 december.';
+  }
+  function addNote(slot) {
+    const k = state[slot]; const meer = k.kaart.length > 1;
+    const w = mk('div', 'knote');
+    w.appendChild(mk('p', 'knote-t', meer ? 'Schrijf erbij wat deze woorden in je wakker maken.' : 'Schrijf erbij wat dit woord in je wakker maakt.'));
+    const ta = mk('textarea', 'dr-rnote'); ta.value = k.note || '';
+    ta.addEventListener('input', () => { k.note = ta.value; bewaar(); });
+    w.appendChild(ta);
+    const b = mk('button', 'btn big', 'Bewaar bij je kompas'); b.type = 'button';
+    b.addEventListener('click', () => { k.note = ta.value; bewaar(); toast('Bewaard bij je kompas.'); });
+    w.appendChild(b);
+    w.appendChild(mk('p', 'knote-s', 'Kom terug wanneer je wilt en trek opnieuw, met je eigen intentie.'));
+    deck.appendChild(w); extra.push(w);
+  }
   function modeShow() {
     modeEl.hidden = got.length > 0;
     const mh = $('.kmodehint', root);
-    if (mh) { mh.hidden = got.length > 0; mh.textContent = legging ? 'Drie kaarten voor verleden, heden en toekomst. Kijk wat ze samen vertellen.' : 'Eén kaart voor nu. Wat heeft het vandaag voor je?'; }
+    if (mh) { mh.hidden = got.length > 0; mh.innerHTML = hintHtml(); }
     $$('button', modeEl).forEach(b => b.classList.toggle('on', modeSet && (b.dataset.m === '3') === legging));
     const k = $('.kstep', deck); if (k && !legging && !got.length) k.remove();
     if (legging && !got.length) stepTxt();
@@ -666,21 +688,26 @@ ENG.kaarten = (root, ctx) => {
   function fitMinis() { const sizes = $$('.kitem', pick).map(it => fit(it)); const m = Math.min.apply(null, sizes); $$('.kitem .kword', pick).forEach(w => { w.style.fontSize = m + 'px'; }); }
   const link = () => location.origin + location.pathname + '?gast=kaart';
   function reveal(ci, i) {
-    picked = true; got.push(ci); modeEl.hidden = true; state.kaart = got.map(g => CARDS[g][0]);
+    picked = true; got.push(ci); modeEl.hidden = true;
     const k = $$('.kcard', ring)[i]; if (k) { k.classList.remove('kchosen'); k.classList.add('kdone'); }
     clearExtra();
     stage.classList.add('kgone'); hint.hidden = true;
     pick.hidden = false;
     ctx.sheet.classList.add('is-result');
     if (legging && got.length < 3) { more(); return; }
+    const slot = legging ? 'kompas3' : 'kompas1';
+    const isKompas = !guest && !state[slot];
+    if (isKompas) { state[slot] = { kaart: got.map(g => CARDS[g][0]), note: '', dag: realDay() || 8 }; bewaar(); }
     if (got.length === 1) {
       const c = CARDS[ci];
       pick.innerHTML = faceHtml(ci, false); fit(pick);
       addVragen(VRAGEN);
+      if (isKompas) addNote(slot);
       buttons('Ik trok het woord ' + c[0] + ' uit de Timebending® Adventskalender: ' + c[1] + '. ' + link());
     } else {
       pick.innerHTML = minis(); fitMinis();
       addVragen(VRAGEN2);
+      if (isKompas) addNote(slot);
       buttons('Mijn kaarten uit de Timebending® Adventskalender: ' + got.map((g, n) => (legging ? STAPPEN[n] + ' ' : '') + CARDS[g][0]).join(', ') + '. ' + link());
     }
     ctx.finish('');
@@ -2181,7 +2208,11 @@ ENG.finale = (root, ctx) => {
   slides.push('<p class="eb">Timebending® Adventskalender</p><p class="bigx sm">Jouw December in tijd</p><p class="t">Je opende ' + opened + ' van de ' + gifts.length + ' cadeaus. Tik door en zie wat de tijd met je deed.</p>');
   if (avg != null) slides.push('<p class="eb">Jouw minuut</p><p class="bigx">' + nl(avg) + ' sec</p><p class="t">Zo lang duurde jouw minuut gemiddeld. ' + (avg < 50 ? 'Je minuten lopen snel.' : avg > 70 ? 'Je minuten rekken op.' : 'Bijna precies een minuut.') + '</p>' +
     (perfect ? '<p class="t perfect">' + (perfect === 1 ? 'En één keer' : 'En ' + perfect + ' keer') + ' raakte je hem precies: <b>60,0 seconden</b>. Jouw gevoel en de klok tikten als één.</p>' : ''));
-  if (kaart) slides.push('<p class="eb">' + (kaart.length > 1 ? 'Jouw kaarten' : 'Jouw kaart') + '</p><p class="bigx sm">' + kaart.map(esc).join(' · ') + '</p><p class="t">Dit ' + (kaart.length > 1 ? 'zijn de woorden' : 'is het woord') + ' dat je op gevoel koos.</p>');
+  const k1 = state.kompas1, k3 = state.kompas3;
+  const kNote = k => k.note && k.note.trim() ? '<p class="t"><i>“' + esc(k.note.trim()) + '”</i></p>' : '';
+  if (k1) slides.push('<p class="eb">Jouw woord voor 2027</p><p class="bigx sm">' + esc(k1.kaart[0]) + '</p>' + kNote(k1) + '<p class="t">Dit woord trok je op ' + (k1.dag || 8) + ' december.</p>');
+  if (k3) slides.push('<p class="eb">Verleden · heden · toekomst</p><p class="bigx sm">' + k3.kaart.map(esc).join(' · ') + '</p>' + kNote(k3) + '<p class="t">Deze kaarten trok je op ' + (k3.dag || 8) + ' december.</p>');
+  if (kaart && !k1 && !k3) slides.push('<p class="eb">' + (kaart.length > 1 ? 'Jouw kaarten' : 'Jouw kaart') + '</p><p class="bigx sm">' + kaart.map(esc).join(' · ') + '</p><p class="t">Dit ' + (kaart.length > 1 ? 'zijn de woorden' : 'is het woord') + ' dat je op gevoel koos.</p>');
   if (kw) slides.push('<p class="eb">Jouw kernwaarden</p><p class="t kwf">' + kw.woorden.map(w => '<b>' + esc(w) + '</b>').join(' · ') + '</p><p class="t">Dit is wat voor jou zeer belangrijk is.</p>');
   if (state.droomnote) slides.push('<p class="eb">Jouw droom van 3 december</p><p class="bigx it">“' + esc(state.droomnote) + '”</p><p class="t">' + (state.droomwoord ? 'Dit schreef je op bij ' + esc(state.droomwoord) + '.' : 'Weet je nog dat je dit schreef?') + '</p>');
   if (brein || weer) slides.push('<p class="eb">Zo klonken je dagen</p>' + (brein ? '<p class="bigx it">“' + esc(brein) + '”</p>' : '') + (weer ? '<p class="t">Het weer van je dag: ' + esc(weer.toLowerCase()) + '.</p>' : ''));
