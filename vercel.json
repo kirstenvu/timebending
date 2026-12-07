@@ -2,35 +2,127 @@
   "buildCommand": "bash build.sh",
   "outputDirectory": "public",
   "functions": {
-    "api/analyse.js": { "maxDuration": 60 },
-    "api/contact.js": { "maxDuration": 30 },
-    "api/feedback.js": { "maxDuration": 30 },
-    "api/sleutels.js": { "maxDuration": 60 },
-    "api/intentie.js": { "maxDuration": 60 },
-    "api/subscribe.js": { "maxDuration": 30 },
-    "api/begroting-subscribe.js": { "maxDuration": 30 },
-    "api/adventkalender-webhook.js": { "maxDuration": 30 },
-    "api/adventkalender-request-code.js": { "maxDuration": 30 },
-    "api/adventkalender-verify.js": { "maxDuration": 30 },
-    "api/adventkalender-session.js": { "maxDuration": 10 }
+    "api/analyse.js": {
+      "maxDuration": 60
+    },
+    "api/contact.js": {
+      "maxDuration": 30
+    },
+    "api/feedback.js": {
+      "maxDuration": 30
+    },
+    "api/sleutels.js": {
+      "maxDuration": 60
+    },
+    "api/intentie.js": {
+      "maxDuration": 60
+    },
+    "api/subscribe.js": {
+      "maxDuration": 30
+    },
+    "api/adventkalender-webhook.js": {
+      "maxDuration": 30
+    },
+    "api/adventkalender-request-code.js": {
+      "maxDuration": 30
+    },
+    "api/adventkalender-verify.js": {
+      "maxDuration": 30
+    },
+    "api/adventkalender-session.js": {
+      "maxDuration": 10
+    },
+    "api/begroting.js": {
+      "maxDuration": 30
+    },
+    "api/nummer.js": {
+      "maxDuration": 30
+    }
   },
   "rewrites": [
-    { "source": "/wheel-of-life", "destination": "/wheel-of-life.html" },
-    { "source": "/wheel-of-business", "destination": "/wheel-of-business.html" },
-    { "source": "/feedback", "destination": "/feedback.html" },
-    { "source": "/essentials", "destination": "/essentials.html" },
-    { "source": "/sleutels", "destination": "/sleutels.html" },
-    { "source": "/intentie", "destination": "/intentie.html" },
-    { "source": "/flow", "destination": "/flow/index.html" },
-    { "source": "/flow/(.*)", "destination": "/flow/index.html" },
-    { "source": "/quiz", "destination": "/quiz/index.html" },
-    { "source": "/quiz/(.*)", "destination": "/quiz/index.html" },
-    { "source": "/begroting", "destination": "/begroting/index.html" },
-    { "source": "/begroting/(.*)", "destination": "/begroting/index.html" },
-    { "source": "/kan-dit-uit", "destination": "/kan-dit-uit/index.html" },
-    { "source": "/kan-dit-uit/(.*)", "destination": "/kan-dit-uit/index.html" },
-    { "source": "/adventkalender", "destination": "/adventkalender/index.html" },
-    { "source": "/adventkalender/(.*)", "destination": "/adventkalender/index.html" },
-    { "source": "/api/(.*)", "destination": "/api/$1" }
+    {
+      "source": "/wheel-of-life",
+      "destination": "/wheel-of-life.html"
+    },
+    {
+      "source": "/wheel-of-business",
+      "destination": "/wheel-of-business.html"
+    },
+    {
+      "source": "/feedback",
+      "destination": "/feedback.html"
+    },
+    {
+      "source": "/essentials",
+      "destination": "/essentials.html"
+    },
+    {
+      "source": "/sleutels",
+      "destination": "/sleutels.html"
+    },
+    {
+      "source": "/intentie",
+      "destination": "/intentie.html"
+    },
+    {
+      "source": "/flow",
+      "destination": "/flow/index.html"
+    },
+    {
+      "source": "/flow/(.*)",
+      "destination": "/flow/index.html"
+    },
+    {
+      "source": "/quiz",
+      "destination": "/quiz/index.html"
+    },
+    {
+      "source": "/quiz/(.*)",
+      "destination": "/quiz/index.html"
+    },
+    {
+      "source": "/begroting",
+      "destination": "/begroting/index.html"
+    },
+    {
+      "source": "/begroting/(.*)",
+      "destination": "/begroting/index.html"
+    },
+    {
+      "source": "/kan-dit-uit",
+      "destination": "/kan-dit-uit/index.html"
+    },
+    {
+      "source": "/kan-dit-uit/(.*)",
+      "destination": "/kan-dit-uit/index.html"
+    },
+    {
+      "source": "/adventkalender",
+      "destination": "/adventkalender/index.html"
+    },
+    {
+      "source": "/adventkalender/(.*)",
+      "destination": "/adventkalender/index.html"
+    },
+    {
+      "source": "/api/adventkalender-nummer",
+      "destination": "/api/nummer?bron=advent"
+    },
+    {
+      "source": "/api/blog-nummer",
+      "destination": "/api/nummer?bron=blog"
+    },
+    {
+      "source": "/api/begroting-subscribe",
+      "destination": "/api/begroting?actie=subscribe"
+    },
+    {
+      "source": "/api/begroting-check-subscriber",
+      "destination": "/api/begroting?actie=check"
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/$1"
+    }
   ]
 }
