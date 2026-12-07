@@ -1104,3 +1104,5 @@
 .wh-err{color:#f3b2a6;font-size:14px;margin:0 0 10px!important}
 .wh-send{width:100%}
 .wh-ok{color:var(--gold-hi);font-family:var(--display);font-style:italic;font-size:18px;text-align:center;margin:14px 0 0!important}
+.wh-share .wh-pl{margin:-6px 0 16px!important;font-size:15px}
+.wh-pl a{color:var(--gold-hi);text-decoration:underline;text-underline-offset:4px}

@@ -928,6 +928,7 @@ ENG.whitney = (root, ctx) => {
     '<p class="wh-sh-t">Heb jij ook zo’n nummer?</p>' +
     '<p>Een nummer dat zoveel impact op je heeft gemaakt? Of gewoon een lekker nummer waar je het goed op doet?</p>' +
     '<p class="wh-gold">De lijst is nu nog klein. Maar elk nummer dat erbij komt, draagt een verhaal.</p>' +
+    '<p class="wh-pl"><a href="https://open.spotify.com/playlist/4qVEirEvRrbmYymkDgRsXs" target="_blank" rel="noopener">Luister naar de Timebending® playlist en laat hem groeien <span aria-hidden="true">→</span></a></p>' +
     '<form class="wh-form" novalidate>' +
     '<label class="sr">Nummer en artiest</label><input class="wh-in" name="nummer" maxlength="200" placeholder="Nummer en artiest" value="' + esc(eigen ? eigen.nummer : '') + '">' +
     '<label class="sr">Wat betekent dit nummer voor jou?</label><textarea class="wh-in" name="verhaal" rows="3" maxlength="3000" placeholder="Wat betekent dit nummer voor jou?">' + esc(eigen ? eigen.verhaal : '') + '</textarea>' +
