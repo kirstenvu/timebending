@@ -915,15 +915,15 @@ ENG.whitney = (root, ctx) => {
     '<span class="wh-rule"></span>' +
     '<p>Ik kwam net van de basisschool. In die vakantie gingen mijn ouders uit elkaar en ging ik naar het voortgezet onderwijs. Ik kende daar niemand. Het contact met mijn vader was compleet weg. De ene dag was hij er en de andere niet meer. Nooit meer.</p>' +
     '<p>Er was dus veel aan de hand. Mijn moeder die instortte, mijn vader weg. Ik naar een nieuwe school met mijn bril en beugelbekkie.</p>' +
-    '<p class="wh-big">En dit nummer van Whitney heeft mij op 12-jarige leeftijd al geleerd dat het de liefde voor jezelf is waar alles om gaat.</p>' +
+    '<p>Een paar jaar later, ik was veertien, kwam dit nummer van Whitney.</p>' +
+    '<p class="wh-big">Het leerde me dat het de liefde voor jezelf is waar alles om gaat.</p>' +
     '<p>Is die er, dan kun je alles aan, ook als de hele wereld om je heen eng is en instort. Is die er niet, dan kun je alle mooie dingen ook niet ontvangen.</p>' +
     '<p>Whitney is natuurlijk een fantastische zangeres en ik stond daar ook met de droom om haar te zijn. Daar op dat podium. Maar ik hoorde haar liedjes ook echt. En deze was toen zo belangrijk. Ik kan hem nog steeds luidkeels meezingen en krijg er kippenvel van. Als ze eens wist hoe het mij geholpen heeft. <a class="wh-more" href="' + BLOG_URL + '" target="_blank" rel="noopener">meer…</a></p>' +
     '<span class="wh-rule"></span>' +
     (heeftCitaat ? '<blockquote class="wh-quote"><p>' + esc(CITAAT) + '</p><cite>Whitney Houston, Greatest Love of All</cite></blockquote>' : '') +
     '<div class="wh-player"><iframe title="Greatest Love of All, Whitney Houston, op Spotify" src="' + SPOTIFY + '" width="100%" height="152" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe></div>' +
-    '<p class="wh-call">Het podium is van jou.<br>Dans, zing luidkeels mee, voel.</p>' +
-    '<p class="wh-q">Wat maakt dit nummer in jou los?</p>' +
-    '<p class="wh-q2">Of ben jij al zover dat je liefde voor jezelf zo groot is dat je hem gewoon luidkeels meezingt?</p>' +
+    '<p class="wh-call">Laat Whitney je vandaag herinneren<br>aan de mooiste liefde die er is: die voor jezelf.</p>' +
+        '<p class="wh-q2">Ben jij al zover dat je liefde voor jezelf zo groot is dat je hem gewoon luidkeels meezingt?</p>' +
     '<div class="wh-share">' +
     '<p class="wh-sh-t">Heb jij ook zo’n nummer?</p>' +
     '<p>Een nummer dat zoveel impact op je heeft gemaakt? Of gewoon een lekker nummer waar je het goed op doet?</p>' +
