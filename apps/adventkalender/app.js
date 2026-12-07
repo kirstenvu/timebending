@@ -111,7 +111,7 @@ const DAYS = {
   6: { type: 'contrast', title: 'Contrast', intro: '', noHead: true },
   7: { type: 'kernwaarden', title: 'Jouw kernwaarden', intro: '', noHead: true },
   8: { type: 'kaarten', title: 'Kies een kaart', intro: 'Tik op de kaart die je roept.' },
-  9: { type: 'doe', title: 'Timebending®-playlist', intro: 'TODO: link naar de Spotify-playlist nog toevoegen.' },
+  9: { type: 'whitney', title: 'De mooiste liefde begint bij jezelf', intro: '', noHead: true },
   10: { type: 'doe', title: 'Het cadeau voor volgend jaar', intro: 'TODO: nog te schrijven, een brief die je op je verjaardag ontvangt. Uitwerking kan later.' },
   11: { type: 'minute', dance: true, title: 'Dans de minuut', intro: 'Zet muziek op of neurie iets. Beweeg een minuut en druk op stop als jij vindt dat hij voorbij is.',
        why: 'Dansen schat je minuut anders dan wachten. Je lijf heeft een eigen klok.' },
@@ -172,6 +172,7 @@ const ICON = {
   niksen: '<path d="M26 7a13 13 0 1 0 8 19A11 11 0 0 1 26 7z"/>',
   bingo: '<rect x="7" y="7" width="26" height="26" rx="3"/><path d="M16 7v26M24 7v26M7 16h26M7 24h26"/>',
   kudde: '<path d="M10 33C4 25 4 11 20 6c16 5 16 19 10 27h-5c3-7 3-13-5-15-8 2-8 8-5 15z"/>',
+  whitney: '<path d="M14 31h12M20 31V22"/><ellipse cx="20" cy="13" rx="5" ry="7"/><path d="M16 10h8M15.5 14h9"/>',
   contrast: '<circle cx="20" cy="20" r="13"/><path d="M20 7a13 13 0 0 1 0 26z" fill="currentColor" stroke="none"/>',
   context: '<path d="M8 22L21 9h12v12L20 34z"/><circle cx="26" cy="15" r="2.6" fill="currentColor" stroke="none"/>',
   overgave: '<path d="M7 23c5 9 21 9 26 0" fill="none"/><circle cx="20" cy="12" r="5" fill="currentColor" stroke="none"/>',
@@ -898,6 +899,62 @@ ENG.contrast = (root, ctx) => {
   card.addEventListener('click', () => { if (finished && !busy) run(); });
   grey(0);
   later(run, 400);
+};
+
+ENG.whitney = (root, ctx) => {
+  const BLOG_URL = 'https://meavia.nu/de-mooiste-liefde-begint-bij-jezelf/';
+  const CITAAT = "HIER-JOUW-REGEL";
+  const SPOTIFY = 'https://open.spotify.com/embed/track/6yJxCltgtmGxIgKOS6ndnu?utm_source=generator&theme=0';
+  const st = ctx.state;
+  const eigen = st.nummer9 || null;
+  const heeftCitaat = !!CITAAT && CITAAT.indexOf('JOUW-REGEL') < 0;
+  root.innerHTML =
+    '<div class="wh">' +
+    '<figure class="wh-hero"><img src="/adventkalender/media/whitney-borstel.jpg" alt="Een haarborstel als microfoon op een koperen standaard, in het licht van een spotlight" loading="eager"></figure>' +
+    '<p class="wh-open">Daar stond ik dan als klein meisje met de borstel als microfoon voor het raam, met de wereld als publiek, mijn liedjes van Whitney te zingen.</p>' +
+    '<span class="wh-rule"></span>' +
+    '<p>Ik kwam net van de basisschool. In die vakantie gingen mijn ouders uit elkaar en ging ik naar het voortgezet onderwijs. Ik kende daar niemand. Het contact met mijn vader was compleet weg. De ene dag was hij er en de andere niet meer. Nooit meer.</p>' +
+    '<p>Er was dus veel aan de hand. Mijn moeder die instortte, mijn vader weg. Ik naar een nieuwe school met mijn bril en beugelbekkie.</p>' +
+    '<p class="wh-big">En dit nummer van Whitney heeft mij op 12-jarige leeftijd al geleerd dat het de liefde voor jezelf is waar alles om gaat.</p>' +
+    '<p>Is die er, dan kun je alles aan, ook als de hele wereld om je heen eng is en instort. Is die er niet, dan kun je alle mooie dingen ook niet ontvangen.</p>' +
+    '<p>Whitney is natuurlijk een fantastische zangeres en ik stond daar ook met de droom om haar te zijn. Daar op dat podium. Maar ik hoorde haar liedjes ook echt. En deze was toen zo belangrijk. Ik kan hem nog steeds luidkeels meezingen en krijg er kippenvel van. Als ze eens wist hoe het mij geholpen heeft. <a class="wh-more" href="' + BLOG_URL + '" target="_blank" rel="noopener">meer…</a></p>' +
+    '<span class="wh-rule"></span>' +
+    (heeftCitaat ? '<blockquote class="wh-quote"><p>' + esc(CITAAT) + '</p><cite>Whitney Houston, Greatest Love of All</cite></blockquote>' : '') +
+    '<div class="wh-player"><iframe title="Greatest Love of All, Whitney Houston, op Spotify" src="' + SPOTIFY + '" width="100%" height="152" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe></div>' +
+    '<p class="wh-call">Het podium is van jou.<br>Dans, zing luidkeels mee, voel.</p>' +
+    '<p class="wh-q">Wat maakt dit nummer in jou los?</p>' +
+    '<p class="wh-q2">Of ben jij al zover dat je liefde voor jezelf zo groot is dat je hem gewoon luidkeels meezingt?</p>' +
+    '<div class="wh-share">' +
+    '<p class="wh-sh-t">Heb jij ook zo’n nummer?</p>' +
+    '<p>Een nummer dat zoveel impact op je heeft gemaakt? Of gewoon een lekker nummer waar je het goed op doet?</p>' +
+    '<p class="wh-gold">De lijst is nu nog klein. Maar elk nummer dat erbij komt, draagt een verhaal.</p>' +
+    '<form class="wh-form" novalidate>' +
+    '<label class="sr">Nummer en artiest</label><input class="wh-in" name="nummer" maxlength="200" placeholder="Nummer en artiest" value="' + esc(eigen ? eigen.nummer : '') + '">' +
+    '<label class="sr">Wat betekent dit nummer voor jou?</label><textarea class="wh-in" name="verhaal" rows="3" maxlength="3000" placeholder="Wat betekent dit nummer voor jou?">' + esc(eigen ? eigen.verhaal : '') + '</textarea>' +
+    '<p class="wh-err" role="alert" hidden></p>' +
+    '<button class="btn wh-send" type="submit">Stuur mijn nummer naar Kirsten</button>' +
+    '</form><p class="wh-ok" aria-live="polite"' + (eigen && eigen.verstuurd ? '' : ' hidden') + '>Dank je wel. Je nummer is onderweg naar Kirsten.</p>' +
+    '</div></div>';
+  const form = $('.wh-form', root), err = $('.wh-err', root), ok = $('.wh-ok', root), btn = $('.wh-send', root);
+  const inN = form.elements.nummer, inV = form.elements.verhaal;
+  inN.addEventListener('input', () => { err.hidden = true; });
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const nummer = inN.value.trim(), verhaal = inV.value.trim();
+    if (!nummer) { err.textContent = 'Vul eerst je nummer en artiest in.'; err.hidden = false; inN.focus(); return; }
+    st.nummer9 = { nummer, verhaal, verstuurd: false }; bewaar();
+    btn.disabled = true; btn.textContent = 'Versturen…';
+    try {
+      const r = await fetch('/api/adventkalender-nummer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ nummer, verhaal }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.error || 'Versturen lukt nu even niet. Probeer het later nog eens.');
+      st.nummer9.verstuurd = true; bewaar();
+      ok.hidden = false; btn.textContent = 'Verstuurd';
+    } catch (x) {
+      err.textContent = x.message; err.hidden = false; btn.disabled = false; btn.textContent = 'Stuur mijn nummer naar Kirsten';
+    }
+  });
+  ctx.finish('');
 };
 
 ENG.context = (root, ctx) => {
