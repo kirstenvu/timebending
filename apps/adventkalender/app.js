@@ -25,7 +25,7 @@ function dateLabel(d) {
 }
 
 /* ---------- toestand ---------- */
-const fresh = () => ({ opened: {}, done: {}, minute: [], niks: null, cross: null, clock: null, horse: null, nee: null, recipe: null, nog: null, sentence: '', post5: '', cards: {}, brein: null, weer: null, kernwaarden: {}, berg: null, droomwoorden: null, droomwoord: null, droomnote: '', kompas1: null, kompas3: null });
+const fresh = () => ({ opened: {}, done: {}, minute: [], niks: null, cross: null, clock: null, horse: null, nee: null, recipe: null, nog: null, sentence: '', post5: '', cards: {}, brein: null, weer: null, kernwaarden: {}, berg: null, droomwoorden: null, droomwoord: null, droomnote: '', kompas1: null, kompas3: null, beweging: null, wiel: null });
 let state = fresh();
 /* echte datum: luikjes gaan pas open op hun eigen dag. Voor 1 december (of met ?voorproef) staat de voorproef aan. */
 function realDay() {
@@ -112,10 +112,10 @@ const DAYS = {
   7: { type: 'kernwaarden', title: 'Jouw kernwaarden', intro: '', noHead: true },
   8: { type: 'kaarten', title: 'Kies een kaart', intro: 'Tik op de kaart die je roept.' },
   9: { type: 'whitney', title: 'De mooiste liefde begint bij jezelf', intro: '', noHead: true },
-  10: { type: 'doe', title: 'Het cadeau voor volgend jaar', intro: 'TODO: nog te schrijven, een brief die je op je verjaardag ontvangt. Uitwerking kan later.' },
+  10: { type: 'wiel', title: 'Wheel of Life', intro: '', noHead: true },
   11: { type: 'minute', dance: true, title: 'Dans de minuut', intro: 'Zet muziek op of neurie iets. Beweeg een minuut en druk op stop als jij vindt dat hij voorbij is.',
        why: 'Dansen schat je minuut anders dan wachten. Je lijf heeft een eigen klok.' },
-  12: { type: 'doe', title: 'Een gouden compliment', intro: 'TODO: nog te schrijven. Idee: een gouden compliment voor een ander, met een kaart om te versturen.' },
+  12: { type: 'beweging', title: 'Hoe wil jij dat 2027 voelt?', intro: '', noHead: true, noAfter: true },
   13: { type: 'overgave', title: 'Overgave', intro: '', noHead: true },
   14: { type: 'rad', title: 'Durf groot te dromen.', noHead: true,
        why: 'Het gevoel achter een droom kun je los van de omstandigheden al oproepen. Wat je vandaag al voelt, bepaalt wat je morgen aantrekt.' },
@@ -166,6 +166,8 @@ const SHAPE_PATH = {
   star: '<path d="' + starPath(22, 33, 21, 9.5) + '"/>'
 };
 const ICON = {
+  wiel: '<circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="2.5"/><path d="M20 7v10.5M20 22.5V33M7 20h10.5M22.5 20H33M10.8 10.8l7.4 7.4M21.8 21.8l7.4 7.4M29.2 10.8l-7.4 7.4M18.2 21.8l-7.4 7.4"/>',
+  beweging: '<path d="M16 6h8M17 6l-1 9M23 6l1 9M16 15h8l7 19c-7 2-15 2-22 0z"/>',
   minute: '<path d="M12 7h16M12 33h16M13 7c0 9 7 8 7 13s-7 4-7 13M27 7c0 9-7 8-7 13s7 4 7 13"/>',
   kaarten: '<rect x="9" y="8" width="15" height="23" rx="2"/><path d="M24 12l7 2-4 19-7-2"/>',
   clock: '<circle cx="20" cy="20" r="13"/><path d="M20 11v9l6 4"/>',
@@ -1263,6 +1265,265 @@ ENG.teller = (root, ctx) => {
     state.nog = n;
     ctx.finish(n === 0 ? 'Nul keer nog even. Dat is verdacht goed.' : 'Vandaag zei je ' + n + ' keer nog even. Elke keer duurde het langer dan even.');
   });
+};
+
+/* ---------- dag 10: het wiel (Wheel of Life / Wheel of Business) ----------
+   De echte tools uit /public draaien in het luikje. Niets wordt automatisch verstuurd:
+   alleen als de koper zelf op "Stuur naar Kirsten" klikt. Zodra ze bij "Mijn wiel" zijn,
+   rolt hun eigen wiel vanzelf over het scherm. */
+ENG.wiel = (root, ctx) => {
+  root.innerHTML =
+    '<div class="wl-intro">' +
+      '<p>Stel je voor dat je leven een wiel is.</p>' +
+      '<p>Hoe ronder het wiel, hoe zachter het rolt. Hoe groter, hoe verder één omwenteling je brengt.</p>' +
+      '<div class="wl-demo"><svg viewBox="0 0 340 230" aria-label="Een rond wiel rolt soepel en ver, een wiel met een deuk hobbelt en blijft achter"></svg></div>' +
+      '<p>Sommige mensen duwen hun hele leven een wiel met een deuk. Ze werken harder en komen nauwelijks vooruit. Anderen lijken amper moeite te doen en komen overal.</p>' +
+      '<p class="wl-sterk">Het verschil zit niet in hoe hard je duwt. Het zit in je wiel.</p>' +
+      '<p>Hoe ziet jouw wiel er vandaag uit? Misschien rolt het al zachter dan je denkt.</p>' +
+    '</div>' +
+    '<p class="wl-kies-t">Welk wiel wil je laten draaien?</p>' +
+    '<div class="wl-kies" role="group" aria-label="Kies je wiel">' +
+      '<button type="button" data-w="life"><b>Wheel of Life</b><span>je leven</span></button>' +
+      '<button type="button" data-w="business"><b>Wheel of Business</b><span>je onderneming</span></button>' +
+    '</div>' +
+    '<div class="wl-rol" hidden><svg viewBox="0 0 340 250" aria-label="Jouw wiel rolt"></svg><p class="wl-rol-t"></p></div>' +
+    '<div class="wl-frame" hidden><iframe title="Jouw wiel" loading="lazy"></iframe></div>' +
+    '<p class="wl-prive">Wat je invult, blijft van jou. Wil je dat ik meekijk? Klik dan op "Stuur naar Kirsten".</p>';
+
+  const fr = $('.wl-frame', root), ifr = $('iframe', root), rol = $('.wl-rol', root), svg = $('svg', rol), rolT = $('.wl-rol-t', rol);
+  let timer = null, lastPhase = 0, lastKey = '', anim = null;
+
+  const kies = w => {
+    $$('.wl-kies button', root).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.w === w)));
+    state.wiel = Object.assign({}, state.wiel || {}, { soort: w }); bewaar();
+    fr.hidden = false; rol.hidden = true; lastPhase = 0; lastKey = '';
+    ifr.style.height = '900px';
+    ifr.src = '/wheel-of-' + w + '.html?kalender=1';
+  };
+  $$('.wl-kies button', root).forEach(b => b.addEventListener('click', () => kies(b.dataset.w)));
+
+  const vorm = (sc, n, rot, kleur) => {
+    let p = '', sp = '';
+    for (let i = 0; i < n; i++) {
+      const t = rot - Math.PI / 2 + i * 2 * Math.PI / n, r = sc[i] * 4.4;
+      const x = (Math.cos(t) * r).toFixed(1), y = (Math.sin(t) * r).toFixed(1);
+      p += x + ',' + y + ' ';
+      sp += '<line x1="0" y1="0" x2="' + x + '" y2="' + y + '" stroke="' + kleur + '" stroke-width=".7" opacity=".55"/>';
+    }
+    return '<polygon points="' + p + '" fill="' + kleur + '22" stroke="' + kleur + '" stroke-width="1.8" stroke-linejoin="round"/>' + sp + '<circle r="3.2" fill="' + kleur + '"/>';
+  };
+  const straal = (sc, n, t) => {
+    const k = (((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * n, i = Math.floor(k) % n, f = k - Math.floor(k);
+    return (sc[i] * (1 - f) + sc[(i + 1) % n] * f) * 4.4;
+  };
+  const rolAf = (banen) => {
+    cancelAnimationFrame(anim);
+    const lijnen = banen.map((b, j) => {
+      const y = 112 + j * 120;
+      return '<text x="6" y="' + (y - 92) + '" font-size="12" fill="#e9cf96">' + b.naam + '</text><line x1="0" y1="' + y + '" x2="340" y2="' + y + '" stroke="rgba(212,175,106,.35)"/>';
+    }).join('');
+    svg.setAttribute('viewBox', '0 0 340 ' + (banen.length * 120 + 10));
+    svg.innerHTML = lijnen + banen.map((b, j) => '<g id="wl-g' + j + '"></g>').join('');
+    const gem = sc => sc.reduce((a, b) => a + b, 0) / sc.length;
+    const deuk = sc => Math.max(...sc) - Math.min(...sc);
+    banen.forEach(b => { b.ver = 300 * Math.min(1, gem(b.sc) / 10) * (1 - Math.min(.55, deuk(b.sc) / 14)); b.ver = Math.max(60, b.ver); });
+    let t0 = null;
+    const stap = ts => {
+      if (!t0) t0 = ts;
+      const e = (ts - t0) / 1000;
+      let bezig = false;
+      banen.forEach((b, j) => {
+        const g = $('#wl-g' + j, svg); if (!g) return;
+        const dx = reduce ? b.ver : Math.min(b.ver, e * 70);
+        if (dx < b.ver) bezig = true;
+        const x = 40 + dx, rot = dx / 30, n = b.sc.length;
+        const r = straal(b.sc, n, Math.PI - rot);
+        g.setAttribute('transform', 'translate(' + x.toFixed(1) + ',' + (112 + j * 120 - r).toFixed(1) + ')');
+        g.innerHTML = vorm(b.sc, n, rot, b.kleur);
+      });
+      if (bezig) anim = requestAnimationFrame(stap);
+    };
+    anim = requestAnimationFrame(stap);
+  };
+
+  const demoSvg = $('.wl-demo svg', root);
+  let demoAnim = null, demoTimer = null;
+  const demo = () => {
+    const banen = [
+      { naam: 'Rond wiel', kleur: '#d4af6a', sc: [8, 8, 7, 8, 8, 7, 8, 8], ver: 270, sp: 80 },
+      { naam: 'Wiel met een deuk', kleur: '#d4af6a', sc: [8, 3, 7, 8, 4, 8, 7, 6], ver: 150, sp: 44 }
+    ];
+    demoSvg.innerHTML = banen.map((b, j) => '<text x="6" y="' + (20 + j * 115) + '" font-size="12" fill="#e9cf96">' + b.naam + '</text><line x1="0" y1="' + (105 + j * 115) + '" x2="340" y2="' + (105 + j * 115) + '" stroke="rgba(212,175,106,.35)"/><g class="wl-dg' + j + '"></g>').join('');
+    const zet = dxs => banen.forEach((b, j) => {
+      const g = $('.wl-dg' + j, demoSvg), dx = dxs[j], x = 38 + dx, rot = dx / 30;
+      const r = straal(b.sc, b.sc.length, Math.PI - rot);
+      g.setAttribute('transform', 'translate(' + x.toFixed(1) + ',' + (105 + j * 115 - r).toFixed(1) + ')');
+      g.innerHTML = vorm(b.sc, b.sc.length, rot, b.kleur);
+    });
+    if (reduce) { zet(banen.map(b => b.ver)); return; }
+    let t0 = null;
+    const stap = ts => {
+      if (!t0) t0 = ts;
+      const e = (ts - t0) / 1000;
+      zet(banen.map(b => Math.min(b.ver, e * b.sp)));
+      if (banen.some(b => e * b.sp < b.ver)) demoAnim = requestAnimationFrame(stap);
+      else demoTimer = setTimeout(demo, 1800);
+    };
+    demoAnim = requestAnimationFrame(stap);
+  };
+  demo();
+
+  const kijk = () => {
+    let w, doc;
+    try { w = ifr.contentWindow; doc = ifr.contentDocument; } catch (e) { return; }
+    if (!w || !doc || !doc.body || !w.AREAS) return;
+    const hoog = doc.documentElement.scrollHeight;
+    if (hoog && Math.abs(parseInt(ifr.style.height, 10) - hoog) > 4) ifr.style.height = hoog + 'px';
+    const act = doc.querySelector('.phase.active');
+    const fase = act ? parseInt(act.id.replace('phase', ''), 10) : 0;
+    if (fase !== lastPhase) {
+      if (lastPhase) { try { fr.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); } catch (e) { } }
+      lastPhase = fase;
+    }
+    if (fase !== 3) { rol.hidden = true; lastKey = ''; return; }
+    const A = w.AREAS, s1 = w.s1 || {}, act1 = w.s1Active || {}, s2 = w.s2 || {};
+    const heeftEB = A.some(a => act1[a.key]);
+    const heeftP = !!w.pendelDone && A.some(a => s2[a.key] !== null && s2[a.key] !== undefined);
+    if (!heeftEB && !heeftP) { rol.hidden = true; return; }
+    const banen = [];
+    if (heeftEB) banen.push({ naam: 'Je eerste blik', kleur: '#d4af6a', sc: A.map(a => +s1[a.key] || 1) });
+    if (heeftP) banen.push({ naam: 'Je afstemming', kleur: '#b48ee8', sc: A.map(a => (s2[a.key] == null ? 5 : +s2[a.key]) || 1) });
+    const key = JSON.stringify(banen.map(b => b.sc));
+    if (key === lastKey) return;
+    lastKey = key;
+    const soort = state.wiel && state.wiel.soort;
+    if (soort) {
+      state.wiel[soort] = {
+        namen: A.map(a => a.name || a.key),
+        s1: heeftEB ? A.map(a => act1[a.key] ? +s1[a.key] : null) : null,
+        s2: heeftP ? A.map(a => s2[a.key] == null ? null : +s2[a.key]) : null,
+        dag: ctx.day
+      };
+      state.wiel.laatst = soort; bewaar();
+    }
+    rol.hidden = false;
+    rolT.textContent = banen.length > 1 ? 'Rollen ze even ver? Daar zit je antwoord.' : 'Zo rolt jouw wiel.';
+    rolAf(banen);
+    if (!state.done[ctx.day]) ctx.finish('');
+    try { rol.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); } catch (e) { }
+  };
+  const herstel = () => {
+    try {
+      const w = ifr.contentWindow, soort = state.wiel && state.wiel.soort, sv = soort && state.wiel[soort];
+      if (!w || !w.AREAS || !sv) return;
+      w.AREAS.forEach((a, i) => {
+        if (sv.s1 && sv.s1[i] != null) { w.s1[a.key] = sv.s1[i]; w.s1Active[a.key] = true; }
+        if (sv.s2 && sv.s2[i] != null) w.s2[a.key] = sv.s2[i];
+      });
+      if (sv.s2) w.pendelDone = true;
+      if (w.renderSliders) w.renderSliders();
+      if (w.drawWheel) w.drawWheel('wc1', w.s1, null);
+    } catch (e) { }
+  };
+  ifr.addEventListener('load', () => { herstel(); clearInterval(timer); timer = setInterval(kijk, 600); kijk(); });
+  ctx.onClose(() => { clearInterval(timer); cancelAnimationFrame(anim); cancelAnimationFrame(demoAnim); clearTimeout(demoTimer); });
+  if (state.wiel && state.wiel.soort) kies(state.wiel.soort);
+};
+
+/* ---------- dag 12: hoe wil jij dat 2027 voelt (jurken in beweging) ----------
+   Per filmpje: bestand, fragment (start/eind in seconden), stilstaand beeld (still) en uitsnede (pos).
+   Bestanden staan in /adventkalender/media/. Pas start, eind, still en pos aan als een fragment beter kan. */
+const BEWEGING = [
+  { src: '/adventkalender/media/jurk-veld.mp4', start: 1, end: 9, still: 4, pos: '50% 35%', naam: 'Eén' },
+  { src: '/adventkalender/media/jurk-zwart.mp4', start: 0, end: 8, still: 3, pos: '50% 30%', naam: 'Twee' },
+  { src: '/adventkalender/media/jurk-woestijn.mp4', start: 1, end: 10, still: 5, pos: '58% 55%', naam: 'Drie' }
+];
+ENG.beweging = (root, ctx) => {
+  const saved = state.beweging && typeof state.beweging === 'object' ? state.beweging : null;
+  let cur = saved && BEWEGING[saved.clip] ? saved.clip : 0;
+  root.innerHTML =
+    '<h2 class="sheet-title">Hoe wil jij dat 2027 voelt?</h2>' +
+    '<p class="sheet-intro">Denk nog eens aan je droom uit de visualisatie van dag 2. Kijk nog even terug, of doe hem nog een keer.</p>' +
+    '<p class="sheet-intro">Kijk naar de stof. Hoe hij glanst, valt en meebeweegt. Welke eigenschap wil jij meer in je jaar?</p>' +
+    '<div class="bw-atelier">' +
+      '<div class="bw-stage"><video class="bw-main" muted playsinline preload="auto" disablepictureinpicture></video>' +
+        '<button class="bw-play" type="button" aria-label="Speel af"><span></span></button>' +
+        '<p class="bw-miss" hidden>Dit filmpje volgt nog.</p><span class="bw-tag" hidden>Jouw keuze</span></div>' +
+      '<div class="bw-thumbs" role="group" aria-label="Kies een filmpje"></div>' +
+      '<button class="bw-kies" type="button">Deze kies ik</button>' +
+    '</div>' +
+    '<div class="bw-na" hidden>' +
+      '<div class="bw-still"><video muted playsinline preload="auto" tabindex="-1" aria-hidden="true"></video></div>' +
+      '<p class="bw-vraag">Wat wil jij hiervan meer in 2027?</p>' +
+      '<label class="bw-zin"><span>In 2027 wil ik meer</span><textarea rows="2" maxlength="200" aria-label="In 2027 wil ik meer …"></textarea></label>' +
+      '<button class="btn big bw-save" type="button">Bewaar bij je kompas</button>' +
+      '<p class="bw-note">Je woorden komen terug in je kompas op 24 december. Je kunt ook later nog een ander filmpje kiezen.</p>' +
+      '<button class="btn ghost big bw-done" type="button">Terug naar de kalender</button>' +
+    '</div>';
+  const vid = $('.bw-main', root), play = $('.bw-play', root), miss = $('.bw-miss', root), tag = $('.bw-tag', root);
+  const thumbs = $('.bw-thumbs', root), kies = $('.bw-kies', root), na = $('.bw-na', root);
+  const still = $('.bw-still video', root), ta = $('textarea', root);
+  if (saved && saved.woorden) ta.value = saved.woorden;
+  BEWEGING.forEach((c, i) => {
+    const b = h('button', 'bw-th'); b.type = 'button'; b.dataset.i = i;
+    b.setAttribute('aria-label', 'Filmpje ' + c.naam);
+    b.innerHTML = '<video muted playsinline preload="metadata" tabindex="-1" aria-hidden="true" src="' + c.src + '#t=' + c.still + '" style="object-position:' + c.pos + '"></video><i class="bw-tp" aria-hidden="true"></i><em class="bw-chk" aria-hidden="true">Jouw keuze</em>';
+    $('video', b).addEventListener('error', () => b.classList.add('leeg'));
+    b.addEventListener('click', () => { if (i !== cur) { cur = i; laad(false); } else if (vid.paused) start(); });
+    thumbs.appendChild(b);
+  });
+  function markeer() {
+    $$('.bw-th', thumbs).forEach((b, i) => { b.setAttribute('aria-pressed', String(i === cur)); b.classList.toggle('gekozen', !!state.beweging && state.beweging.clip === i); });
+    const gekozen = !!state.beweging && state.beweging.clip === cur;
+    tag.hidden = !gekozen;
+    kies.textContent = gekozen ? 'Gekozen' : state.beweging ? 'Kies deze in plaats daarvan' : 'Deze kies ik';
+    kies.classList.toggle('klaar', gekozen);
+  }
+  function laad(auto) {
+    const c = BEWEGING[cur];
+    vid.pause(); miss.hidden = true; vid.classList.remove('leeg');
+    vid.style.objectPosition = c.pos;
+    vid.src = c.src + '#t=' + c.start;
+    play.hidden = false; play.setAttribute('aria-label', 'Speel af');
+    markeer();
+    if (auto) start();
+  }
+  function start() {
+    const c = BEWEGING[cur];
+    if (vid.currentTime < c.start || vid.currentTime >= c.end) { try { vid.currentTime = c.start; } catch (e) { } }
+    const p = vid.play(); if (p && p.catch) p.catch(() => { play.hidden = false; });
+  }
+  vid.addEventListener('play', () => { play.hidden = true; });
+  vid.addEventListener('pause', () => { play.hidden = false; });
+  vid.addEventListener('timeupdate', () => { const c = BEWEGING[cur]; if (vid.currentTime >= c.end) { vid.pause(); try { vid.currentTime = c.start; } catch (e) { } } });
+  vid.addEventListener('ended', () => { try { vid.currentTime = BEWEGING[cur].start; } catch (e) { } });
+  vid.addEventListener('error', () => { if (vid.getAttribute('src')) { miss.hidden = false; vid.classList.add('leeg'); play.hidden = true; } });
+  play.addEventListener('click', start);
+  vid.addEventListener('click', () => { if (vid.paused) start(); else vid.pause(); });
+  function toonNa(scroll) {
+    const c = BEWEGING[state.beweging.clip];
+    still.style.objectPosition = c.pos;
+    still.src = c.src + '#t=' + c.still;
+    still.addEventListener('error', () => $('.bw-still', root).classList.add('leeg'), { once: true });
+    na.hidden = false;
+    if (scroll) { try { na.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); } catch (e) { } }
+  }
+  kies.addEventListener('click', () => {
+    if (state.beweging && state.beweging.clip === cur) return;
+    vid.pause();
+    state.beweging = { clip: cur, woorden: (state.beweging && state.beweging.woorden) || ta.value.trim(), dag: ctx.day };
+    bewaar(); markeer(); toonNa(true);
+  });
+  ta.addEventListener('input', () => { if (state.beweging) { state.beweging.woorden = ta.value.trim(); bewaar(); } });
+  $('.bw-save', root).addEventListener('click', () => {
+    const w = ta.value.trim();
+    if (!w) { toast('Schrijf eerst je woorden op.'); ta.focus(); return; }
+    state.beweging.woorden = w; bewaar(); ctx.finish(''); toast('Bewaard bij je kompas.');
+  });
+  $('.bw-done', root).addEventListener('click', closeSheet);
+  ctx.onClose(() => { try { vid.pause(); } catch (e) { } state.beweging && (state.beweging.woorden = ta.value.trim() || state.beweging.woorden); bewaar(); });
+  laad(false);
+  if (state.beweging) toonNa(false);
 };
 
 ENG.doe = (root, ctx) => {
@@ -2574,6 +2835,28 @@ ENG.finale = (root, ctx) => {
   if (k3) slides.push('<p class="eb">Verleden · heden · toekomst</p><p class="bigx sm">' + k3.kaart.map(esc).join(' · ') + '</p>' + kNote(k3) + '<p class="t">Deze kaarten trok je op ' + (k3.dag || 8) + ' december.</p>');
   if (kaart && !k1 && !k3) slides.push('<p class="eb">' + (kaart.length > 1 ? 'Jouw kaarten' : 'Jouw kaart') + '</p><p class="bigx sm">' + kaart.map(esc).join(' · ') + '</p><p class="t">Dit ' + (kaart.length > 1 ? 'zijn de woorden' : 'is het woord') + ' dat je op gevoel koos.</p>');
   if (kw) slides.push('<p class="eb">Jouw kernwaarden</p>' + (kw.geheugen ? '<p class="bigx sm">' + esc(kw.geheugen) + '</p>' : '') + (kw.zin ? '<p class="t"><i>' + esc(kw.zin) + '</i></p>' : '') + '<p class="t kwf">' + kw.woorden.map(w => '<b>' + esc(w) + '</b>').join(' · ') + '</p>' + (kw.zin ? '' : '<p class="t">Dit is wat voor jou zeer belangrijk is.</p>'));
+  const wl = state.wiel && state.wiel.laatst && state.wiel[state.wiel.laatst];
+  if (wl && (wl.s1 || wl.s2)) {
+    const sc = wl.namen.map((n, i) => {
+      const a = wl.s1 ? wl.s1[i] : null, b = wl.s2 ? wl.s2[i] : null;
+      return a != null && b != null ? (a + b) / 2 : (b != null ? b : a);
+    });
+    const geldig = sc.filter(v => v != null);
+    if (geldig.length) {
+      const laag = Math.min(...geldig);
+      const aandacht = wl.namen.filter((n, i) => sc[i] === laag).slice(0, 2);
+      const n = wl.namen.length;
+      const pt = vals => vals.map((v, i) => { const t = -Math.PI / 2 + (i + .5) * 2 * Math.PI / n, r = (v == null ? 5 : v) * 7; return (Math.cos(t) * r).toFixed(1) + ',' + (Math.sin(t) * r).toFixed(1); }).join(' ');
+      let svgW = '<svg class="wl-fin" viewBox="-80 -80 160 160" aria-hidden="true"><circle r="72" fill="none" stroke="rgba(212,175,106,.35)"/><circle r="36" fill="none" stroke="rgba(212,175,106,.18)"/>';
+      if (wl.s1) svgW += '<polygon points="' + pt(wl.s1) + '" fill="rgba(212,175,106,.16)" stroke="#d4af6a" stroke-width="1.6" stroke-linejoin="round"/>';
+      if (wl.s2) svgW += '<polygon points="' + pt(wl.s2) + '" fill="rgba(180,142,232,.14)" stroke="#b48ee8" stroke-width="1.6" stroke-linejoin="round"/>';
+      svgW += '<circle r="2.6" fill="#d4af6a"/></svg>';
+      slides.push('<p class="eb">Jouw wiel van ' + (wl.dag || 10) + ' december</p>' + svgW + '<p class="t">Hier mag in 2027 jouw aandacht naartoe:</p><p class="bigx sm">' + aandacht.map(esc).join(' · ') + '</p>');
+    }
+  }
+  const bw = state.beweging && state.beweging.woorden && BEWEGING[state.beweging.clip] ? state.beweging : null;
+  const bwDag = gifts.find(d => DAYS[d].type === 'beweging');
+  if (bw) slides.push('<p class="eb">Zo wil jij dat 2027 voelt</p><div class="bw-fin"><video muted playsinline preload="auto" tabindex="-1" aria-hidden="true" style="object-position:' + BEWEGING[bw.clip].pos + '" src="' + BEWEGING[bw.clip].src + '#t=' + BEWEGING[bw.clip].still + '"></video></div><p class="bigx it">“In 2027 wil ik meer ' + esc(bw.woorden.replace(/^in 2027 wil ik meer\s*/i, '').replace(/\.$/, '')) + '.”</p><p class="t">Dit schreef je ' + (bwDag ? 'op ' + bwDag + ' december' : 'in december') + ', bij de stof die je koos.</p>');
   if (state.droomnote) slides.push('<p class="eb">Jouw droom van 3 december</p><p class="bigx it">“' + esc(state.droomnote) + '”</p><p class="t">' + (state.droomwoord ? 'Dit schreef je op bij ' + esc(state.droomwoord) + '.' : 'Weet je nog dat je dit schreef?') + '</p>');
   if (brein || weer) slides.push('<p class="eb">Zo klonken je dagen</p>' + (brein ? '<p class="bigx it">“' + esc(brein) + '”</p>' : '') + (weer ? '<p class="t">Het weer van je dag: ' + esc(weer.toLowerCase()) + '.</p>' : ''));
   const bergV = state.berg && Array.isArray(state.berg.vlaggen) ? state.berg.vlaggen : [];
