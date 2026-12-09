@@ -1163,3 +1163,46 @@
 .wl-demo{margin:6px 0 18px;padding:12px 10px 6px;border:1px solid rgba(212,175,106,.35);border-radius:14px;background:rgba(11,7,18,.45)}
 .wl-demo svg{display:block;width:100%;height:auto}
 .wl-fin{display:block;width:170px;height:170px;margin:6px auto 10px}
+
+/* ---------- stoffen-luikje: zeven stoffen ---------- */
+.bw-kop{display:block;width:calc(100% + 12px);margin:-4px -6px 18px;border-radius:6px;box-shadow:0 0 0 1px rgba(212,175,106,.7),0 12px 28px rgba(0,0,0,.35)}
+.bw-naam{margin:14px 2px 4px;font-family:var(--display);font-size:24px;color:#5b2a8a}
+.bw-tekst{margin:0 2px;font-size:15.5px;line-height:1.65;color:#3a2338}
+.bw-thumbs{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 6px;margin-top:16px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;grid-template-columns:none}
+.bw-th{flex:0 0 74px;aspect-ratio:auto;border:0;background:none;padding:0;overflow:visible;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:44px}
+.bw-ti{position:relative;display:block;width:74px;height:96px;border-radius:3px;overflow:hidden;border:1px solid rgba(160,128,70,.45);background:#e9dfcf}
+.bw-ti img{width:100%;height:100%;object-fit:cover;display:block}
+.bw-tn{font-size:12px;color:#5a4636;letter-spacing:.02em}
+.bw-th[aria-pressed="true"]{border:0;box-shadow:none}
+.bw-th[aria-pressed="true"] .bw-ti{border:2px solid #7B2FBE;box-shadow:0 0 0 2px #E9CF8E}
+.bw-th[aria-pressed="true"] .bw-tn{color:#5b2a8a;font-weight:600}
+.bw-th .bw-chk{display:none;position:absolute;right:4px;top:4px;left:auto;width:20px;height:20px;padding:0;border-radius:50%;background:#7B2FBE;color:#fff;font-style:normal;font-size:12px;line-height:20px;text-align:center;border:1px solid #E9CF8E}
+.bw-th.gekozen .bw-chk{display:block}
+.bw-still{position:relative;aspect-ratio:16/10}
+.bw-still img{width:100%;height:100%;object-fit:cover;display:block}
+.bw-still span{position:absolute;left:10px;bottom:10px;background:rgba(246,239,227,.92);color:#5b2a8a;font-family:var(--display);font-size:16px;padding:4px 12px;border-radius:999px}
+.bw-ta{display:block;width:100%;box-sizing:border-box;margin:4px 0 6px;padding:12px 14px;border-radius:4px;border:1px solid rgba(212,175,106,.7);background:#F6EFE3;color:#2b1630;font-family:Inter,system-ui,sans-serif;font-size:17px;line-height:1.5;resize:vertical}
+.bw-ta:focus{outline:2px solid #7B2FBE;outline-offset:2px}
+.bw-fin img{width:100%;height:100%;object-fit:cover;display:block}
+
+.bw-vr{margin:-4px 0 16px;font-family:var(--display);font-style:italic;font-size:21px;line-height:1.3;color:var(--gold-hi)}
+
+/* ---------- droomanker: stoffen als kaarten om op te schuiven ---------- */
+.bw-at{margin:18px -20px 0;padding:6px 0 18px}
+.bw-car{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px calc(50% - 115px) 22px;scrollbar-width:none;-webkit-overflow-scrolling:touch;outline:none}
+.bw-car::-webkit-scrollbar{display:none}
+.bw-card{flex:0 0 230px;height:330px;scroll-snap-align:center;position:relative;border-radius:10px;overflow:hidden;border:0;padding:0;background:#2a1238;cursor:pointer;box-shadow:0 0 0 1px rgba(233,207,142,.55),0 18px 36px rgba(0,0,0,.5);transform-origin:50% 60%;transition:box-shadow .3s}
+.bw-card video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.bw-card::before{content:"";position:absolute;inset:7px;border:1px solid rgba(246,239,227,.55);border-radius:6px;z-index:2;pointer-events:none}
+.bw-card::after{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(to top,rgba(21,10,42,.85),transparent);z-index:1}
+.bw-cn{position:absolute;left:0;right:0;bottom:22px;z-index:3;text-align:center;font-family:var(--display);font-size:25px;color:#f6ecd6;letter-spacing:.02em}
+.bw-card.mid{box-shadow:0 0 0 2px #E9CF8E,0 22px 44px rgba(0,0,0,.55)}
+.bw-ctag{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:3;background:#7B2FBE;color:#fff;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;padding:5px 11px;border-radius:999px;border:1px solid #E9CF8E;display:none;white-space:nowrap}
+.bw-card.gek .bw-ctag{display:block}
+.bw-nav{display:flex;justify-content:center;align-items:center;gap:18px;margin-top:-4px}
+.bw-nav button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(212,175,106,.6);background:rgba(11,7,18,.35);color:var(--gold-hi);font-size:18px;cursor:pointer}
+.bw-dots{display:flex;gap:7px}.bw-dots i{width:6px;height:6px;border-radius:50%;background:rgba(235,207,146,.3)}.bw-dots i.on{background:var(--gold-hi)}
+.bw-uitleg{margin:16px 20px 0;padding:16px 18px 18px;background:#F6EFE3;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(212,175,106,.9),inset 0 0 0 6px #F6EFE3,inset 0 0 0 7px rgba(212,175,106,.45)}
+.bw-uitleg .bw-naam{margin:0 0 4px}
+.bw-uitleg .bw-tekst{margin:0;min-height:8.2em}
+@media (prefers-reduced-motion:reduce){.bw-card{transform:none!important}}

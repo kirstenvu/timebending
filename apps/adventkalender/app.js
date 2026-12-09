@@ -113,12 +113,11 @@ const DAYS = {
   8: { type: 'kaarten', title: 'Kies een kaart', intro: 'Tik op de kaart die je roept.' },
   9: { type: 'whitney', title: 'De mooiste liefde begint bij jezelf', intro: '', noHead: true },
   10: { type: 'wiel', title: 'Wheel of Life', intro: '', noHead: true },
-  11: { type: 'minute', dance: true, title: 'Dans de minuut', intro: 'Zet muziek op of neurie iets. Beweeg een minuut en druk op stop als jij vindt dat hij voorbij is.',
-       why: 'Dansen schat je minuut anders dan wachten. Je lijf heeft een eigen klok.' },
-  12: { type: 'beweging', title: 'Hoe wil jij dat 2027 voelt?', intro: '', noHead: true, noAfter: true },
-  13: { type: 'overgave', title: 'Overgave', intro: '', noHead: true },
-  14: { type: 'rad', title: 'Durf groot te dromen.', noHead: true,
+  11: { type: 'beweging', title: 'Jouw droomanker', intro: '', noHead: true, noAfter: true },
+  12: { type: 'rad', title: 'Durf groot te dromen.', noHead: true,
        why: 'Het gevoel achter een droom kun je los van de omstandigheden al oproepen. Wat je vandaag al voelt, bepaalt wat je morgen aantrekt.' },
+  13: { type: 'overgave', title: 'Overgave', intro: '', noHead: true },
+  14: { type: 'doe', title: 'Zelfde leven, zelfde agenda, totaal anders', intro: 'TODO: nog uit te werken (haar clip uit de les Mindset).' },
   15: { type: 'doe', title: 'Weerstand verzachten', intro: 'TODO: nog te schrijven, eigen versie van de 10 zinnen om weerstand te verzachten.' },
   16: { type: 'kies', title: 'Wat je brein hoort', intro: 'Kies het zinnetje dat je vandaag tegen jezelf zegt.',
         opts: [
@@ -1436,88 +1435,94 @@ ENG.wiel = (root, ctx) => {
   if (state.wiel && state.wiel.soort) kies(state.wiel.soort);
 };
 
-/* ---------- dag 12: hoe wil jij dat 2027 voelt (jurken in beweging) ----------
-   Per filmpje: bestand, fragment (start/eind in seconden), stilstaand beeld (still) en uitsnede (pos).
-   Bestanden staan in /adventkalender/media/. Pas start, eind, still en pos aan als een fragment beter kan. */
-const BEWEGING = [
-  { src: '/adventkalender/media/jurk-veld.mp4', start: 1, end: 9, still: 4, pos: '50% 35%', naam: 'Eén' },
-  { src: '/adventkalender/media/jurk-zwart.mp4', start: 0, end: 8, still: 3, pos: '50% 30%', naam: 'Twee' },
-  { src: '/adventkalender/media/jurk-woestijn.mp4', start: 1, end: 10, still: 5, pos: '58% 55%', naam: 'Drie' }
+/* ---------- hoe wil jij dat 2027 voelt (zeven stoffen in beweging) ----------
+   Per stof: video en stilstaand beeld in /adventkalender/media/stof/, de tekst eronder, en de afspeelsnelheid. */
+const STOFFEN = [
+  { k: 'voile', naam: 'Voile', tekst: 'Voile is zo licht dat een zuchtje wind er al beweging in brengt. Het licht schijnt erdoorheen en waar twee laagjes over elkaar vallen, wordt de kleur net iets dieper. Zelfs in een volle plooi houdt voile iets luchtigs. Alsof er tussen de laagjes nog een beetje wind is blijven hangen.' },
+  { k: 'satijn', naam: 'Satijn', tekst: 'Satijn valt soepel en heeft een glans die met de stof meereist. Til een plooi een klein stukje op en het licht glijdt van de ene kant naar de andere. Een eenvoudig lint krijgt zo al iets feestelijks. Dat is het mooie van satijn: de glans zit er al in. Eén kleine beweging haalt hem tevoorschijn.' },
+  { k: 'tule', naam: 'Tule', tekst: 'Eén laagje tule is zo fijn dat je er haast doorheen kijkt: een netje van piepkleine gaatjes, licht als een ademtocht. Leg er een tweede laagje op, en nog één, en nog één. Dan ontstaat er een rok die uit zichzelf rechtop staat. Hetzelfde fijne netje, en nu met stevigheid.' },
+  { k: 'pailletten', naam: 'Pailletten', tekst: 'Pailletten kunnen niet stilzitten. Bij de kleinste beweging vangt elk plaatje het licht en kaatst het terug. Het twinkelt, springt en speelt. De schittering blijft ook niet op de stof: kleine lichtjes spelen over de muur, het plafond en de mensen eromheen.' },
+  { k: 'fluweel', naam: 'Fluweel', tekst: 'Dik fluweel heeft iets koninklijks. Het valt in rijke, zware plooien en is tegelijk zo zacht dat je er haast vanzelf met je hand overheen strijkt. Onder je vingers verandert de kleur van licht naar diepdonker. Alsof er in die ene stof nog een tweede kleur verborgen zit.' },
+  { k: 'linnen', naam: 'Linnen', tekst: 'Bij linnen kun je de draadjes volgen. Hier is er eentje wat dikker, daar loopt er een klein bobbeltje door de stof. En dan die kreukels. Een opgestroopte mouw, een middag in de zon, een lange rit naar huis. Linnen draagt de dag met zich mee en wordt daar alleen maar mooier van. Alsof het gaandeweg steeds meer eigen wordt.' },
+  { k: 'zijde', naam: 'Zijde', tekst: 'Sommige jurken hoor je al voordat je ze ziet. Zijde ritselt bij elke stap. De rok staat in volle plooien en vangt het licht. Ga je er een avond in zitten, dan komen er ook kreukels in. En juist op het scherpe randje van zo’n kreuk verschijnt soms het mooiste streepje licht.' }
 ];
+const stofUrl = (k, ext) => '/adventkalender/media/stof/' + k + '.' + ext;
 ENG.beweging = (root, ctx) => {
-  const saved = state.beweging && typeof state.beweging === 'object' ? state.beweging : null;
-  let cur = saved && BEWEGING[saved.clip] ? saved.clip : 0;
+  const saved = state.beweging && state.beweging.stof && STOFFEN.some(s => s.k === state.beweging.stof) ? state.beweging : null;
+  if (!saved) state.beweging = null;
+  let cur = saved ? STOFFEN.findIndex(s => s.k === saved.stof) : 0;
   root.innerHTML =
-    '<h2 class="sheet-title">Hoe wil jij dat 2027 voelt?</h2>' +
+    '<img class="bw-kop" src="/adventkalender/media/stoffen-kop.jpg" alt="" aria-hidden="true">' +
+    '<h2 class="sheet-title">Jouw droomanker</h2>' +
+    '<p class="bw-vr">Hoe wil jij dat 2027 voelt?</p>' +
     '<p class="sheet-intro">Denk nog eens aan je droom uit de visualisatie van dag 2. Kijk nog even terug, of doe hem nog een keer.</p>' +
-    '<p class="sheet-intro">Kijk naar de stof. Hoe hij glanst, valt en meebeweegt. Welke eigenschap wil jij meer in je jaar?</p>' +
-    '<div class="bw-atelier">' +
-      '<div class="bw-stage"><video class="bw-main" muted playsinline preload="auto" disablepictureinpicture></video>' +
-        '<button class="bw-play" type="button" aria-label="Speel af"><span></span></button>' +
-        '<p class="bw-miss" hidden>Dit filmpje volgt nog.</p><span class="bw-tag" hidden>Jouw keuze</span></div>' +
-      '<div class="bw-thumbs" role="group" aria-label="Kies een filmpje"></div>' +
-      '<button class="bw-kies" type="button">Deze kies ik</button>' +
+    '<p class="sheet-intro">Bekijk de zeven stoffen. Welke stof heeft iets waarvan jij in 2027 meer zou willen? Kies er één.</p>' +
+    '<div class="bw-at">' +
+      '<div class="bw-car" aria-label="Stoffen, veeg opzij" tabindex="0"></div>' +
+      '<div class="bw-nav"><button class="bw-prev" type="button" aria-label="Vorige stof">&larr;</button><span class="bw-dots"></span><button class="bw-next" type="button" aria-label="Volgende stof">&rarr;</button></div>' +
+      '<div class="bw-uitleg"><p class="bw-naam"></p><p class="bw-tekst"></p><button class="bw-kies" type="button">Deze kies ik</button></div>' +
     '</div>' +
     '<div class="bw-na" hidden>' +
-      '<div class="bw-still"><video muted playsinline preload="auto" tabindex="-1" aria-hidden="true"></video></div>' +
-      '<p class="bw-vraag">Wat wil jij hiervan meer in 2027?</p>' +
-      '<label class="bw-zin"><span>In 2027 wil ik meer</span><textarea rows="2" maxlength="200" aria-label="In 2027 wil ik meer …"></textarea></label>' +
+      '<div class="bw-still"><img alt=""><span></span></div>' +
+      '<p class="bw-vraag">Wat heeft deze stof in zich waarvan jij in 2027 meer wilt ervaren?</p>' +
+      '<textarea class="bw-ta" rows="3" maxlength="300" aria-label="Wat heeft deze stof in zich waarvan jij in 2027 meer wilt ervaren?"></textarea>' +
       '<button class="btn big bw-save" type="button">Bewaar bij je kompas</button>' +
-      '<p class="bw-note">Je woorden komen terug in je kompas op 24 december. Je kunt ook later nog een ander filmpje kiezen.</p>' +
+      '<p class="bw-note">Je woorden komen terug in je kompas op 24 december. Je kunt ook later nog een andere stof kiezen.</p>' +
       '<button class="btn ghost big bw-done" type="button">Terug naar de kalender</button>' +
     '</div>';
-  const vid = $('.bw-main', root), play = $('.bw-play', root), miss = $('.bw-miss', root), tag = $('.bw-tag', root);
-  const thumbs = $('.bw-thumbs', root), kies = $('.bw-kies', root), na = $('.bw-na', root);
-  const still = $('.bw-still video', root), ta = $('textarea', root);
+  const car = $('.bw-car', root), kies = $('.bw-kies', root), na = $('.bw-na', root), ta = $('.bw-ta', root), dots = $('.bw-dots', root);
   if (saved && saved.woorden) ta.value = saved.woorden;
-  BEWEGING.forEach((c, i) => {
-    const b = h('button', 'bw-th'); b.type = 'button'; b.dataset.i = i;
-    b.setAttribute('aria-label', 'Filmpje ' + c.naam);
-    b.innerHTML = '<video muted playsinline preload="metadata" tabindex="-1" aria-hidden="true" src="' + c.src + '#t=' + c.still + '" style="object-position:' + c.pos + '"></video><i class="bw-tp" aria-hidden="true"></i><em class="bw-chk" aria-hidden="true">Jouw keuze</em>';
-    $('video', b).addEventListener('error', () => b.classList.add('leeg'));
-    b.addEventListener('click', () => { if (i !== cur) { cur = i; laad(false); } else if (vid.paused) start(); });
-    thumbs.appendChild(b);
+  STOFFEN.forEach((s, i) => {
+    const c = h('button', 'bw-card'); c.type = 'button'; c.setAttribute('aria-label', s.naam);
+    c.innerHTML = '<video muted playsinline loop preload="metadata" disablepictureinpicture poster="' + stofUrl(s.k, 'jpg') + '" src="' + stofUrl(s.k, 'mp4') + '"></video><span class="bw-ctag">Jouw keuze</span><span class="bw-cn"></span>';
+    $('.bw-cn', c).textContent = s.naam;
+    c.addEventListener('click', () => naar(i));
+    car.appendChild(c); dots.appendChild(h('i'));
   });
+  const cards = [...car.children];
+  function naar(i, snel) {
+    i = Math.max(0, Math.min(cards.length - 1, i));
+    const r = car.getBoundingClientRect(), cr = cards[i].getBoundingClientRect();
+    car.scrollBy({ left: (cr.left + cr.width / 2) - (r.left + r.width / 2), behavior: snel || reduce ? 'auto' : 'smooth' });
+  }
+  $('.bw-prev', root).addEventListener('click', () => naar(cur - 1));
+  $('.bw-next', root).addEventListener('click', () => naar(cur + 1));
+  car.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') naar(cur - 1); if (e.key === 'ArrowRight') naar(cur + 1); });
   function markeer() {
-    $$('.bw-th', thumbs).forEach((b, i) => { b.setAttribute('aria-pressed', String(i === cur)); b.classList.toggle('gekozen', !!state.beweging && state.beweging.clip === i); });
-    const gekozen = !!state.beweging && state.beweging.clip === cur;
-    tag.hidden = !gekozen;
-    kies.textContent = gekozen ? 'Gekozen' : state.beweging ? 'Kies deze in plaats daarvan' : 'Deze kies ik';
+    cards.forEach((c, i) => { c.classList.toggle('mid', i === cur); c.classList.toggle('gek', !!state.beweging && state.beweging.stof === STOFFEN[i].k); });
+    [...dots.children].forEach((d, i) => d.classList.toggle('on', i === cur));
+    const gekozen = !!state.beweging && state.beweging.stof === STOFFEN[cur].k;
+    kies.textContent = gekozen ? 'Gekozen' : state.beweging ? 'Kies ' + STOFFEN[cur].naam.toLowerCase() + ' in plaats daarvan' : 'Deze kies ik';
     kies.classList.toggle('klaar', gekozen);
   }
-  function laad(auto) {
-    const c = BEWEGING[cur];
-    vid.pause(); miss.hidden = true; vid.classList.remove('leeg');
-    vid.style.objectPosition = c.pos;
-    vid.src = c.src + '#t=' + c.start;
-    play.hidden = false; play.setAttribute('aria-label', 'Speel af');
+  let raf = 0, alive = true;
+  function vorm() {
+    raf = 0; if (!alive) return;
+    const r = car.getBoundingClientRect(), mid = r.left + r.width / 2; let best = cur, bd = 1e9;
+    cards.forEach((c, i) => {
+      const cr = c.getBoundingClientRect(), d = (cr.left + cr.width / 2 - mid) / (c.offsetWidth + 14);
+      const ad = Math.abs(d), a = Math.min(ad, 1), dc = Math.max(-1.4, Math.min(1.4, d));
+      c.style.transform = reduce ? '' : 'scale(' + (1 - a * 0.13).toFixed(3) + ') rotateY(' + (-dc * 7).toFixed(1) + 'deg)';
+      c.style.opacity = (1 - a * 0.35).toFixed(2);
+      const v = $('video', c);
+      if (ad < 1.6) { if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => { }); } } else if (!v.paused) v.pause();
+      if (ad < bd) { bd = ad; best = i; }
+    });
+    if (best !== cur || !$('.bw-naam', root).textContent) { cur = best; $('.bw-naam', root).textContent = STOFFEN[cur].naam; $('.bw-tekst', root).textContent = STOFFEN[cur].tekst; }
     markeer();
-    if (auto) start();
   }
-  function start() {
-    const c = BEWEGING[cur];
-    if (vid.currentTime < c.start || vid.currentTime >= c.end) { try { vid.currentTime = c.start; } catch (e) { } }
-    const p = vid.play(); if (p && p.catch) p.catch(() => { play.hidden = false; });
-  }
-  vid.addEventListener('play', () => { play.hidden = true; });
-  vid.addEventListener('pause', () => { play.hidden = false; });
-  vid.addEventListener('timeupdate', () => { const c = BEWEGING[cur]; if (vid.currentTime >= c.end) { vid.pause(); try { vid.currentTime = c.start; } catch (e) { } } });
-  vid.addEventListener('ended', () => { try { vid.currentTime = BEWEGING[cur].start; } catch (e) { } });
-  vid.addEventListener('error', () => { if (vid.getAttribute('src')) { miss.hidden = false; vid.classList.add('leeg'); play.hidden = true; } });
-  play.addEventListener('click', start);
-  vid.addEventListener('click', () => { if (vid.paused) start(); else vid.pause(); });
+  const opnieuw = () => { if (!raf) raf = requestAnimationFrame(vorm); };
+  car.addEventListener('scroll', opnieuw, { passive: true });
+  addEventListener('resize', opnieuw);
   function toonNa(scroll) {
-    const c = BEWEGING[state.beweging.clip];
-    still.style.objectPosition = c.pos;
-    still.src = c.src + '#t=' + c.still;
-    still.addEventListener('error', () => $('.bw-still', root).classList.add('leeg'), { once: true });
+    const s = STOFFEN.find(x => x.k === state.beweging.stof);
+    $('.bw-still img', root).src = stofUrl(s.k, 'jpg'); $('.bw-still span', root).textContent = s.naam;
     na.hidden = false;
     if (scroll) { try { na.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); } catch (e) { } }
   }
   kies.addEventListener('click', () => {
-    if (state.beweging && state.beweging.clip === cur) return;
-    vid.pause();
-    state.beweging = { clip: cur, woorden: (state.beweging && state.beweging.woorden) || ta.value.trim(), dag: ctx.day };
+    if (state.beweging && state.beweging.stof === STOFFEN[cur].k) return;
+    state.beweging = { stof: STOFFEN[cur].k, woorden: (state.beweging && state.beweging.woorden) || ta.value.trim(), dag: ctx.day };
     bewaar(); markeer(); toonNa(true);
   });
   ta.addEventListener('input', () => { if (state.beweging) { state.beweging.woorden = ta.value.trim(); bewaar(); } });
@@ -1527,9 +1532,14 @@ ENG.beweging = (root, ctx) => {
     state.beweging.woorden = w; bewaar(); ctx.finish(''); toast('Bewaard bij je kompas.');
   });
   $('.bw-done', root).addEventListener('click', closeSheet);
-  ctx.onClose(() => { try { vid.pause(); } catch (e) { } state.beweging && (state.beweging.woorden = ta.value.trim() || state.beweging.woorden); bewaar(); });
-  laad(false);
+  ctx.onClose(() => {
+    alive = false; removeEventListener('resize', opnieuw);
+    cards.forEach(c => { try { $('video', c).pause(); } catch (e) { } });
+    if (state.beweging && ta.value.trim()) state.beweging.woorden = ta.value.trim(); bewaar();
+  });
   if (state.beweging) toonNa(false);
+  requestAnimationFrame(() => { naar(cur, true); vorm(); });
+  setTimeout(vorm, 400);
 };
 
 ENG.doe = (root, ctx) => {
@@ -2860,9 +2870,9 @@ ENG.finale = (root, ctx) => {
       slides.push('<p class="eb">Jouw wiel van ' + (wl.dag || 10) + ' december</p>' + svgW + '<p class="t">Hier mag in 2027 jouw aandacht naartoe:</p><p class="bigx sm">' + aandacht.map(esc).join(' · ') + '</p>');
     }
   }
-  const bw = state.beweging && state.beweging.woorden && BEWEGING[state.beweging.clip] ? state.beweging : null;
+  const bw = state.beweging && state.beweging.woorden ? STOFFEN.find(x => x.k === state.beweging.stof) : null;
   const bwDag = gifts.find(d => DAYS[d].type === 'beweging');
-  if (bw) slides.push('<p class="eb">Zo wil jij dat 2027 voelt</p><div class="bw-fin"><video muted playsinline preload="auto" tabindex="-1" aria-hidden="true" style="object-position:' + BEWEGING[bw.clip].pos + '" src="' + BEWEGING[bw.clip].src + '#t=' + BEWEGING[bw.clip].still + '"></video></div><p class="bigx it">“In 2027 wil ik meer ' + esc(bw.woorden.replace(/^in 2027 wil ik meer\s*/i, '').replace(/\.$/, '')) + '.”</p><p class="t">Dit schreef je ' + (bwDag ? 'op ' + bwDag + ' december' : 'in december') + ', bij de stof die je koos.</p>');
+  if (bw) slides.push('<p class="eb">Zo wil jij dat 2027 voelt</p><div class="bw-fin"><img src="/adventkalender/media/stof/' + bw.k + '.jpg" alt=""></div><p class="bigx sm">' + esc(bw.naam) + '</p><p class="t"><i>“' + esc(state.beweging.woorden) + '”</i></p><p class="t">Dit schreef je ' + (bwDag ? 'op ' + bwDag + ' december' : 'in december') + '.</p>');
   if (state.droomnote) slides.push('<p class="eb">Jouw droom van 3 december</p><p class="bigx it">“' + esc(state.droomnote) + '”</p><p class="t">' + (state.droomwoord ? 'Dit schreef je op bij ' + esc(state.droomwoord) + '.' : 'Weet je nog dat je dit schreef?') + '</p>');
   if (brein || weer) slides.push('<p class="eb">Zo klonken je dagen</p>' + (brein ? '<p class="bigx it">“' + esc(brein) + '”</p>' : '') + (weer ? '<p class="t">Het weer van je dag: ' + esc(weer.toLowerCase()) + '.</p>' : ''));
   const bergV = state.berg && Array.isArray(state.berg.vlaggen) ? state.berg.vlaggen : [];
