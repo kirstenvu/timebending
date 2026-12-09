@@ -1371,7 +1371,13 @@ ENG.wiel = (root, ctx) => {
     };
     demoAnim = requestAnimationFrame(stap);
   };
-  demo();
+  let demoWacht = setInterval(() => {
+    const sh = ctx.sheet, r = demoSvg.getBoundingClientRect();
+    const bezig = sh && (sh.classList.contains('unwrapping') || !sh.classList.contains('show'));
+    if (bezig || r.bottom < 0 || r.top > innerHeight) return;
+    clearInterval(demoWacht); demoWacht = null;
+    demoTimer = setTimeout(demo, 400);
+  }, 150);
 
   const kijk = () => {
     let w, doc;
@@ -1426,7 +1432,7 @@ ENG.wiel = (root, ctx) => {
     } catch (e) { }
   };
   ifr.addEventListener('load', () => { herstel(); clearInterval(timer); timer = setInterval(kijk, 600); kijk(); });
-  ctx.onClose(() => { clearInterval(timer); cancelAnimationFrame(anim); cancelAnimationFrame(demoAnim); clearTimeout(demoTimer); });
+  ctx.onClose(() => { clearInterval(timer); cancelAnimationFrame(anim); cancelAnimationFrame(demoAnim); clearTimeout(demoTimer); clearInterval(demoWacht); });
   if (state.wiel && state.wiel.soort) kies(state.wiel.soort);
 };
 
