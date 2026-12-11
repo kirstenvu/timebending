@@ -863,7 +863,7 @@ ENG.contrast = (root, ctx) => {
     '<span class="cn-slot" aria-live="off"></span><span class="cn-end in">' + esc(END) + '</span></span></button>';
   const more = document.createElement('div');
   more.className = 'cn-more';
-  more.innerHTML = '<p>Je herkent licht pas door donker, en rust pas door drukte. Zonder tegenpool verdwijnt het referentiepunt, en daarmee verdwijnt ook het zicht op wat goed is. Dat geldt voor je hele leven, voor verdriet en geluk, somber en blij, druk en rust, saai en inspirerend, makkelijk en moeilijk, snel en langzaam.</p><a class="cn-more-link" href="' + (BLOG_URL || '#') + '"' + (BLOG_URL ? ' target="_blank" rel="noopener"' : '') + '>Lees verder op het blog <span aria-hidden="true">→</span></a>';
+  more.innerHTML = '<p>Je herkent licht pas door donker, en rust pas door drukte. Zonder tegenpool verdwijnt het referentiepunt, en daarmee verdwijnt ook het zicht op wat goed is. Dat geldt voor je hele leven, voor verdriet en geluk, somber en blij, druk en rust, saai en inspirerend, makkelijk en moeilijk, snel en langzaam. <a class="cn-more-link" href="' + (BLOG_URL || '#') + '"' + (BLOG_URL ? ' target="_blank" rel="noopener"' : '') + '>meer…</a></p>';
   root.appendChild(more);
   $('.cn-more-link', more).addEventListener('click', e => { if (!BLOG_URL) { e.preventDefault(); toast('De link naar het blog volgt nog'); } });
   const card = $('.cn-card', root), ph = $('.cn-ph', root), slot = $('.cn-slot', root);
@@ -975,7 +975,7 @@ ENG.context = (root, ctx) => {
     '<span class="cn-slot" aria-live="off"></span><span class="cn-end in">' + esc(END) + '</span></span></button>';
   const more = document.createElement('div');
   more.className = 'cn-more';
-  more.innerHTML = '<p>“Je lijf leert herkennen wat er gevraagd wordt door een vast signaal, steeds op precies dezelfde manier herhaald. Je lijf schakelt vanzelf.”</p><a class="cn-more-link" href="' + (BLOG_URL || '#') + '"' + (BLOG_URL ? ' target="_blank" rel="noopener"' : '') + '>Lees verder op het blog <span aria-hidden="true">→</span></a>';
+  more.innerHTML = '<p>“Je lijf leert herkennen wat er gevraagd wordt door een vast signaal, steeds op precies dezelfde manier herhaald. Je lijf schakelt vanzelf.” <a class="cn-more-link" href="' + (BLOG_URL || '#') + '"' + (BLOG_URL ? ' target="_blank" rel="noopener"' : '') + '>meer…</a></p>';
   root.appendChild(more);
   $('.cn-more-link', more).addEventListener('click', e => { if (!BLOG_URL) { e.preventDefault(); toast('De link naar het blog volgt nog'); } });
   const card = $('.cn-card', root), ph = $('.cn-ph', root), slot = $('.cn-slot', root);
@@ -1015,57 +1015,41 @@ ENG.context = (root, ctx) => {
 };
 
 ENG.overgave = (root, ctx) => {
-  const BLOG_URL = '';
-  const PAIRS = [['Vasthouden', 'loslaten'], ['Sturen', 'stromen'], ['Moeten', 'mogen'], ['Dichtknijpen', 'open handen'], ['Haast', 'vertrouwen'], ['Zelf doen', 'laten gebeuren']];
-  const END = 'Het komt, zodra jij het laat.';
+  const BLOG_URL = 'https://www.meavia.nu/overgave';
+  const LINES = ['Je weet waar je naartoe wilt.', 'Je voelt wat klopt.', 'En je neemt actie.', 'Maar hoe het precies loopt, laat je los.'];
+  const END = 'Zonder te duwen of te trekken kan alles ontstaan.';
   let alive = true, timers = [], busy = false, finished = false;
   ctx.onClose(() => { alive = false; timers.forEach(clearTimeout); });
   const later = (fn, ms) => { timers.push(setTimeout(() => { if (alive) fn(); }, ms)); };
   root.innerHTML =
-    '<button class="cn-card ovg" type="button" aria-label="Overgave. Overgave geeft je resultaat de ruimte om te komen. Tik om de kaart nog een keer te zien.">' +
+    '<button class="cn-card ovg" type="button" aria-label="Overgave is geen opgeven. ' + esc(LINES.join(' ')) + ' ' + esc(END) + '">' +
     '<span class="cn-ph"></span><span class="cn-shade"></span>' +
     '<i class="gc a"></i><i class="gc b"></i><i class="gc c"></i><i class="gc d"></i>' +
     '<span class="cn-txt">' +
-    '<span class="cn-line">Overgave geeft je resultaat de ruimte om te komen.</span><span class="cn-rule"></span>' +
+    '<span class="cn-line">Overgave is geen opgeven.</span><span class="cn-rule"></span>' +
     '<span class="cn-slot" aria-live="off"></span><span class="cn-end in">' + esc(END) + '</span></span></button>';
   const more = document.createElement('div');
   more.className = 'cn-more';
-  more.innerHTML = '<p>Overgave is geen opgeven. Het is bewegen zonder alles te willen vastzetten of sturen, zodat wat jij in gang zet de ruimte krijgt om door te werken naar het resultaat.</p>' + (BLOG_URL ? '<a class="cn-more-link" href="' + BLOG_URL + '" target="_blank" rel="noopener">Lees verder op het blog <span aria-hidden="true">→</span></a>' : '');
+  more.innerHTML = '<p>Dat zit zo: overgave is een manier van bewegen waarin je niet alles probeert vast te zetten of te beheersen. Je weet waar je naartoe beweegt. Je voelt wat klopt. En je neemt actie. Maar je laat los hoe het precies loopt. Dat is iets anders dan meteen alles loslaten, stilvallen en lekker achteroverleunen tot er iets gebeurt. Het is stoppen met het willen beheersen van elk detail. <a class="cn-more-link" href="' + BLOG_URL + '" target="_blank" rel="noopener">meer…</a></p>';
   root.appendChild(more);
-  const link = $('.cn-more-link', more); if (link) link.addEventListener('click', e => { if (!BLOG_URL) { e.preventDefault(); toast('De link naar het blog volgt nog'); } });
-  const card = $('.cn-card', root), ph = $('.cn-ph', root), slot = $('.cn-slot', root);
-  const grey = () => { };
-  function showEnd() {
-    slot.innerHTML = '';
-    busy = false;
-    if (!finished) { finished = true; ctx.finish(''); }
-  }
+  const card = $('.cn-card', root), slot = $('.cn-slot', root);
+  function done() { slot.innerHTML = ''; busy = false; if (!finished) { finished = true; ctx.finish(''); } }
   function run() {
     if (busy) return; busy = true;
     timers.forEach(clearTimeout); timers = [];
     slot.innerHTML = '';
-    if (reduce) {
-      grey(1);
-      slot.innerHTML = '<span class="cn-all">' + PAIRS.map(p => esc(p[0]) + ' en ' + esc(p[1])).join('. ') + '.</span>';
-      later(showEnd, 50); return;
-    }
-    ph.style.transition = 'none'; grey(0);
-    void ph.offsetWidth; ph.style.transition = '';
-    const STEP = 2500;
-    PAIRS.forEach((p, i) => {
-      later(() => {
-        slot.innerHTML = '<span class="cn-pair"><b class="a">' + esc(p[0]) + '</b><i>en</i><b class="b">' + esc(p[1]) + '</b></span>';
-        const el = $('.cn-pair', slot);
-        requestAnimationFrame(() => el.classList.add('in'));
-        later(() => el.classList.add('two'), 650);
-        later(() => { grey((i + 1) / PAIRS.length); }, 650);
-        later(() => el.classList.add('out'), STEP - 380);
-      }, 900 + i * STEP);
-    });
-    later(showEnd, 900 + PAIRS.length * STEP);
+    if (reduce) { slot.innerHTML = '<span class="cn-all">' + LINES.map(esc).join(' ') + '</span>'; busy = false; if (!finished) { finished = true; ctx.finish(''); } return; }
+    const STEP = 3000;
+    LINES.forEach((l, i) => later(() => {
+      slot.innerHTML = '<span class="ov-l">' + esc(l) + '</span>';
+      const el = $('.ov-l', slot);
+      requestAnimationFrame(() => el.classList.add('in'));
+      later(() => el.classList.add('out'), STEP - 500);
+    }, 900 + i * STEP));
+    later(done, 900 + LINES.length * STEP);
   }
+  /* tikken versnelt niets: pas als de kaart klaar is, speelt hij opnieuw af */
   card.addEventListener('click', () => { if (finished && !busy) run(); });
-  grey(0);
   later(run, 400);
 };
 
@@ -1089,6 +1073,21 @@ ENG.timer = (root, ctx) => {
 
 ENG.rad = (root, ctx) => {
   const shorten = s => s.length > 11 ? s.slice(0, 10).trim() + '…' : s;
+  /* Label op het rad: korte woorden op één regel, langere over twee regels. */
+  const cut = (t, n) => (n = n + 2, t.length > n) ? t.slice(0, n - 1).trim() + '…' : t;
+  function labLines(t) {
+    t = t.trim(); if (t.length <= 13) return [t];
+    const w = t.split(/\s+/); let a = '', i = 0;
+    while (i < w.length && (a + ' ' + w[i]).trim().length <= Math.ceil(t.length / 2) + 2) { a = (a + ' ' + w[i]).trim(); i++; }
+    if (!a) { a = w[0]; i = 1; }
+    const b = w.slice(i).join(' ');
+    return b ? [cut(a, 14), cut(b, 14)] : [cut(a, 14)];
+  }
+  function tspans(t, x) {
+    const L = labLines(t);
+    if (L.length === 1) return esc(L[0]);
+    return '<tspan x="' + x + '" dy="-5">' + esc(L[0]) + '</tspan><tspan x="' + x + '" dy="11">' + esc(L[1]) + '</tspan>';
+  }
   let WORDS = Array.isArray(state.droomwoorden) && state.droomwoorden.length ? state.droomwoorden.slice() : DROOMWOORDEN.slice();
   let lastIdx = null, lastVraag = null;
 
@@ -1096,28 +1095,30 @@ ENG.rad = (root, ctx) => {
     '<div class="dr">' +
     '<p class="ls-over"><span>✦</span>Van droom naar nu<span>✦</span></p>' +
     '<h2 class="ls-title dr-title">Durf groot te dromen.<br><i>Maar je start ligt in het nu.</i></h2>' +
-    '<div class="ls-liv dr-liv">' +
-    '<p class="ls-livk">Wat je vaak denkt</p>' +
-    '<div class="ls-hear"><p>“Eerst maar eens de kinderen groot, dan kijk ik weer naar mezelf.”</p>' +
-    '<p>“Zodra het hier rustiger wordt, pak ik mijn droom weer op.”</p>' +
-    '<p>“Ik loop mezelf voorbij.”</p></div>' +
-    '<p class="ls-livk ans">Het antwoord</p>' +
-    '<p class="ls-livb">Je hoeft niet te wachten tot je droom compleet is.<br>Het gevoel mag je nu al voelen.</p>' +
-    '<p class="ls-body">Op dag 2 liet je jezelf toe om een droom echt te voelen. Vandaag draai je het rad en voel je bij het woord dat erop staat welk gevoel erachter zit. Dát gevoel hoeft niet te wachten tot je droom compleet is. Je mag het nu al, vandaag, een beetje bij jezelf oproepen.</p>' +
-    '<button class="linklike dr-dag2" type="button">Kijk dag 2 nog eens terug</button>' +
+    '<div class="dr-liv">' +
+    '<p class="dr-kern">Je hoeft niet te wachten tot je droom compleet is. Het gevoel mag je nu al voelen.</p>' +
+    '<p class="dr-instr">Op het rad staan voorbeelden van dromen. Zet er gerust je eigen dromen op. Draai daarna en voel welk gevoel achter het woord zit.</p>' +
     '</div>' +
     '<div class="wheelbox">' +
     '<div class="dr-burst" aria-hidden="true"></div><div class="dr-glow" aria-hidden="true"></div>' +
     '<div class="pointer" aria-hidden="true"></div><div class="wheelwrap" id="dr-wrap"></div>' +
     '</div>' +
     '<button class="btn big" type="button" id="dr-spin">Draai</button>' +
-    '<button class="linklike dr-edittoggle" type="button" id="dr-edittoggle">Pas je eigen rad aan</button>' +
+    '<button class="dr-edittoggle" type="button" id="dr-edittoggle">✎ Zet je eigen dromen op het rad</button>' +
     '<div class="dr-editor" id="dr-editor">' +
     '<p class="dr-edithint">Dit zijn ideeën om te beginnen. Haal weg wat niet bij jou past en zet erin wat jij bij jezelf ontdekte. Het rad is van jou.</p>' +
     '<div id="dr-wlist"></div>' +
     '<button class="linklike dr-addbtn" type="button" id="dr-addbtn">+ Voeg een droom toe</button>' +
     '</div>' +
     '<div class="res dr-res" aria-live="polite"></div>' +
+    '<div class="dr-onder" hidden>' +
+    '<p class="dr-olab">Wat je vaak denkt</p>' +
+    '<p class="dr-q">“Eerst maar eens de kinderen groot, dan kijk ik weer naar mezelf.”</p>' +
+    '<p class="dr-q">“Zodra het hier rustiger wordt, pak ik mijn droom weer op.”</p>' +
+    '<p class="dr-q">“Ik loop mezelf voorbij.”</p>' +
+    '<p class="dr-oans">Je hoeft niet te wachten tot je droom compleet is.</p>' +
+    '<button class="linklike dr-dag2" type="button">Kijk dag 2 nog eens terug</button>' +
+    '</div>' +
     '</div>';
   const terug2 = root.querySelector('.dr-dag2');
   if (terug2) terug2.addEventListener('click', () => { closeSheet(); setTimeout(() => { const door = $('.box[data-day="2"]', grid); if (door) openDay(2, door); }, 750); });
@@ -1156,8 +1157,9 @@ ENG.rad = (root, ctx) => {
           ' A' + R + ' ' + R + ' 0 0 1 ' + (R * Math.cos(a2)).toFixed(1) + ' ' + (R * Math.sin(a2)).toFixed(1) +
           ' Z" fill="url(#' + (k % 2 ? 'drGoldB' : 'drGoldA') + ')"/>';
         lines += '<line x1="0" y1="0" x2="' + (R * Math.cos(a1)).toFixed(1) + '" y2="' + (R * Math.sin(a1)).toFixed(1) + '" stroke="rgba(58,30,82,.4)" stroke-width="1"/>';
-        const label = active[k] ? shorten(active[k].w.trim() || 'Jouw droom') : 'Jouw droom';
-        labels += '<text class="wlab" transform="rotate(' + (fl ? mid + 180 : mid) + ')" x="' + (fl ? -78 : 78) + '" y="4" text-anchor="middle">' + esc(label) + '</text>';
+        const label = active[k] ? (active[k].w.trim() || 'Jouw droom') : 'Jouw droom';
+        const lx = fl ? -76 : 76;
+        labels += '<text class="wlab' + (labLines(label).length > 1 ? ' two' : '') + '" transform="rotate(' + (fl ? mid + 180 : mid) + ')" x="' + lx + '" y="4" text-anchor="middle">' + tspans(label, lx) + '</text>';
       }
     }
     wrap.innerHTML =
@@ -1189,7 +1191,7 @@ ENG.rad = (root, ctx) => {
 
   edittoggle.addEventListener('click', () => {
     const open = editor.classList.toggle('open');
-    edittoggle.textContent = open ? 'Klaar met aanpassen' : 'Pas je eigen rad aan';
+    edittoggle.textContent = open ? 'Klaar, terug naar het rad' : '✎ Zet je eigen dromen op het rad';
   });
   $('#dr-addbtn', root).addEventListener('click', () => {
     WORDS.push(''); saveWords(); renderList(); buildWheel();
@@ -1207,8 +1209,8 @@ ENG.rad = (root, ctx) => {
     do { k = Math.floor(Math.random() * N); } while (N > 1 && k === lastIdx);
     lastIdx = k;
     const jit = (Math.random() - 0.5) * (step * 0.6);
-    const mid = -90 + (k + 0.5) * step + jit;
-    const delta = (((-mid - cum) % 360) + 360) % 360;
+    const mid = N === 1 ? -90 : -90 + (k + 0.5) * step + jit;
+    const delta = (((-90 - mid - cum) % 360) + 360) % 360;
     cum += 360 * 4 + delta;
     wrap.style.transform = 'rotate(' + cum + 'deg)';
     setTimeout(() => {
@@ -1221,6 +1223,7 @@ ENG.rad = (root, ctx) => {
         '<p class="dr-rnotelab">Schrijf je antwoord op — we bewaren hem voor je. Op 24 december krijg je hem terug.</p>' +
         '<textarea class="dr-rnote" placeholder="Schrijf het voor jezelf op...">' + esc(state.droomnote || '') + '</textarea>';
       res.classList.add('show');
+      const onder = $('.dr-onder', root); if (onder) onder.hidden = false;
       const ta = $('.dr-rnote', res);
       ta.addEventListener('input', () => { state.droomnote = ta.value; bewaar(); });
       sparkle(medbox);
@@ -1597,7 +1600,7 @@ ENG.les = (root, ctx) => {
     '<button class="ls-play" type="button" aria-label="Video afspelen"><span class="ls-pring"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg></button>' +
     '</div></div>' +
     '<div class="ls-div ls-r4"><i></i><b>✦</b><i></i></div>' +
-    '<div class="ls-liv ls-r4"><p class="ls-livk">Kirsten vertelt</p><p class="ls-livb">Sta jezelf toe om weer te dromen.</p><p class="ls-body">Deze visualisatie nodigt je uit om je droom niet alleen te bedenken, maar haar ook echt te voelen. Dat voelen is wat haar activeert. Kun je die droom voelen alsof hij er al is, dan geeft dat je een ingang naar het nu: je hoeft niet te wachten tot het ooit gebeurt, je mag hem vandaag al laten leven.</p><a class="klink ls-more" href="' + BLOG_URL + '" target="_blank" rel="noopener">Lees meer →</a></div>' +
+    '<div class="ls-liv ls-r4"><p class="ls-livk">Kirsten vertelt</p><p class="ls-livb">Sta jezelf toe om weer te dromen.</p><p class="ls-body">Deze visualisatie nodigt je uit om je droom niet alleen te bedenken, maar haar ook echt te voelen. Dat voelen is wat haar activeert. Kun je die droom voelen alsof hij er al is, dan geeft dat je een ingang naar het nu: je hoeft niet te wachten tot het ooit gebeurt, je mag hem vandaag al laten leven.</p><a class="klink ls-more" href="' + BLOG_URL + '" target="_blank" rel="noopener">meer…</a></div>' +
     '</div>';
   const wrap = $('.ls', root), vid = $('.ls-vid', root), poster = $('.ls-poster', root), pb = $('.ls-play', root); let done = false; let player = null;
   setTimeout(() => sparkle($('.ls-hero', root)), reduce ? 0 : 500);
@@ -2873,7 +2876,7 @@ ENG.finale = (root, ctx) => {
   const bw = state.beweging && state.beweging.woorden ? STOFFEN.find(x => x.k === state.beweging.stof) : null;
   const bwDag = gifts.find(d => DAYS[d].type === 'beweging');
   if (bw) slides.push('<p class="eb">Zo wil jij dat 2027 voelt</p><div class="bw-fin"><img src="/adventkalender/media/stof/' + bw.k + '.jpg" alt=""></div><p class="bigx sm">' + esc(bw.naam) + '</p><p class="t"><i>“' + esc(state.beweging.woorden) + '”</i></p><p class="t">Dit schreef je ' + (bwDag ? 'op ' + bwDag + ' december' : 'in december') + '.</p>');
-  if (state.droomnote) slides.push('<p class="eb">Jouw droom van 3 december</p><p class="bigx it">“' + esc(state.droomnote) + '”</p><p class="t">' + (state.droomwoord ? 'Dit schreef je op bij ' + esc(state.droomwoord) + '.' : 'Weet je nog dat je dit schreef?') + '</p>');
+  if (state.droomnote) slides.push('<p class="eb">Jouw droom van 12 december</p><p class="bigx it">“' + esc(state.droomnote) + '”</p><p class="t">' + (state.droomwoord ? 'Dit schreef je op bij ' + esc(state.droomwoord) + '.' : 'Weet je nog dat je dit schreef?') + '</p>');
   if (brein || weer) slides.push('<p class="eb">Zo klonken je dagen</p>' + (brein ? '<p class="bigx it">“' + esc(brein) + '”</p>' : '') + (weer ? '<p class="t">Het weer van je dag: ' + esc(weer.toLowerCase()) + '.</p>' : ''));
   const bergV = state.berg && Array.isArray(state.berg.vlaggen) ? state.berg.vlaggen : [];
   const bergDag = gifts.find(d => DAYS[d].type === 'berg');
