@@ -9,7 +9,40 @@
 <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@500;600&family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/adventkalender/scene.css">
 <link rel="stylesheet" href="/adventkalender/engine.css">
-<script data-goatcounter="https://timebending.goatcounter.com/count" data-goatcounter-settings='{"allow_frame": true}' async src="//gc.zgo.at/count.js"></script>
+<script>
+// Bezoekersteller (GoatCounter): niet automatisch tellen, maar alleen met duidelijke namen
+// (zie akTel hieronder). Kirstens eigen bouwversie wordt nooit geteld.
+window.goatcounter = { no_onload: true, allow_frame: true };
+window.akTel = (function () {
+  var gedaan = {};
+  function eigen() {
+    try {
+      if (new URLSearchParams(location.search).get('preview') === 'kirsten-bouwt') return true;
+      if (localStorage.getItem('ak_bouwmodus_v1') === '1') return true;
+    } catch (e) {}
+    return false;
+  }
+  return function (pad, titel) {
+    if (eigen() || gedaan[pad]) return;
+    gedaan[pad] = true;
+    var t = setInterval(function () {
+      if (window.goatcounter && window.goatcounter.count) {
+        clearInterval(t);
+        window.goatcounter.count({ path: pad, title: titel, event: false });
+      }
+    }, 200);
+    setTimeout(function () { clearInterval(t); }, 15000);
+  };
+})();
+(function () {
+  try {
+    var q = location.search;
+    var gast = !/voorproef/.test(q) && (/[?&]score=/.test(q) || new URLSearchParams(q).get('gast') === 'kaart');
+    if (gast) window.akTel('kalender-gedeelde-link', 'Adventkalender: via gedeelde link');
+  } catch (e) {}
+})();
+</script>
+<script data-goatcounter="https://timebending.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body class="ak-locked">
 <style>
@@ -187,6 +220,7 @@
 
   function unlock() {
     body.classList.remove('ak-locked');
+    if (window.akTel) window.akTel('kalender-geopend', 'Adventkalender: geopend door koper');
   }
 
   try {
