@@ -109,6 +109,14 @@
       "destination": "/api/nummer?bron=advent"
     },
     {
+      "source": "/api/adventkalender-voornemen",
+      "destination": "/api/nummer?bron=voornemen"
+    },
+    {
+      "source": "/api/adventkalender-weerstand",
+      "destination": "/api/nummer?bron=weerstand"
+    },
+    {
       "source": "/api/blog-nummer",
       "destination": "/api/nummer?bron=blog"
     },

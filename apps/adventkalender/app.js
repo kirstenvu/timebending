@@ -117,15 +117,10 @@ const DAYS = {
   12: { type: 'rad', title: 'Durf groot te dromen.', noHead: true,
        why: 'Het gevoel achter een droom kun je los van de omstandigheden al oproepen. Wat je vandaag al voelt, bepaalt wat je morgen aantrekt.' },
   13: { type: 'overgave', title: 'Overgave', intro: '', noHead: true },
-  14: { type: 'doe', title: 'Zelfde leven, zelfde agenda, totaal anders', intro: 'TODO: nog uit te werken (haar clip uit de les Mindset).' },
-  15: { type: 'doe', title: 'Weerstand verzachten', intro: 'TODO: nog te schrijven, eigen versie van de 10 zinnen om weerstand te verzachten.' },
-  16: { type: 'kies', title: 'Wat je brein hoort', intro: 'Kies het zinnetje dat je vandaag tegen jezelf zegt.',
-        opts: [
-          ['Ik heb geen tijd.', 'Je brein knikt. Na vier keer gelooft het je.'],
-          ['Ik heb precies genoeg tijd.', 'Dat klinkt rijk. Zeg het drie keer hardop in de auto of onder de douche.'],
-          ['Tijd is rekbaar.', 'Dan trek jij eraan. Kijk wat er vandaag meebeweegt.']
-        ],
-        why: 'Je brein gelooft wat je het vaakst tegen jezelf zegt, zonder het na te rekenen.' },
+  14: { type: 'drempel', title: 'Begin met het eind', intro: '', noHead: true,
+       why: 'In 1909 beschreef Arnold van Gennep dat elke grote overgang drie fases heeft: afscheid nemen, de drempel en het nieuwe begin. Ruim zeventig jaar later zag William Bridges dat mensen vooral vastlopen als ze het afscheid overslaan. Elke overgang begint met een einde.' },
+  15: { type: 'intentie', title: 'Je intentie', intro: '', noHead: true },
+  16: { type: 'weerstand', title: 'Verzacht de weerstand', intro: '', noHead: true },
   17: { type: 'doe', title: 'Geef een minuut weg', intro: 'Geef vandaag één minuut van jouw dag aan iemand anders. Bel, app of kijk iemand echt aan.',
         end: 'De ander onthoudt die minuut langer dan jij.',
         why: 'Mensen onthouden hoeveel tijd je voor hen had.' },
@@ -183,6 +178,9 @@ const ICON = {
   recept: '<path d="M9 14h18v10a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7z"/><path d="M27 17h3a4 4 0 0 1 0 8h-3"/><path d="M14 8c0 2 3 2 3 5M20 8c0 2 3 2 3 5"/>',
   teller: '<circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="5"/>',
   berg: '<path d="M4 34L20 6L36 34"/><path d="M21 33L15 27L23 21L17 15L21 9"/><path d="M21 9V3l5 2-5 2"/>',
+  weerstand: '<path d="M9 17a12 12 0 0 1 21-5"/><path d="M31 6v6h-6"/><path d="M31 23a12 12 0 0 1-21 5"/><path d="M9 34v-6h6"/>',
+  intentie: '<circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="8"/><circle cx="20" cy="20" r="3"/><path d="M20 20L34 6M23 20L20 20L20 17M31 9h3M31 9v-3M28 12h3M28 12v-3"/>',
+  drempel: '<path d="M8 33h24M11 33V9h18v24" fill="none"/><path d="M15 33V14h10v19" fill="none"/><circle cx="23" cy="24" r="1.2" fill="currentColor" stroke="none"/>',
   doe: '<rect x="7" y="17" width="26" height="16" rx="2"/><path d="M5 12h30v5H5zM20 12v21M20 12c-6-7-12 0-6 0M20 12c6-7 12 0 6 0"/>',
   kies: '<path d="M14 13h12l3 6H11zM12 19v13h16V19M20 6v7"/>',
   luister: '<path d="M6 20v0M11 15v10M16 10v20M21 14v12M26 17v6M31 19v2"/>',
@@ -1051,6 +1049,271 @@ ENG.overgave = (root, ctx) => {
   /* tikken versnelt niets: pas als de kaart klaar is, speelt hij opnieuw af */
   card.addEventListener('click', () => { if (finished && !busy) run(); });
   later(run, 400);
+};
+
+ENG.drempel = (root, ctx) => {
+  const SIGNALEN = [
+    'Je twijfelt over iets en komt er maar niet uit.',
+    'Je voelt dat iets niet meer past, maar je weet nog niet wat dan wel.',
+    'Je valt steeds terug in hoe het altijd ging, terwijl je dat eigenlijk niet meer wilt.',
+    'Je bent onrustig, zonder dat je precies weet waarom.',
+    'Je wilt nu al weten hoe het gaat lopen.',
+    'Mensen om je heen zeggen: "Doe nou maar gewoon zoals altijd."',
+    'Je hebt iets afgesloten, maar het nieuwe komt nog niet op gang.'
+  ];
+  const UIT = {
+    drempel: ['Je staat op een drempel.', [
+      'Je lijf heeft al besloten dat het anders moet, maar weet nog niet hoe. Het oude past niet meer, het nieuwe is er nog niet. Dat heet de liminale fase, van het Latijnse limen: drempel.',
+      'Het kan om iets groots gaan: je werk, je relatie, een verhuizing, je kinderen die het huis uitgaan. Of om iets kleiners: een rol die je niet meer wilt, een gewoonte die niet meer werkt, een keuze die je voor je uit blijft schuiven.',
+      'Dat onrustige gevoel betekent niet dat er iets mis is. Er is iets in beweging.']],
+    stevig: ['Jij staat nu stevig.', [
+      'Op dit moment sta je waarschijnlijk niet op zo’n drempel. Maar misschien herken je het van vroeger: die tijd waarin alles op losse schroeven leek te staan. Dat was een drempel.',
+      'Wat hieronder staat, is voor de volgende keer. Dan herken je hem eerder, en weet je wat je kunt doen.']]
+  };
+  const STAPPEN = [
+    ['Begin met het eind', [
+      'Vaak hangt er nog iets van het oude: een gesprek dat je niet hebt gevoerd, iets wat je nog niet hardop hebt gezegd, een “ja, maar zo deden we het altijd”.',
+      'Zolang dat er is, trekt het aan je. Maak het af. Soms is één gesprek, of één keer zeggen “dit was het”, al genoeg.']],
+    ['Kijk nieuwsgierig', [
+      'Is het oude af, dan komt er ruimte. Wat nog komt, hoeft dan niet meer eng te zijn. Het is gewoon nog opgerold, en je hoeft niet te weten wat erin zit.',
+      'Dit is het moment waarop veel mensen terugrennen naar het bekende. Blijf even staan en kijk: wat zou er allemaal in kunnen zitten?']],
+    ['Weet waar je heen wilt, niet hoe', [
+      'Een route is een plan: vanaf januari elke dinsdag vrij. Een richting is een verlangen: meer rust.',
+      'Een route heeft maar één weg. Een richting heeft er duizend.',
+      'Een klant van mij liet tijdens een wandeling haar vriendin navigeren. Zelf weet ze altijd de weg, haar vriendin niet. Ze liepen vijf kilometer om. En juist op die omweg zag haar vriendin voor het eerst in haar leven adders, iets wat ze al zo lang wilde zien.',
+      'Op de route had ze ze nooit gezien.',
+      'Houd je richting. Laat de weg je verrassen.']]
+  ];
+  const SLOT = 'Bij elke verandering, groot of klein: begin met het eind.';
+  let finished = false;
+  root.innerHTML =
+    '<div class="dr14">' +
+    '<img class="dr14-img" src="/adventkalender/media/dag14-kniepertjes.jpg" alt="Platte kniepertjes en nieuwjaarsrolletjes op een ivoren taartplateau met gouden rand, voor een kerstboom met een paarse kerstbal" width="877" height="960">' +
+    '<h2 class="dr14-title">Begin met het eind.</h2>' +
+    '<p class="dr14-lead">Rond oud en nieuw eten ze in het oosten van het land kniepertjes. Plat voor het jaar dat achter je ligt. Opgerold voor het jaar dat nog komt.</p>' +
+    '<p class="dr14-lead">Maar dat moment ertussen ken je niet alleen van oud en nieuw. Het zit in elke verandering. Soms sta je er middenin, zonder dat je het doorhebt.</p>' +
+    '<h3 class="dr14-h">Herken je dit?</h3><p class="dr14-sub">Tik aan wat bij je past.</p>' +
+    '<div class="dr14-chips">' + SIGNALEN.map((t, i) => '<button class="dr14-chip" type="button" aria-pressed="false" data-i="' + i + '"><i aria-hidden="true"></i><span>' + esc(t) + '</span></button>').join('') + '</div>' +
+    '<button class="btn big dr14-go" type="button">Laat zien wat het betekent</button>' +
+    '<div class="dr14-uit" aria-live="polite" hidden></div>' +
+    '<div class="dr14-stappen" hidden><h3 class="dr14-h">Zo stap je over de drempel</h3>' +
+    STAPPEN.map(([t, ps], i) => '<div class="dr14-step"><button type="button" aria-expanded="false"><b>' + (i + 1) + '</b><span>' + esc(t) + '</span><em aria-hidden="true">+</em></button>' +
+      '<div class="dr14-body"><div>' + ps.map(p => '<p>' + esc(p) + '</p>').join('') + '</div></div></div>').join('') +
+    '<p class="dr14-next">Morgen kies je je richting.</p></div>' +
+    '</div>';
+  const chips = $('.dr14-chips', root), uit = $('.dr14-uit', root), stap = $('.dr14-stappen', root);
+  chips.addEventListener('click', e => {
+    const b = e.target.closest('.dr14-chip'); if (!b) return;
+    b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+  });
+  $('.dr14-go', root).addEventListener('click', () => {
+    const n = chips.querySelectorAll('[aria-pressed="true"]').length;
+    const [t, ps] = n >= 2 ? UIT.drempel : UIT.stevig;
+    uit.innerHTML = '<h3>' + esc(t) + '</h3>' + ps.map(p => '<p>' + esc(p) + '</p>').join('');
+    uit.hidden = false; stap.hidden = false;
+    uit.classList.remove('in'); void uit.offsetWidth; uit.classList.add('in');
+    try { uit.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); } catch (e) { }
+    if (!finished) { finished = true; ctx.finish(SLOT); }
+  });
+  stap.addEventListener('click', e => {
+    const b = e.target.closest('.dr14-step > button'); if (!b) return;
+    const open = b.parentElement.classList.toggle('open');
+    b.setAttribute('aria-expanded', String(open));
+  });
+};
+
+/* ---------- dag 15: je intentie (voornemen of intentie, en een cadeau uit LIV) ---------- */
+ENG.intentie = (root, ctx) => {
+  const K = [
+    ['Vanaf januari elke dag om zes uur sporten.', 'v', 'Een route.', 'Eén gemiste ochtend en je voelt je al mislukt.'],
+    ['Ik wil me sterk voelen in mijn lijf.', 'i', 'Een richting.', 'Daar lopen duizend wegen naartoe. Wandelen telt ook.'],
+    ['Minder op mijn telefoon.', 'v', 'Een minder.', 'Daar loopt het vaak op vast. Je brein hoort vooral: telefoon.'],
+    ['Meer aanwezig zijn bij de mensen van wie ik hou.', 'i', 'Een richting.', 'Elk gesprek waarin je echt luistert, telt mee.'],
+    ['Nooit meer ja zeggen als ik nee bedoel.', 'v', 'Een verbod.', 'Nooit meer houdt niemand vol. Eén keer ja en het voelt als falen.'],
+    ['Kiezen voor wat me energie geeft.', 'i', 'Een richting.', 'Je mag elke dag opnieuw kiezen. Ook morgen weer.']
+  ];
+  const WAAROM = [
+    'Denk nu even níet aan een chocoladereep.',
+    'Gelukt? Grote kans dat hij er nu juist ligt, in je hoofd.',
+    'Zo werkt een voornemen om te stoppen ook. Je bent de hele dag bezig met waar je vanaf wilt.',
+    'Zweedse onderzoekers volgden ruim duizend mensen een jaar lang met hun goede voornemen. Wie iets nieuws ging doen, hield het beter vol dan wie ergens mee stopte.',
+    'Wil je minder snoepen? Denk dan aan wat je wél wilt. Pak vaker een mandarijn.'
+  ];
+  const oud = state.intentie && state.intentie.tekst ? state.intentie : null;
+  let n = 0, goed = 0, tm = 0, finished = false, alive = true;
+  const res = [];
+  ctx.onClose(() => { alive = false; clearTimeout(tm); });
+  root.innerHTML =
+    '<div class="in15">' +
+    '<h2 class="in15-title">Je intentie</h2>' +
+    '<p class="in15-stel">Een voornemen vertelt je wat je moet. Een intentie vertelt je hoe je wilt leven.</p>' +
+    '<p class="in15-intro">Eind december maakt bijna iedereen goede voornemens. Vandaag kijk je of het er wel een is.</p>' +
+    '<section class="in15-game"><p class="in15-gt">Voornemen of intentie?</p><p class="in15-ct"></p><div class="in15-dots"></div><div class="in15-stage"></div></section>' +
+    '<section class="in15-liv' + (oud ? '' : ' locked') + '">' +
+    '<div class="in15-div"><i></i><b>✦</b><i></i></div>' +
+    '<p class="in15-lab">Een cadeau uit Timebending® LIV</p>' +
+    '<h3 class="in15-h">Zet je intentie scherp</h3>' +
+    '<p class="in15-t">Schrijf je eigen voornemen op, zo gewoon als je het zelf zou zeggen. Je krijgt het terug als intentie, geschreven alsof het al waar is.</p>' +
+    '<label class="in15-q" for="in15-wens">Welk voornemen ligt er bij jou al klaar?</label>' +
+    '<textarea class="in15-ta" id="in15-wens" maxlength="300" placeholder="Bijvoorbeeld: minder snoepen, of vaker nee zeggen."></textarea>' +
+    '<button class="btn big in15-go" type="button" disabled>Schrijf mijn intentie</button>' +
+    '<p class="in15-err" aria-live="polite"></p><div class="in15-out" aria-live="polite"></div></section>' +
+    '<div class="in15-why"><button class="why-btn" type="button" aria-expanded="false">Waarom werkt dit?</button>' +
+    '<div class="in15-wy" hidden>' + WAAROM.map(p => '<p>' + esc(p) + '</p>').join('') + '</div></div>' +
+    '</div>';
+  const stage = $('.in15-stage', root), ct = $('.in15-ct', root), dots = $('.in15-dots', root), liv = $('.in15-liv', root);
+  const ta = $('.in15-ta', root), go = $('.in15-go', root), out = $('.in15-out', root), err = $('.in15-err', root);
+  const tekenDots = () => { dots.innerHTML = K.map((_, i) => '<i class="' + (res[i] === true ? 'ok' : res[i] === false ? 'no' : i === n ? 'on' : '') + '"></i>').join(''); };
+  function toon() {
+    if (!alive) return;
+    tekenDots();
+    if (n >= K.length) { einde(); return; }
+    ct.textContent = 'Kaartje ' + (n + 1) + ' van ' + K.length;
+    stage.innerHTML = '<div class="in15-card">' + esc(K[n][0]) + '</div><div class="in15-pick"><button type="button" data-a="v">Voornemen</button><button type="button" data-a="i">Intentie</button></div><p class="in15-re"></p>';
+  }
+  function einde() {
+    ct.textContent = 'Je score';
+    const z = goed === K.length ? 'Jij voelt het verschil feilloos.' : goed >= 4 ? 'Jij voelt het verschil al.' : 'Het verschil is fijner dan je denkt. Daarom is het de moeite waard.';
+    stage.innerHTML = '<div class="in15-score"><b>' + goed + ' van ' + K.length + '</b><p>' + esc(z) + '</p></div>';
+    liv.classList.remove('locked');
+    if (!finished) { finished = true; ctx.finish(''); }
+  }
+  stage.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+    const k = K[n], ok = b.dataset.a === k[1];
+    res[n] = ok; if (ok) goed++;
+    stage.querySelectorAll('[data-a]').forEach(x => { x.disabled = true; });
+    $('.in15-re', stage).innerHTML = '<b>' + (ok ? 'Goed gezien. ' : 'Net niet. ') + (k[1] === 'v' ? 'Dit is een voornemen.' : 'Dit is een intentie.') + '</b>' + esc(k[2] + ' ' + k[3]);
+    n++; tekenDots();
+    const bar = h('div', 'in15-tbar', '<i></i>'); stage.appendChild(bar);
+    requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add('run')));
+    clearTimeout(tm); tm = setTimeout(toon, 7000);
+  });
+  function toonUitkomst(voornemen, tekst) {
+    out.innerHTML = '<div class="in15-res"><p class="in15-lab">Jouw intentie</p><p class="in15-own">' + esc(tekst) + '</p><p class="in15-was">Je voornemen was: <i>' + esc(voornemen) + '</i></p></div>';
+  }
+  ta.addEventListener('input', () => { go.disabled = !ta.value.trim(); err.textContent = ''; });
+  go.addEventListener('click', async () => {
+    const v = ta.value.trim(); if (!v) return;
+    go.disabled = true; err.textContent = ''; const label = go.textContent; go.textContent = 'Je intentie wordt geschreven…';
+    try {
+      const r = await fetch('/api/adventkalender-voornemen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ voornemen: v }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.intentie) throw new Error(j.error || 'mislukt');
+      if (!alive) return;
+      state.intentie = { voornemen: v, tekst: String(j.intentie), dag: ctx.day }; bewaar();
+      toonUitkomst(v, state.intentie.tekst);
+      try { out.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }); } catch (e) { }
+    } catch (e) {
+      if (alive) err.textContent = 'Het schrijven lukt nu even niet. Probeer het straks nog eens.';
+    }
+    if (alive) { go.textContent = label; go.disabled = !ta.value.trim(); }
+  });
+  const wb = $('.in15-why .why-btn', root), wy = $('.in15-wy', root);
+  wb.addEventListener('click', () => { wy.hidden = !wy.hidden; wb.setAttribute('aria-expanded', String(!wy.hidden)); });
+  if (oud) { ta.value = oud.voornemen || ''; go.disabled = !ta.value.trim(); toonUitkomst(oud.voornemen || '', oud.tekst); }
+  toon();
+};
+
+/* ---------- dag 16: verzacht de weerstand (draai je weerstand om) ---------- */
+ENG.weerstand = (root, ctx) => {
+  const K = [
+    ['Wat zouden anderen wel niet denken?', 'Ik laat iedereen even een poepie ruiken.'],
+    ['Wie ben ik om dat te doen?', 'Wie ben ik om het níét te doen? Wie stel ik teleur als ik het laat liggen?'],
+    ['Ik heb geen tijd.', 'Ik heb wél tijd. Ik deel hem gewoon even anders in.'],
+    ['Straks mislukt het.', 'Dan heb ik een goed verhaal voor op verjaardagen.'],
+    ['Het moet wel goed worden.', 'Het is af genoeg. Bijschaven doe ik onderweg.'],
+    ['Het is te groot.', 'Mooi. Als het niet schuurt, is het niet groot genoeg.']
+  ];
+  const WAAROM = [
+    'In de psychologie heet omdenken herwaarderen. Uit onderzoek blijkt dat het negatieve gevoel afneemt als je een vervelende situatie anders bekijkt, en dat kost weinig, in tegenstelling tot je gevoel wegdrukken.',
+    'Ook benoemen helpt al: in hersenscans reageerde het alarmcentrum van het brein minder wanneer mensen hun gevoel een naam gaven.'
+  ];
+  const it = state.intentie && state.intentie.tekst ? String(state.intentie.tekst) : '';
+  if (!state.weerstand || typeof state.weerstand !== 'object') state.weerstand = { fav: [], stem: '', om: '', stap: '' };
+  const ws = state.weerstand;
+  if (!Array.isArray(ws.fav)) ws.fav = [];
+  const flipped = new Set();
+  let finished = false, alive = true;
+  ctx.onClose(() => { alive = false; });
+  root.innerHTML =
+    '<div class="ws16">' +
+    '<h2 class="in15-title">Verzacht de weerstand</h2>' +
+    '<p class="in15-stel">Weerstand is een gedachte. En een gedachte kun je omdraaien.</p>' +
+    (it
+      ? '<div class="ws16-gist"><p class="in15-lab">Jouw intentie van gisteren</p><p class="ws16-it">“' + esc(it) + '”</p></div><p class="in15-intro">Mooi. En nu komt het stemmetje dat zegt: ja, maar…</p>'
+      : '<p class="in15-intro">Er is altijd een stemmetje dat zegt: ja, maar…</p>') +
+    '<section class="in15-game"><p class="in15-gt">Draai je weerstand om</p><p class="ws16-gs">Tik op een kaartje.</p>' +
+    '<div class="ws16-cards">' + K.map((k, i) =>
+      '<div><button class="ws16-card" type="button" data-i="' + i + '" aria-label="Draai kaartje om"><span class="ws16-in">' +
+      '<span class="ws16-face ws16-front">“' + esc(k[0]) + '”<small>Tik om om te draaien</small></span>' +
+      '<span class="ws16-face ws16-rev">' + esc(k[1]) + '<small>Tik om terug te draaien</small></span></span></button>' +
+      '<button class="ws16-mine" type="button" data-m="' + i + '" aria-pressed="' + (ws.fav.includes(i) ? 'true' : 'false') + '">Die is van mij</button></div>').join('') + '</div>' +
+    '<div class="ws16-favs" hidden><p class="in15-lab">Jouw favorieten</p><ul></ul></div><p class="ws16-hint"></p></section>' +
+    '<section class="in15-liv">' +
+    '<div class="in15-div"><i></i><b>✦</b><i></i></div>' +
+    '<p class="in15-lab">Jouw stemmetje</p>' +
+    '<h3 class="in15-h">Draai je eigen weerstand om</h3>' +
+    '<p class="in15-t">Wat zegt jouw stemmetje over je intentie? Schrijf het op zoals het in je hoofd klinkt.</p>' +
+    '<label class="in15-q" for="ws16-stem">Ja, maar…</label>' +
+    '<textarea class="in15-ta" id="ws16-stem" maxlength="300" placeholder="Bijvoorbeeld: dan vinden ze me vast egoïstisch."></textarea>' +
+    '<button class="btn big ws16-go" type="button" disabled>Draai het om</button>' +
+    '<p class="in15-err" aria-live="polite"></p><div class="ws16-out" aria-live="polite"></div></section>' +
+    '<div class="in15-why"><button class="why-btn" type="button" aria-expanded="false">Waarom werkt dit?</button>' +
+    '<div class="in15-wy" hidden>' + WAAROM.map(p => '<p>' + esc(p) + '</p>').join('') + '</div></div>' +
+    '<p class="ws16-slot">Je hoeft niet door je weerstand heen te duwen. Je mag hem omdraaien.</p>' +
+    '</div>';
+  const cards = $('.ws16-cards', root), favs = $('.ws16-favs', root), hint = $('.ws16-hint', root);
+  const ta = $('#ws16-stem', root), go = $('.ws16-go', root), out = $('.ws16-out', root), err = $('.in15-err', root);
+  function teken() {
+    const alles = flipped.size === K.length;
+    const fav = ws.fav.filter(i => K[i]).sort((a, b) => a - b);
+    favs.hidden = !(alles && fav.length);
+    $('ul', favs).innerHTML = fav.map(i => '<li>' + esc(K[i][1]) + '</li>').join('');
+    const rest = K.length - flipped.size;
+    hint.textContent = rest ? 'Nog ' + rest + (rest === 1 ? ' kaartje' : ' kaartjes') + ' om te draaien.'
+      : (fav.length ? 'Deze zinnen zijn van jou.' : 'Alles omgedraaid. Tik op “Die is van mij” bij de zinnen die je wilt houden.');
+    if (alles && !finished) { finished = true; ctx.finish(''); }
+  }
+  cards.addEventListener('click', e => {
+    const c = e.target.closest('.ws16-card');
+    if (c) {
+      const i = +c.dataset.i; c.classList.toggle('flip'); flipped.add(i);
+      c.parentNode.querySelector('.ws16-mine').classList.add('show'); teken(); return;
+    }
+    const m = e.target.closest('.ws16-mine');
+    if (m) {
+      const i = +m.dataset.m, on = m.getAttribute('aria-pressed') !== 'true';
+      m.setAttribute('aria-pressed', String(on));
+      ws.fav = ws.fav.filter(x => x !== i); if (on) ws.fav.push(i);
+      bewaar(); teken();
+    }
+  });
+  function toonUitkomst(stem, om, stap) {
+    out.innerHTML = '<div class="in15-res"><p class="in15-lab">Omgedraaid</p><p class="in15-own">' + esc(om) + '</p><p class="in15-was">Je stemmetje zei: <i>' + esc(stem) + '</i></p>' +
+      (stap ? '<p class="ws16-stap"><b>Je babystapje:</b> ' + esc(stap) + '</p>' : '') + '</div>';
+  }
+  ta.addEventListener('input', () => { go.disabled = !ta.value.trim(); err.textContent = ''; });
+  go.addEventListener('click', async () => {
+    const v = ta.value.trim(); if (!v) return;
+    go.disabled = true; err.textContent = ''; const label = go.textContent; go.textContent = 'Je stemmetje wordt omgedraaid…';
+    try {
+      const r = await fetch('/api/adventkalender-weerstand', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stem: v, intentie: it }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.omgedraaid) throw new Error(j.error || 'mislukt');
+      if (!alive) return;
+      ws.stem = v; ws.om = String(j.omgedraaid); ws.stap = String(j.babystap || ''); bewaar();
+      toonUitkomst(ws.stem, ws.om, ws.stap);
+      try { out.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }); } catch (e) { }
+    } catch (e) {
+      if (alive) err.textContent = 'Omdraaien lukt nu even niet. Probeer het straks nog eens.';
+    }
+    if (alive) { go.textContent = label; go.disabled = !ta.value.trim(); }
+  });
+  const wb = $('.in15-why .why-btn', root), wy = $('.in15-wy', root);
+  wb.addEventListener('click', () => { wy.hidden = !wy.hidden; wb.setAttribute('aria-expanded', String(!wy.hidden)); });
+  if (ws.om) { ta.value = ws.stem || ''; go.disabled = !ta.value.trim(); toonUitkomst(ws.stem || '', ws.om, ws.stap); }
+  teken();
 };
 
 ENG.timer = (root, ctx) => {
@@ -2876,6 +3139,12 @@ ENG.finale = (root, ctx) => {
   const bw = state.beweging && state.beweging.woorden ? STOFFEN.find(x => x.k === state.beweging.stof) : null;
   const bwDag = gifts.find(d => DAYS[d].type === 'beweging');
   if (bw) slides.push('<p class="eb">Zo wil jij dat 2027 voelt</p><div class="bw-fin"><img src="/adventkalender/media/stof/' + bw.k + '.jpg" alt=""></div><p class="bigx sm">' + esc(bw.naam) + '</p><p class="t"><i>“' + esc(state.beweging.woorden) + '”</i></p><p class="t">Dit schreef je ' + (bwDag ? 'op ' + bwDag + ' december' : 'in december') + '.</p>');
+  if (state.intentie && state.intentie.tekst) slides.push('<p class="eb">Jouw intentie</p><p class="bigx it">“' + esc(state.intentie.tekst) + '”</p><p class="t">Dit was je voornemen: <i>' + esc(state.intentie.voornemen || '') + '</i></p>');
+  if (state.weerstand && (state.weerstand.om || (state.weerstand.fav || []).length)) {
+    const WSK = ['Ik laat iedereen even een poepie ruiken.', 'Wie ben ik om het níét te doen? Wie stel ik teleur als ik het laat liggen?', 'Ik heb wél tijd. Ik deel hem gewoon even anders in.', 'Dan heb ik een goed verhaal voor op verjaardagen.', 'Het is af genoeg. Bijschaven doe ik onderweg.', 'Mooi. Als het niet schuurt, is het niet groot genoeg.'];
+    const wf = (state.weerstand.fav || []).map(i => WSK[i]).filter(Boolean);
+    slides.push('<p class="eb">Zo draai jij je weerstand om</p>' + (state.weerstand.om ? '<p class="bigx it">“' + esc(state.weerstand.om) + '”</p>' : '') + (wf.length ? '<p class="t">' + wf.map(esc).join('<br>') + '</p>' : ''));
+  }
   if (state.droomnote) slides.push('<p class="eb">Jouw droom van 12 december</p><p class="bigx it">“' + esc(state.droomnote) + '”</p><p class="t">' + (state.droomwoord ? 'Dit schreef je op bij ' + esc(state.droomwoord) + '.' : 'Weet je nog dat je dit schreef?') + '</p>');
   if (brein || weer) slides.push('<p class="eb">Zo klonken je dagen</p>' + (brein ? '<p class="bigx it">“' + esc(brein) + '”</p>' : '') + (weer ? '<p class="t">Het weer van je dag: ' + esc(weer.toLowerCase()) + '.</p>' : ''));
   const bergV = state.berg && Array.isArray(state.berg.vlaggen) ? state.berg.vlaggen : [];
