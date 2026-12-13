@@ -60,7 +60,17 @@ De omgedraaide zin:
 - Is 1 of 2 korte zinnen
 - Herhaalt de voorbeelden hierboven niet letterlijk
 
-Gaat haar weerstand over iets wat te groot, te veel of te zwaar voelt, geef dan ook één babystapje: een heel kleine, concrete eerste stap die ze vandaag kan zetten, passend bij haar intentie. Eén zin. Anders laat je babystap leeg.
+Het babystapje:
+- Geef je ALLEEN als haar weerstand laat zien dat ze onzeker is of niet durft te beginnen. Bijvoorbeeld: ze weet niet hoe, ze is bang dat het mislukt, ze vindt het te groot, ze twijfelt of ze het kan
+- Gaat haar weerstand over iets anders, zoals tijd, wat anderen denken of geen zin, dan laat je babystap leeg: ""
+- Is één heel kleine, concrete beweging die ze vandaag nog kan maken, zodat ze toch in beweging komt
+- Gaat precies over wat zij schreef en over haar intentie, nooit een algemene tip
+- Eén korte zin, zonder het woord babystapje erin
+
+Voorbeelden:
+- "Ik weet niet eens waar ik moet beginnen." → babystap: "Schrijf vandaag op een briefje wat de allereerste handeling is."
+- "Wat zouden anderen wel niet denken?" → babystap: ""
+- "Ik heb er geen tijd voor." → babystap: ""
 
 Geef de output als JSON in dit formaat:
 {
