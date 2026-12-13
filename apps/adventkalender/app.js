@@ -1247,7 +1247,7 @@ ENG.weerstand = (root, ctx) => {
     '<div class="ws16-cards">' + K.map((k, i) =>
       '<div><button class="ws16-card" type="button" data-i="' + i + '" aria-label="Draai kaartje om"><span class="ws16-in">' +
       '<span class="ws16-face ws16-front">“' + esc(k[0]) + '”<small>Tik om om te draaien</small></span>' +
-      '<span class="ws16-face ws16-rev">' + esc(k[1]) + '<small>Tik om terug te draaien</small></span></span></button>' +
+      '<span class="ws16-face ws16-rev">' + esc(k[1]) + '</span></span></button>' +
       '<button class="ws16-mine" type="button" data-m="' + i + '" aria-pressed="' + (ws.fav.includes(i) ? 'true' : 'false') + '">Die is van mij</button></div>').join('') + '</div>' +
     '<div class="ws16-favs" hidden><p class="in15-lab">Jouw favorieten</p><ul></ul></div><p class="ws16-hint"></p></section>' +
     '<section class="in15-liv">' +
@@ -1278,8 +1278,13 @@ ENG.weerstand = (root, ctx) => {
   cards.addEventListener('click', e => {
     const c = e.target.closest('.ws16-card');
     if (c) {
-      const i = +c.dataset.i; c.classList.toggle('flip'); flipped.add(i);
-      c.parentNode.querySelector('.ws16-mine').classList.add('show'); teken(); return;
+      if (c.classList.contains('turn')) return;
+      const i = +c.dataset.i; flipped.add(i);
+      c.parentNode.querySelector('.ws16-mine').classList.add('show'); teken();
+      if (reduce) { c.classList.toggle('flip'); return; }
+      c.classList.add('turn');
+      setTimeout(() => { c.classList.toggle('flip'); c.classList.remove('turn'); }, 170);
+      return;
     }
     const m = e.target.closest('.ws16-mine');
     if (m) {
