@@ -1226,7 +1226,7 @@ ENG.weerstand = (root, ctx) => {
     ['Het is te groot.', 'Mooi. Als het niet schuurt, is het niet groot genoeg.']
   ];
   const WAAROM = [
-    'In de psychologie heet omdenken herwaarderen. Uit onderzoek blijkt dat het negatieve gevoel afneemt als je een vervelende situatie anders bekijkt, en dat kost weinig, in tegenstelling tot je gevoel wegdrukken.',
+    'Een gedachte omdraaien heet in de psychologie herwaarderen. Uit onderzoek blijkt dat het negatieve gevoel afneemt als je een vervelende situatie anders bekijkt, en dat kost weinig, in tegenstelling tot je gevoel wegdrukken.',
     'Ook benoemen helpt al: in hersenscans reageerde het alarmcentrum van het brein minder wanneer mensen hun gevoel een naam gaven.'
   ];
   const it = state.intentie && state.intentie.tekst ? String(state.intentie.tekst) : '';
