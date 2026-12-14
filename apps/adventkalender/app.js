@@ -121,9 +121,7 @@ const DAYS = {
        why: 'In 1909 beschreef Arnold van Gennep dat elke grote overgang drie fases heeft: afscheid nemen, de drempel en het nieuwe begin. Ruim zeventig jaar later zag William Bridges dat mensen vooral vastlopen als ze het afscheid overslaan. Elke overgang begint met een einde.' },
   15: { type: 'intentie', title: 'Je intentie', intro: '', noHead: true },
   16: { type: 'weerstand', title: 'Verzacht de weerstand', intro: '', noHead: true },
-  17: { type: 'doe', title: 'Geef een minuut weg', intro: 'Geef vandaag één minuut van jouw dag aan iemand anders. Bel, app of kijk iemand echt aan.',
-        end: 'De ander onthoudt die minuut langer dan jij.',
-        why: 'Mensen onthouden hoeveel tijd je voor hen had.' },
+  17: { type: 'uitnodiging', title: 'Je bent uitgenodigd', intro: '', noHead: true },
   18: { type: 'kies', title: 'Het weer van je dag', intro: 'Welk weer is jouw dag vandaag?',
         opts: [
           ['Zon met wolkjes', 'Prima weer om buiten te lunchen.'],
@@ -1319,6 +1317,228 @@ ENG.weerstand = (root, ctx) => {
   wb.addEventListener('click', () => { wy.hidden = !wy.hidden; wb.setAttribute('aria-expanded', String(!wy.hidden)); });
   if (ws.om) { ta.value = ws.stem || ''; go.disabled = !ta.value.trim(); toonUitkomst(ws.stem || '', ws.om, ws.stap); }
   teken();
+};
+
+/* ---------- dag 17: je bent uitgenodigd (geheime afspraken met jezelf in je echte agenda) ---------- */
+ENG.uitnodiging = (root, ctx) => {
+  const DAYS17 = [
+    { id: '24', d: '20261224', top: 'dec', n: '24', s: 'Kerstavond', avond: true },
+    { id: '25', d: '20261225', top: 'dec', n: '25', s: 'Eerste kerstdag' },
+    { id: '26', d: '20261226', top: 'dec', n: '26', s: 'Tweede kerstdag' },
+    { id: '31', d: '20261231', top: 'dec', n: '31', s: 'Oudjaar', avond: true },
+    { id: '1', d: '20270101', top: 'jan', n: '1', s: 'Nieuwjaar' }
+  ];
+  const ICON = {
+    mensen: '<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="15" cy="15" r="5"/><circle cx="29" cy="15" r="5"/><circle cx="22" cy="11" r="4"/><path d="M6 34c1-7 5-10 9-10s7 2 8 5M38 34c-1-7-5-10-9-10s-7 2-8 5"/></svg>',
+    regelen: '<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M8 22h24v6a8 8 0 0 1-8 8h-8a8 8 0 0 1-8-8z"/><path d="M32 24h6M16 16c0-3 3-3 3-6M22 16c0-3 3-3 3-6"/></svg>',
+    zitten: '<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="22" cy="24" r="11"/><circle cx="22" cy="24" r="6"/><path d="M5 12v24M5 12c0 4 2 6 2 6M5 12c0 4-2 6-2 6M39 12v24M39 12c-2 2-2 8 0 10"/></svg>'
+  };
+  const MOODS = {
+    mensen: { t: 'Als het vol wordt met mensen', s: 'Praten, knuffelen, gezellig doen. Je batterij loopt leeg.', kort: 'als het druk wordt met mensen',
+      avond: [['19:40', 'als iedereen binnen is'], ['22:10', 'als de gesprekken rondjes gaan draaien']], dag: [['14:10', 'na de eerste koffie met visite'], ['17:40', 'vlak voor de tweede ronde']] },
+    regelen: { t: 'Als jij alles regelt', s: 'Jij houdt alle ballen hoog. Niemand ziet het, jij voelt het.', kort: 'tussen het regelen door',
+      avond: [['17:15', 'voordat de gasten komen'], ['21:30', 'als de afwas begint']], dag: [['11:45', 'voordat het koken begint'], ['19:15', 'na het hoofdgerecht']] },
+    zitten: { t: 'Als je lang aan tafel zit', s: 'Gang na gang. Je lijf wil bewegen, jij blijft zitten.', kort: 'tussen de gangen door',
+      avond: [['20:30', 'tussen hoofdgerecht en toetje'], ['22:45', 'als de koffie komt']], dag: [['15:10', 'na de lunch'], ['19:50', 'tussen hoofdgerecht en toetje']] }
+  };
+  const MI = p => '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+  const MASKS = [
+    ['Oven checken', MI('<rect x="5" y="6" width="24" height="23" rx="2"/><rect x="9" y="13" width="16" height="12" rx="1"/><circle cx="10" cy="9.5" r="1"/><circle cx="14" cy="9.5" r="1"/>')],
+    ['Iets uit de auto pakken', MI('<path d="M5 22l3-8h18l3 8v4H5z"/><circle cx="10" cy="26" r="2.5"/><circle cx="24" cy="26" r="2.5"/><path d="M11 14l2-4h8l2 4"/>')],
+    ['Hond uitlaten', MI('<path d="M9 13c0-3 2-5 5-5l3 3h5l3-2v6c0 6-4 10-9 10s-7-4-7-8"/><path d="M12 18h.01M19 18h.01"/><path d="M27 9c3 0 4 3 4 6"/>')],
+    ['Kliko buiten zetten', MI('<path d="M8 10h18l-2 18H10z"/><path d="M6 10h22M13 6h8"/><circle cx="11" cy="29" r="1.5"/>')],
+    ['Telefoon aan de lader', MI('<rect x="10" y="4" width="14" height="26" rx="3"/><path d="M17 12l-3 5h6l-3 5"/>')],
+    ['Even bij de paarden kijken', MI('<path d="M10 30V18c0-6 4-11 10-12l2 3 4 2-1 4-4-1-3 4v12"/><path d="M20 10h.01"/>')]
+  ];
+  const ECHT = [
+    'Ga naar buiten. Kijk omhoog. Adem drie keer uit alsof je een kaarsje uitblaast. Je hoeft niets.',
+    'Zoek een plek waar niemand praat. Zet je voeten plat op de grond en tel tien keer uitademen.',
+    'Drink een glas water. Langzaam. Alsof het het lekkerste is van de hele dag.',
+    'Leg een hand op je buik. Vraag jezelf: wat heb ik nu nodig? Doe daar het kleinste stukje van.',
+    'Laat je schouders zakken. En nog wat verder. Blijf zo staan tot je zin hebt om terug te gaan.',
+    'Kijk naar vijf dingen om je heen die je mooi vindt. Alleen maar kijken.'
+  ];
+  if (!state.uitnodiging || typeof state.uitnodiging !== 'object') state.uitnodiging = { days: [], mood: null, masks: [], tijden: {}, sent: false };
+  const U = state.uitnodiging;
+  ['days', 'masks'].forEach(k => { if (!Array.isArray(U[k])) U[k] = []; });
+  if (!U.tijden || typeof U.tijden !== 'object') U.tijden = {};
+  const st = { days: new Set(U.days), mood: U.mood, masks: new Set(U.masks) };
+  let alive = true; const timers = [];
+  ctx.onClose(() => { alive = false; timers.forEach(clearTimeout); });
+  const wait = ms => new Promise(r => timers.push(setTimeout(r, ms)));
+  const A = (el, kf, o) => el.animate(kf, Object.assign({ fill: 'forwards', easing: 'cubic-bezier(.4,0,.2,1)' }, o)).finished;
+  const opened = !!state.done[ctx.day];
+
+  root.innerHTML =
+    '<div class="u17">' +
+    '<section class="u17-hero"' + (opened ? ' hidden' : '') + '>' +
+      '<p class="u17-post">Er is post</p><p class="u17-postsub">en hij is voor jou.</p>' +
+      '<button class="u17-env" type="button" aria-label="Open de envelop">' +
+        '<span class="u17-glow"></span>' +
+        '<img class="u17-back" src="' + PK + 'back.webp" alt="">' +
+        '<span class="u17-mini"><span>Je bent uitgenodigd</span></span>' +
+        '<img class="u17-pocket" src="' + PK + 'pocket.webp" alt="">' +
+        '<img class="u17-closed" src="' + PK + 'closed.webp" alt="Verzegelde envelop">' +
+        '<span class="u17-seal"><img src="' + PK + 'seal.webp" alt=""></span>' +
+        '<span class="u17-flash"></span><span class="u17-fx"></span>' +
+      '</button>' +
+      '<p class="u17-tap">Tik op het zegel</p>' +
+    '</section>' +
+    '<article class="u17-inv' + (opened ? ' show' : '') + '" aria-live="polite">' +
+      '<svg class="u17-orn" viewBox="0 0 120 18" fill="none" stroke="currentColor" stroke-width="1"><path d="M2 9h44M74 9h44"/><path d="M60 2l7 7-7 7-7-7z"/><circle cx="50" cy="9" r="1.6" fill="currentColor"/><circle cx="70" cy="9" r="1.6" fill="currentColor"/></svg>' +
+      '<h2 class="u17-h1">Je bent uitgenodigd</h2>' +
+      '<p class="u17-to">voor iets wat je met kerst bijna nooit krijgt</p>' +
+      '<dl>' +
+        '<div><dt>Wat</dt><dd>Zeven minuten waarin niemand iets van je wil</dd></div>' +
+        '<div><dt>Wanneer</dt><dd class="u17-ddw">Midden in de feestdagen, precies als je het nodig hebt</dd></div>' +
+        '<div><dt>Waar</dt><dd>Buiten, in een lege kamer, of gewoon op de wc</dd></div>' +
+        '<div><dt>Dekmantel</dt><dd class="u17-ddm">Die kies je zo zelf</dd></div>' +
+        '<div><dt>Dresscode</dt><dd>Wat je nu aan hebt. Sloffen mogen</dd></div>' +
+      '</dl>' +
+      '<p class="u17-rsvp">Je hoeft niets mee te nemen. Alleen jezelf.</p>' +
+      '<p class="u17-sig">Tot dan</p>' +
+    '</article>' +
+    '<div class="u17-rest"' + (opened ? '' : ' hidden') + '>' +
+    '<section class="u17-why">' +
+      '<span class="u17-eye">Waarom je deze krijgt</span>' +
+      '<h3 class="u17-h2">De feestdagen zijn voor samen. Deze is voor jou.</h3>' +
+      '<p>In de keuken. Aan tafel. Bij de cadeaus, de schoonfamilie, de afwas. Je bent er voor iedereen, vier dagen lang.</p>' +
+      '<p>En dan zit je op tweede kerstdag ineens op de bank en ben je op. Niet omdat het niet gezellig was. Omdat er geen enkel moment was om bij te tanken.</p>' +
+      '<div class="u17-clocks" aria-hidden="true">' +
+        '<figure class="u17-fast"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#1a0b2e" stroke="#D4AF6A" stroke-width="2"/><line class="u17-hand" x1="50" y1="50" x2="50" y2="16" stroke="#F5EEDF" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="50" r="3" fill="#EBCF92"/></svg><figcaption>Vier uur aan tafel</figcaption></figure>' +
+        '<figure class="u17-slow"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#1a0b2e" stroke="#D4AF6A" stroke-width="2"/><line class="u17-hand" x1="50" y1="50" x2="50" y2="16" stroke="#F5EEDF" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="50" r="3" fill="#EBCF92"/></svg><figcaption>Zeven minuten voor jezelf</figcaption></figure>' +
+      '</div>' +
+      '<p class="u17-bigq">Tijd is niet alleen hoeveel. Het is ook hoe het voelt.</p>' +
+      '<p>Vier uur aan tafel kunnen voorbij vliegen zonder dat je er echt bij was. Zeven minuten voor jezelf, buiten of op een stille plek, kunnen voelen als een hele middag. Dat is Timebending: niet méér tijd, wel tijd die van jou is.</p>' +
+      '<p>Daarom dit cadeau. Kleine geheime deurtjes in je feestdagen. Ze staan in je echte agenda, met een onschuldige naam. Niemand vraagt waar je heen gaat. Jij weet het wel.</p>' +
+      '<button class="u17-studyb" type="button" aria-expanded="false">Wat zegt onderzoek?</button>' +
+      '<div class="u17-study" hidden>Onderzoekers zetten 22 studies naast elkaar over pauzes van tien minuten of korter. Zulke minipauzes gaven mensen meer energie en maakten ze minder moe. Het werkt vooral als je de pauze ook echt neemt. Met kerst schiet dat er meestal bij in, en daarom staat hij nu al in je agenda.</div>' +
+    '</section>' +
+    '<section class="u17-make">' +
+      '<span class="u17-eye">Jouw geheime deurtjes</span>' +
+      '<h3 class="u17-h2">Vul je uitnodiging in</h3>' +
+      '<p class="u17-lead">Drie keer tikken, en je uitnodiging vult zich vanzelf.</p>' +
+      '<p class="u17-q">Welke dagen zit het huis vol?</p>' +
+      '<div class="u17-sheets">' + DAYS17.map((d, i) => '<button class="u17-sheet" type="button" style="--r:' + [-3, 2, -1, 3, -2][i] + 'deg" data-d="' + d.id + '" aria-pressed="' + st.days.has(d.id) + '" aria-label="' + d.s + '"><b>' + d.top + '</b><span>' + d.n + '</span><small>' + d.s + '</small></button>').join('') + '</div>' +
+      '<p class="u17-q">Wanneer heb jij een deurtje nodig?</p>' +
+      '<div class="u17-moods">' + Object.entries(MOODS).map(([k, m]) => '<button class="u17-mood" type="button" data-k="' + k + '" aria-pressed="' + (st.mood === k) + '">' + ICON[k] + '<div><b>' + m.t + '</b><span>' + m.s + '</span></div></button>').join('') + '</div>' +
+      '<p class="u17-q">Kies je dekmantel</p>' +
+      '<div class="u17-masks">' + MASKS.map(([t, ic], i) => '<button class="u17-mask" type="button" data-m="' + i + '" aria-pressed="' + st.masks.has(i) + '">' + ic + esc(t) + '</button>').join('') + '</div>' +
+      '<div class="u17-preview">' +
+        '<div class="u17-ticket"><p class="u17-tl">Jouw uitnodiging</p><p class="u17-tw">Kies je dagen</p><p class="u17-tm">en je dekmantel</p></div>' +
+        '<button class="btn big u17-send" type="button" disabled>Stuur de uitnodiging naar jezelf</button>' +
+        '<p class="u17-note">Kies eerst een dag, een moment en een dekmantel.</p>' +
+        '<details class="u17-list" hidden><summary class="u17-sum">Bekijk je afspraken</summary><div class="u17-rows"></div></details>' +
+      '</div>' +
+      '<div class="u17-sent' + (U.sent ? ' show' : '') + '">' +
+        '<div class="u17-sentenv" aria-hidden="true"><img src="' + PK + 'closed.webp" alt=""><img class="u17-ss" src="' + PK + 'seal.webp" alt=""></div>' +
+        '<p>Verstuurd. Niemand weet het.</p><small>Op de dag zelf trilt je telefoon. Dan weet je hoe laat het is.</small>' +
+      '</div>' +
+    '</section>' +
+    '<p class="u17-slot">Je hoeft niet te verdwijnen om even bij jezelf te zijn. Zeven minuten is genoeg.</p>' +
+    '</div></div>';
+
+  const q = s => $(s, root), inv = q('.u17-inv'), rest = q('.u17-rest'), hero = q('.u17-hero');
+
+  /* de envelop */
+  const env = q('.u17-env');
+  let busy = false;
+  env.addEventListener('click', async () => {
+    if (busy || opened) return; busy = true;
+    const e = s => $(s, env), seal = e('.u17-seal');
+    q('.u17-tap').style.visibility = 'hidden';
+    seal.style.animation = 'none';
+    if (!reduce) {
+      await A(seal, [{ transform: 'translate(-50%,-50%) scale(1)' }, { transform: 'translate(-50%,-50%) scale(1.14)' }], { duration: 320 });
+      A(seal, [{ transform: 'translate(-50%,-50%) scale(1.14)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1.25)', opacity: 0 }], { duration: 600 });
+      for (let i = 0; i < 26; i++) {
+        const d = h('i'), a = Math.random() * 6.28, r = 50 + Math.random() * 110, z = 2 + Math.random() * 4;
+        d.style.cssText = 'width:' + z + 'px;height:' + z + 'px;background:' + (i % 3 ? '#d9b56f' : '#fff4dc');
+        e('.u17-fx').appendChild(d);
+        A(d, [{ transform: 'translate(0,0)', opacity: 1 }, { transform: 'translate(' + Math.cos(a) * r + 'px,' + (Math.sin(a) * r - 30) + 'px) scale(.2)', opacity: 0 }], { duration: 1100 + Math.random() * 700, easing: 'cubic-bezier(.1,.6,.3,1)' }).then(() => d.remove());
+      }
+      await wait(380);
+      A(e('.u17-flash'), [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1)', offset: .45 }, { opacity: 0, transform: 'scale(1.3)' }], { duration: 1200 });
+      await wait(420);
+      A(e('.u17-closed'), [{ opacity: 1 }, { opacity: 0 }], { duration: 450 });
+      [e('.u17-back'), e('.u17-pocket')].forEach(el => A(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 450 }));
+      await wait(500);
+      e('.u17-mini').style.opacity = 1;
+      await A(e('.u17-mini'), [{ transform: 'translateY(0)' }, { transform: 'translateY(-78%) rotate(-1.5deg)' }], { duration: 1300, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      await wait(500);
+      await A(hero, [{ opacity: 1 }, { opacity: 0 }], { duration: 450 });
+    }
+    if (!alive) return;
+    hero.hidden = true; inv.classList.add('show'); rest.hidden = false;
+    try { inv.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); } catch (e) { }
+    ctx.finish('');
+  });
+
+  const sb = q('.u17-studyb'), sx = q('.u17-study');
+  sb.addEventListener('click', () => { sx.hidden = !sx.hidden; sb.setAttribute('aria-expanded', String(!sx.hidden)); });
+
+  /* invullen */
+  const flash = el => { el.classList.add('hl'); timers.push(setTimeout(() => el.classList.remove('hl'), 700)); };
+  const namen = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' en ' + l[l.length - 1];
+  let appts = [];
+  function bouw() {
+    const mk = [...st.masks].sort((a, b) => a - b); let n = 0; appts = [];
+    DAYS17.filter(d => st.days.has(d.id)).forEach(d => MOODS[st.mood][d.avond ? 'avond' : 'dag'].forEach(([t, w], j) => {
+      const key = d.id + '-' + j;
+      appts.push({ d, key, t: U.tijden[key] || t, w, mask: MASKS[mk[n % mk.length]][0], echt: ECHT[n % ECHT.length] }); n++;
+    }));
+    q('.u17-sum').textContent = 'Bekijk je ' + appts.length + ' afspraken en schuif de tijden';
+    q('.u17-rows').innerHTML = appts.map((a, i) => '<div class="u17-row"><div><b>' + esc(a.mask) + '</b><small>' + a.d.s + ' · ' + a.w + '</small></div><input type="time" value="' + a.t + '" data-i="' + i + '" aria-label="Tijd"></div>').join('');
+  }
+  function update(what) {
+    const days = DAYS17.filter(d => st.days.has(d.id)).map(d => d.s.toLowerCase());
+    const m = st.mood ? MOODS[st.mood].kort : 'precies als je het nodig hebt';
+    const ddw = q('.u17-ddw'), ddm = q('.u17-ddm');
+    ddw.textContent = days.length ? namen(days).replace(/^./, c => c.toUpperCase()) + ', ' + m : 'Midden in de feestdagen, ' + m;
+    const mk = [...st.masks].sort((a, b) => a - b).map(i => '“' + MASKS[i][0] + '”');
+    ddm.textContent = mk.length ? namen(mk) : 'Die kies je zo zelf';
+    q('.u17-tw').textContent = days.length || st.mood ? ddw.textContent : 'Kies je dagen';
+    q('.u17-tm').textContent = mk.length ? 'vermomd als ' + namen(mk) : 'en je dekmantel';
+    if (what) {
+      flash(what === 'mask' ? ddm : ddw);
+      const tk = q('.u17-ticket'); tk.classList.remove('pop'); void tk.offsetWidth; tk.classList.add('pop');
+    }
+    const ok = !!(st.days.size && st.mood && st.masks.size);
+    q('.u17-send').disabled = !ok; q('.u17-note').hidden = ok; q('.u17-list').hidden = !ok;
+    if (ok) bouw();
+    U.days = [...st.days]; U.mood = st.mood; U.masks = [...st.masks]; bewaar();
+  }
+  q('.u17-sheets').addEventListener('click', e => { const b = e.target.closest('.u17-sheet'); if (!b) return; const id = b.dataset.d; st.days.has(id) ? st.days.delete(id) : st.days.add(id); b.setAttribute('aria-pressed', String(st.days.has(id))); update('when'); });
+  q('.u17-moods').addEventListener('click', e => { const b = e.target.closest('.u17-mood'); if (!b) return; st.mood = b.dataset.k; $$('.u17-mood', root).forEach(o => o.setAttribute('aria-pressed', String(o === b))); update('when'); });
+  q('.u17-masks').addEventListener('click', e => { const b = e.target.closest('.u17-mask'); if (!b) return; const i = +b.dataset.m; st.masks.has(i) ? st.masks.delete(i) : st.masks.add(i); b.setAttribute('aria-pressed', String(st.masks.has(i))); update('mask'); });
+  q('.u17-rows').addEventListener('input', e => { const i = e.target.dataset.i; if (i == null || !appts[i]) return; appts[i].t = e.target.value; U.tijden[appts[i].key] = e.target.value; bewaar(); });
+
+  /* naar je agenda */
+  const ic = s => s.replace(/\\/g, '\\\\').replace(/,/g, '\\,').replace(/;/g, '\;').replace(/\n/g, '\\n');
+  q('.u17-send').addEventListener('click', () => {
+    if (!appts.length) return;
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Meavia//Timebending adventkalender//NL', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VTIMEZONE', 'TZID:Europe/Amsterdam', 'BEGIN:STANDARD', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'TZNAME:CET', 'END:STANDARD', 'BEGIN:DAYLIGHT', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'TZNAME:CEST', 'END:DAYLIGHT', 'END:VTIMEZONE'];
+    appts.forEach((a, i) => {
+      const [hh, mm] = (a.t || '12:00').split(':'); let em = +mm + 7, eh = +hh; if (em >= 60) { em -= 60; eh++; }
+      L.push('BEGIN:VEVENT', 'UID:tb17-' + a.key + '-' + Date.now() + '-' + i + '@meavia.nu', 'DTSTAMP:' + stamp,
+        'DTSTART;TZID=Europe/Amsterdam:' + a.d.d + 'T' + hh + mm + '00',
+        'DTEND;TZID=Europe/Amsterdam:' + a.d.d + 'T' + String(eh).padStart(2, '0') + String(em).padStart(2, '0') + '00',
+        'SUMMARY:' + ic(a.mask),
+        'DESCRIPTION:' + ic('Je bent uitgenodigd. Zeven minuten waarin niemand iets van je wil.\n\n' + a.echt + '\n\nDaarna mag je weer terug.\n\nUit de Timebending® adventkalender'),
+        'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + ic(a.mask), 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
+    });
+    L.push('END:VCALENDAR');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([L.join('\r\n')], { type: 'text/calendar;charset=utf-8' }));
+    a.download = 'geheime-afspraken.ics';
+    document.body.appendChild(a); a.click(); a.remove();
+    U.sent = true; bewaar();
+    const s = q('.u17-sent'); s.classList.remove('show'); void s.offsetWidth; s.classList.add('show');
+    try { s.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); } catch (e) { }
+  });
+
+  update();
 };
 
 ENG.timer = (root, ctx) => {
