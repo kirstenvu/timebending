@@ -25,7 +25,7 @@ function dateLabel(d) {
 }
 
 /* ---------- toestand ---------- */
-const fresh = () => ({ opened: {}, done: {}, minute: [], niks: null, cross: null, clock: null, horse: null, nee: null, recipe: null, nog: null, sentence: '', post5: '', cards: {}, brein: null, weer: null, kernwaarden: {}, berg: null, droomwoorden: null, droomwoord: null, droomnote: '', kompas1: null, kompas3: null, beweging: null, wiel: null });
+const fresh = () => ({ opened: {}, done: {}, minute: [], niks: null, cross: null, clock: null, horse: null, nee: null, recipe: null, nog: null, sentence: '', post5: '', cards: {}, brein: null, weer: null, sfeer: null, kernwaarden: {}, berg: null, droomwoorden: null, droomwoord: null, droomnote: '', kompas1: null, kompas3: null, beweging: null, wiel: null });
 let state = fresh();
 /* echte datum: luikjes gaan pas open op hun eigen dag. Voor 1 december (of met ?voorproef) staat de voorproef aan. */
 function realDay() {
@@ -122,14 +122,7 @@ const DAYS = {
   15: { type: 'intentie', title: 'Je intentie', intro: '', noHead: true },
   16: { type: 'weerstand', title: 'Verzacht de weerstand', intro: '', noHead: true },
   17: { type: 'uitnodiging', title: 'Je bent uitgenodigd', intro: '', noHead: true },
-  18: { type: 'kies', title: 'Het weer van je dag', intro: 'Welk weer is jouw dag vandaag?',
-        opts: [
-          ['Zon met wolkjes', 'Prima weer om buiten te lunchen.'],
-          ['Storm', 'Bij storm staan de paarden laag en stevig. Doe dat ook.'],
-          ['Mist', 'In mist loop je op gevoel. Dat kan jij beter dan je denkt.'],
-          ['Windstil', 'Zeldzaam in december. Hang de was buiten.']
-        ],
-        why: 'Een weertype geeft je dag een naam en dat geeft je een stap afstand. Het weer verandert vanzelf en jouw dag ook.' },
+  18: { type: 'sfeer', title: 'Welke sfeer breng jij mee?', intro: '', noHead: true },
   19: { type: 'doe', title: 'Zet jezelf op 1', intro: 'TODO: nog te schrijven. Bronmateriaal: "Je kunt niet schenken uit een lege kan. Je schuift niemand opzij door jezelf op 1 te zetten, je maakt het juist mogelijk om er nog beter voor anderen te zijn."' },
   20: { type: 'context', title: 'Context', intro: '', noHead: true },
   21: { type: 'timer', title: 'Zonnewende', intro: 'TODO: nog te schrijven, zelfcompassie op de kortste dag van het jaar.', secs: 120 },
@@ -177,6 +170,7 @@ const ICON = {
   teller: '<circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="5"/>',
   berg: '<path d="M4 34L20 6L36 34"/><path d="M21 33L15 27L23 21L17 15L21 9"/><path d="M21 9V3l5 2-5 2"/>',
   weerstand: '<path d="M9 17a12 12 0 0 1 21-5"/><path d="M31 6v6h-6"/><path d="M31 23a12 12 0 0 1-21 5"/><path d="M9 34v-6h6"/>',
+  sfeer: '<path d="M20 5c-4 6-7 9.5-7 13a7 7 0 0 0 14 0c0-3.5-3-7-7-13z"/><ellipse cx="20" cy="31" rx="9" ry="2.5"/><ellipse cx="20" cy="31" rx="15" ry="4.5"/>',
   intentie: '<circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="8"/><circle cx="20" cy="20" r="3"/><path d="M20 20L34 6M23 20L20 20L20 17M31 9h3M31 9v-3M28 12h3M28 12v-3"/>',
   drempel: '<path d="M8 33h24M11 33V9h18v24" fill="none"/><path d="M15 33V14h10v19" fill="none"/><circle cx="23" cy="24" r="1.2" fill="currentColor" stroke="none"/>',
   doe: '<rect x="7" y="17" width="26" height="16" rx="2"/><path d="M5 12h30v5H5zM20 12v21M20 12c-6-7-12 0-6 0M20 12c6-7 12 0 6 0"/>',
@@ -1539,6 +1533,165 @@ ENG.uitnodiging = (root, ctx) => {
   });
 
   update();
+};
+
+/* ---------- dag 18: welke sfeer breng jij mee? (jouw recept, het rimpeleffect) ---------- */
+ENG.sfeer = (root, ctx) => {
+  const M18 = '/adventkalender/media/dag18/';
+  const S = ['Gala', 'Cocktail', 'Casual', 'Comfy', 'Foute kersttrui'];
+  const KL = ['gala', 'cocktail', 'casual', 'comfy', 'kersttrui'], RT = [-4, 3, -2, 4, -6];
+  if (!state.sfeer || typeof state.sfeer !== 'object') state.sfeer = { code: null, woorden: '', dag: ctx.day };
+  const SF = state.sfeer;
+  let alive = true; const timers = [], obs = [];
+  ctx.onClose(() => { alive = false; timers.forEach(clearTimeout); obs.forEach(o => o.disconnect()); });
+  const sc = ctx.sheet;
+
+  root.innerHTML =
+    '<div class="s18">' +
+    '<div class="s18-hero"><img src="' + M18 + 'jurk-kerst.jpg" alt="Een vrouw in een paarse pailletjurk doet een gouden armband om, met kerstlichtjes op de achtergrond" loading="eager"></div>' +
+    '<h2 class="s18-t">Welke sfeer breng jij mee?</h2>' +
+    '<p class="s18-hint' + (SF.code ? ' gone' : '') + '">Tik op jouw dresscode</p>' +
+    '<div class="s18-pick' + (SF.code ? ' has' : '') + '" role="group" aria-label="Kies je dresscode">' +
+      S.map((t, i) => '<button type="button" class="s18-tg' + (i === 4 ? ' fun' : '') + '" style="--r:' + RT[i] + 'deg" aria-pressed="' + (SF.code === t) + '" data-i="' + i + '"><span class="in"><span class="f fr">' + t + '</span><span class="f bk"><img src="' + M18 + 'k-' + KL[i] + '.webp" alt="' + t + '"></span></span></button>').join('') +
+    '</div>' +
+    '<button class="s18-cue" type="button"><span>Er zit meer achter</span><i aria-hidden="true"></i></button>' +
+    '<section class="s18-rec">' +
+      '<span class="s18-eye">Jouw recept</span>' +
+      '<h3>De kracht van je recept</h3>' +
+      '<p class="s18-lead">Een feestje laat ik zelden voorbijgaan. En een gala? Daar kom ik pas echt tot leven.</p>' +
+      '<p>Kerst is voor mij het mooiste podium van het jaar. Ook als we gewoon thuis vieren, kleed ik me alsof de avond iets bijzonders verdient. Want dat doet hij.</p>' +
+      '<p>Lange tijd was ik daarin de enige. Dat hield me nooit tegen. Inmiddels doet iedereen vol overgave mee.</p>' +
+      '<p>En op tweede kerstdag? Dan mag de foute kersttrui aan. Ook dat is feest.</p>' +
+      '<p class="s18-sig"><img src="' + M18 + 'handtekening-goud.png" alt="Kirsten"></p>' +
+      '<span class="s18-rule"></span>' +
+      '<p class="s18-big s18-gold">Wat jij erin stopt, komt eruit. Bij jou begint het. De rest beweegt vanzelf mee.</p>' +
+      '<p class="s18-maat">Wat een ander doet, ligt buiten jouw handen. Wat jij erin stopt, ligt er middenin. Bevalt een uitkomst je niet? Kijk dan eerst naar je eigen ingrediënten. <em>Daar zit je invloed</em>, met kerst en op elke andere dag van het jaar.</p>' +
+      '<p class="s18-maat">En wat je van een ander leert, is confectie. Een mooi begin, dat pas echt gaat zitten als jij het inneemt <em>op jouw maat</em>.</p>' +
+    '</section>' +
+    '<section class="s18-y27">' +
+      '<span class="s18-eye">Jouw recept voor 2027</span>' +
+      '<h3>Wat mag er in 2027 in beweging komen?</h3>' +
+      '<p><span class="s18-lead">Met kerst zie je het al: één keuze van jou, en de hele avond kleurt mee.</span>Mensen reageren op wat je uitstraalt. Op wat je draagt, en net zo goed op hoe je binnenloopt of hoe je ergens zit. Dat werkt het hele jaar door, thuis en in je werk.</p>' +
+      '<p>Schrijf op wat er bij je opkomt. Groot of klein, het mag allebei.</p>' +
+      '<label for="s18-w">In 2027 mag in beweging komen…</label>' +
+      '<textarea id="s18-w" maxlength="200"></textarea>' +
+      '<button class="s18-btn" type="button" disabled>Laat je druppel vallen</button>' +
+      '<div class="s18-card" aria-live="polite"><p class="k">In 2027 mag in beweging komen</p><p class="w"></p></div>' +
+    '</section>' +
+    '<details class="s18-why"><summary>Weetje…</summary><div>' +
+      '<p>Sigal Barsade liet in 2002 zien dat de stemming van één persoon zich als een olievlek door een hele groep verspreidt. Ze gaf het een mooie naam: het rimpeleffect.</p>' +
+      '<p>En die rimpeling reikt ver. James Fowler en Nicholas Christakis volgden twintig jaar lang ruim 4700 mensen. Wie gelukkiger werd, maakte niet alleen de eigen vrienden blijer. Het effect was te meten tot bij de vrienden van de vrienden van je vrienden.</p>' +
+    '</div></details>' +
+    '<div class="s18-pond" aria-hidden="true"><img src="' + M18 + 'rimpeling.jpg" alt=""><span class="tint"></span><canvas></canvas></div>' +
+    '<p class="s18-slot s18-gold">Wees die druppel in het water en laat de rimpeling doorwerken.</p>' +
+    '</div>';
+
+  const q = s => $(s, root), pick = q('.s18-pick');
+
+  /* vonkjes (vast in beeld, want het luikje scrolt zelf) */
+  function sparks(el) {
+    if (reduce || !alive) return;
+    const r = el.getBoundingClientRect();
+    for (let k = 0; k < 18; k++) {
+      const d = document.createElement('i'); d.className = 's18-spark';
+      d.style.left = (r.left + r.width / 2) + 'px'; d.style.top = (r.top + r.height / 2) + 'px';
+      sc.appendChild(d);
+      const a = Math.random() * 6.28, R = 40 + Math.random() * 70;
+      d.animate([{ transform: 'translate(0,0)', opacity: 1 }, { transform: 'translate(' + Math.cos(a) * R + 'px,' + Math.sin(a) * R + 'px) scale(.2)', opacity: 0 }], { duration: 800 + Math.random() * 500, easing: 'cubic-bezier(.1,.6,.3,1)' }).onfinish = () => d.remove();
+    }
+  }
+
+  /* de dresscode kiezen: het label draait om en toont het kledingstuk */
+  pick.addEventListener('click', e => {
+    const b = e.target.closest('.s18-tg'); if (!b) return;
+    const i = +b.dataset.i;
+    $$('.s18-tg', pick).forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+    pick.classList.add('has'); q('.s18-hint').classList.add('gone');
+    sparks(b);
+    SF.code = S[i]; SF.dag = ctx.day; bewaar();
+    ctx.finish('');
+  });
+
+  /* labels passend maken, ook bij grote tekst op de telefoon */
+  function fitTags() {
+    $$('.s18-tg .fr', pick).forEach(f => {
+      f.style.fontSize = ''; let fs = parseFloat(getComputedStyle(f).fontSize), n = 0;
+      const max = f.clientWidth - 12, txt = f.textContent, t = document.createElement('span');
+      t.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:inherit'; f.appendChild(t);
+      const word = () => Math.max(...txt.split(' ').map(w => { t.textContent = w; return t.offsetWidth; }));
+      while (word() > max && n++ < 30) { fs -= .5; f.style.fontSize = fs + 'px'; }
+      t.remove();
+    });
+  }
+  fitTags(); timers.push(setTimeout(fitTags, 400));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (alive) fitTags(); });
+
+  q('.s18-cue').addEventListener('click', () => { try { q('.s18-rec').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); } catch (e) { } });
+
+  /* jouw woorden voor 2027: stil bewaard voor het kompas op 24 december */
+  const ta = q('#s18-w'), btn = q('.s18-btn'), card = q('.s18-card');
+  const toonKaart = v => { $('.w', card).textContent = v; card.classList.remove('on'); void card.offsetWidth; card.classList.add('on'); };
+  if (SF.woorden) { ta.value = SF.woorden; btn.disabled = false; toonKaart(SF.woorden); }
+  ta.addEventListener('input', () => { btn.disabled = !ta.value.trim(); });
+  btn.addEventListener('click', () => {
+    const v = ta.value.trim(); if (!v) return;
+    SF.woorden = v; SF.dag = ctx.day; bewaar();
+    toonKaart(v); sparks(card);
+    if (!state.done[ctx.day]) ctx.finish('');
+  });
+
+  /* weetje: tekst opent onder de knop, de knop blijft staan */
+  const wd = q('.s18-why'), sm = $('summary', wd); let y0 = 0;
+  const mark = () => { y0 = sm.getBoundingClientRect().top; };
+  sm.addEventListener('pointerdown', mark); sm.addEventListener('click', mark);
+  wd.addEventListener('toggle', () => {
+    if (!wd.open) return;
+    requestAnimationFrame(() => {
+      const d = sm.getBoundingClientRect().top - y0; if (Math.abs(d) > 2) sc.scrollTop += d;
+      const t = sm.getBoundingClientRect().top; if (t < 0 || t > innerHeight * .6) sm.scrollIntoView({ block: 'start' });
+    });
+  });
+
+  /* tekst komt rustig in beeld */
+  if ('IntersectionObserver' in window && !reduce) {
+    const rvs = $$('.s18-rec p,.s18-rec h3,.s18-rule,.s18-y27 > p', root);
+    rvs.forEach(e => e.classList.add('rv'));
+    const ro = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vis'); ro.unobserve(e.target); } }), { threshold: .15 });
+    rvs.forEach(e => ro.observe(e)); obs.push(ro);
+  }
+
+  /* de druppel valt in het water zodra de vijver in beeld komt */
+  const pond = q('.s18-pond'), cv = $('canvas', pond);
+  function ripple() {
+    pond.classList.add('open');
+    if (reduce) return;
+    timers.push(setTimeout(() => {
+      if (!alive) return;
+      const W = pond.getBoundingClientRect().width, H = W * 563 / 1000, dpr = devicePixelRatio || 1;
+      cv.width = W * dpr; cv.height = H * dpr;
+      const c = cv.getContext('2d'); c.scale(dpr, dpr);
+      const cx = W * .498, cy = H * .52; let t0 = null;
+      function f(ts) {
+        if (!alive) return;
+        if (!t0) t0 = ts; const t = (ts - t0) / 1000; c.clearRect(0, 0, W, H);
+        if (t < .7) { const y = -10 + (cy + 10) * (t / .7) ** 2; c.fillStyle = '#EBCF92'; c.beginPath(); c.ellipse(cx, y, 4, 6, 0, 0, 7); c.fill(); }
+        else {
+          const k = t - .7;
+          for (let n = 0; n < 4; n++) {
+            const rr = (k - n * .35) * 90; if (rr <= 0) continue;
+            const a = Math.max(0, 1 - rr / (W * .55));
+            c.strokeStyle = 'rgba(235,207,146,' + a + ')'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(cx, cy, rr, rr * .34, 0, 0, 7); c.stroke();
+          }
+        }
+        if (t < 4.2) requestAnimationFrame(f);
+      }
+      requestAnimationFrame(f);
+    }, 450));
+  }
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); ripple(); } }, { threshold: .6 });
+    io.observe(q('.s18-slot')); obs.push(io);
+  } else ripple();
 };
 
 ENG.timer = (root, ctx) => {
@@ -3330,7 +3483,6 @@ ENG.finale = (root, ctx) => {
   const kw = Object.values(state.kernwaarden || {}).find(k => k && k.done && Array.isArray(k.woorden) && k.woorden.length);
   const kaart = Array.isArray(state.kaart) && state.kaart.length ? state.kaart : null;
   const brein = state.brein != null ? optText(/brein/i, state.brein) : null;
-  const weer = state.weer != null ? optText(/weer/i, state.weer) : null;
 
   const slides = [];
   slides.push('<p class="eb">Timebending® Adventskalender</p><p class="bigx sm">Jouw December in tijd</p><p class="t">Je opende ' + opened + ' van de ' + gifts.length + ' cadeaus. Tik door en zie wat de tijd met je deed.</p>');
@@ -3370,8 +3522,9 @@ ENG.finale = (root, ctx) => {
     const wf = (state.weerstand.fav || []).map(i => WSK[i]).filter(Boolean);
     slides.push('<p class="eb">Zo draai jij je weerstand om</p>' + (state.weerstand.om ? '<p class="bigx it">“' + esc(state.weerstand.om) + '”</p>' : '') + (wf.length ? '<p class="t">' + wf.map(esc).join('<br>') + '</p>' : ''));
   }
+  if (state.sfeer && (state.sfeer.woorden || state.sfeer.code)) slides.push('<p class="eb">Jouw recept voor 2027</p>' + (state.sfeer.woorden ? '<p class="t">In 2027 mag in beweging komen…</p><p class="bigx it">“' + esc(state.sfeer.woorden) + '”</p>' : '') + (state.sfeer.code ? '<p class="t">Met kerst koos je voor: ' + esc(state.sfeer.code) + '.</p>' : ''));
   if (state.droomnote) slides.push('<p class="eb">Jouw droom van 12 december</p><p class="bigx it">“' + esc(state.droomnote) + '”</p><p class="t">' + (state.droomwoord ? 'Dit schreef je op bij ' + esc(state.droomwoord) + '.' : 'Weet je nog dat je dit schreef?') + '</p>');
-  if (brein || weer) slides.push('<p class="eb">Zo klonken je dagen</p>' + (brein ? '<p class="bigx it">“' + esc(brein) + '”</p>' : '') + (weer ? '<p class="t">Het weer van je dag: ' + esc(weer.toLowerCase()) + '.</p>' : ''));
+  if (brein) slides.push('<p class="eb">Zo klonken je dagen</p><p class="bigx it">“' + esc(brein) + '”</p>');
   const bergV = state.berg && Array.isArray(state.berg.vlaggen) ? state.berg.vlaggen : [];
   const bergDag = gifts.find(d => DAYS[d].type === 'berg');
   if (bergV.length) slides.push('<p class="eb">Jouw berg van 2026</p>' + bergSvg(bergV.length, true) + '<p class="t">' + bergV.length + (bergV.length === 1 ? ' lichtje' : ' lichtjes') + (bergDag ? ', op ' + bergDag + ' december' : '') + ' in het licht gezet.</p><ul class="bg-fl">' + bergV.slice(0, 6).map(t => '<li>' + esc(t) + '</li>').join('') + (bergV.length > 6 ? '<li>en nog ' + (bergV.length - 6) + ' meer</li>' : '') + '</ul>');
