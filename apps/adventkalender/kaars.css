@@ -16,6 +16,7 @@
 .vj22 .onder>p{margin:0 0 14px}
 .vj22 .btn{display:block;margin:14px auto 0;min-height:48px;padding:14px 20px;letter-spacing:.1em;font-size:13px}
 .vj22 .btn:disabled{opacity:.4}
+.vj22 a.btn{width:fit-content;text-shadow:none;text-align:center;text-decoration:none}
 .vj22 .lnk{display:inline-block;min-height:44px;margin:6px 0 0;padding:10px 8px;border:0;background:none;color:#ebcf92;font:15px/1.5 Inter,system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 .vj22 .datum{display:grid;grid-template-columns:84px 1fr;gap:8px;margin-top:8px}
 .vj22 select{min-height:48px;padding:0 10px;font:16px Inter,system-ui,sans-serif;color:#fbf0d8;background:#24102c;border:1px solid rgba(220,196,142,.5);border-radius:3px}

@@ -1385,6 +1385,8 @@ ENG.verjaardag = (root, ctx) => {
   let alive = true, nu = '', veeg = 0, px = null, mic = null, au = null, bezig = false;
   const tijden = [], later = (f, ms) => tijden.push(setTimeout(() => { if (alive) f(); }, ms));
   const V = state.verjaardag = state.verjaardag || { klad: '' };
+  /* op Android blijft een agendabestand steken als download, daarom opent de knop daar meteen Google Agenda */
+  const android = /Android/i.test(navigator.userAgent);
   root.classList.add('vj22');
   root.innerHTML =
     '<div class="kaart"><canvas aria-hidden="true"></canvas><div class="lijst"></div>' +
@@ -1397,7 +1399,8 @@ ENG.verjaardag = (root, ctx) => {
     '<div class="laag wens weg"><p class="groot goud">Doe een wens en blaas.</p><button class="vlam" type="button" aria-label="Blaas het kaarsje uit"></button>' +
       '<div class="onder"><button class="btn blaas" type="button">Ik ga blazen</button><small aria-live="polite"></small></div></div>' +
     '<div class="rook" aria-hidden="true"></div>' +
-    '<div class="laag tot weg"><p class="groot xl goud"></p><div class="onder"><button class="btn agenda" type="button">Zet hem in mijn agenda</button><a class="lnk google" target="_blank" rel="noopener">Ik gebruik Google Agenda</a><p class="zeg" role="status"></p></div></div>' +
+    '<div class="laag tot weg"><p class="groot xl goud"></p><div class="onder">' + (android ? '<a class="btn google" target="_blank" rel="noopener">Zet hem in mijn agenda</a><button class="lnk agenda" type="button">Ik gebruik een andere agenda</button>'
+        : '<button class="btn agenda" type="button">Zet hem in mijn agenda</button><a class="lnk google" target="_blank" rel="noopener">Ik gebruik Google Agenda</a>') + '<p class="zeg" role="status"></p></div></div>' +
     '</div>' +
     '<details class="s18-why"><summary>Weetje…</summary><div><p>Ting Zhang, onderzoeker aan Harvard, liet 135 studenten een tijdcapsule maken. Drie maanden later waren ze veel nieuwsgieriger naar hun eigen woorden dan ze hadden voorspeld. Vooral het gewone bleek een cadeau. Wat vandaag niets bijzonders lijkt, is op je verjaardag goud waard.</p></div></details>';
   const q = s => $(s, root), dag = q('#vj-dag'), maand = q('#vj-maand'), ta = q('textarea'), rook = q('.rook'), vlam = q('.vlam'), klein = q('.wens small');
@@ -1467,7 +1470,7 @@ ENG.verjaardag = (root, ctx) => {
       mic = s; au.resume();
       const an = au.createAnalyser(); an.fftSize = 1024; au.createMediaStreamSource(s).connect(an);
       const buf = new Uint8Array(1024); let ruis = .01, adem = 0, tel = 0;
-      b.hidden = true; klein.textContent = 'Blaas maar, vlak bij je telefoon. Er wordt niets opgenomen.';
+      b.hidden = true; klein.textContent = 'Blaas maar, vlak bij je telefoon.';
       /* blazen is een harde, aanhoudende ruis: ruim boven wat er in de kamer te horen is */
       k.bij = dt => {
         plaats(dt); an.getByteTimeDomainData(buf);
@@ -1486,7 +1489,7 @@ ENG.verjaardag = (root, ctx) => {
   function googleLink() {
     return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(KOP) + '&dates=' + d8() + 'T080000/' + d8() + 'T081500&ctz=Europe/Amsterdam&details=' + encodeURIComponent('Steek het kaarsje aan:\n' + link());
   }
-  const klaar = () => { q('.zeg').textContent = 'Op ' + V.dag + ' gaat het kaarsje weer aan.'; };
+  const klaar = () => { q('.zeg').textContent = 'Sla hem op in je agenda. Op ' + V.dag + ' gaat het kaarsje weer aan.'; };
   q('.google').onclick = klaar;
   q('.agenda').onclick = () => {
     const ic = s => s.replace(/\\/g, '\\\\').replace(/,/g, '\\,').replace(/;/g, '\\;').replace(/\n/g, '\\n');
