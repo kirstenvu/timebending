@@ -1620,3 +1620,45 @@ h2.dw19-gold{font-size:28px;transition:opacity 1s}
 .zw21-why div{text-align:left}
 .sl .zw21-fin{width:150px;height:150px;margin:0 auto 18px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px rgba(220,196,142,.6),0 0 40px rgba(244,170,90,.35)}
 .sl .zw21-fin img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 72%}
+
+/* ---------- dag 23: je eerste stap ---------- */
+.st23{margin:-6px 0 0;color:#efe4d3;font-size:16px;line-height:1.6}
+.st23 *{box-sizing:border-box}
+.st23 [hidden]{display:none!important}
+.st23 .kaart{position:relative;width:min(100%,372px,calc((100svh - 130px)*14/25));min-width:290px;aspect-ratio:14/25;margin:0 auto;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#160a2a,#4b2858 38%,#8d78a6 46%,#4d3f72);box-shadow:0 0 0 1px rgba(241,227,189,.4),0 22px 60px rgba(0,0,0,.6);container-type:inline-size}
+.st23 .kaart canvas{position:absolute;inset:0;width:100%;height:100%}
+.st23 .sch{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(16,6,26,.5),rgba(16,6,26,0) 32%,rgba(16,6,26,0) 60%,rgba(16,6,26,.78) 92%)}
+.st23 .lijst{position:absolute;inset:12px;border:1px solid rgba(241,227,189,.55);border-radius:10px;pointer-events:none}
+.st23 .laag{position:absolute;inset:12px;margin:0;padding:0 18px;text-align:center;pointer-events:none;text-shadow:0 1px 10px rgba(12,4,20,.9);transition:opacity 1.3s,filter 1.3s}
+.st23 .laag.weg{opacity:0;filter:blur(6px);transition-duration:.6s}
+.st23 .laag .btn,.st23 .laag textarea{pointer-events:auto}
+.st23 .laag.weg .btn,.st23 .laag.weg textarea{pointer-events:none}
+.st23 .kaart h2{position:absolute;left:0;right:0;top:6%;margin:0;font:500 9cqw/1.2 'Playfair Display',Georgia,serif;text-shadow:none}
+.st23 .goud{background:linear-gradient(180deg,#fff3cf,#f0d08a 60%,#d9ae5c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.st23 .laag p{margin:0 0 4cqw;text-wrap:balance}
+.st23 .groot{font:500 6.5cqw/1.34 'Playfair Display',Georgia,serif;color:#fbf0d8;text-wrap:balance}
+.st23 .laag .groot+p{margin-top:-2cqw}
+.st23 .onder{position:absolute;left:18px;right:18px;bottom:5%}
+.st23 .boven{position:absolute;left:18px;right:18px;top:7%}
+.st23 .laag .btn{margin:0 auto;min-height:46px;display:block}
+.st23 .mijn{font:500 7.4cqw/1.34 'Playfair Display',Georgia,serif;color:#f9dfa0;text-shadow:0 0 26px rgba(255,190,100,.75),0 1px 8px #12051c;overflow-wrap:anywhere}
+.st23 .vraag{display:flex;flex-direction:column;justify-content:flex-start;padding-top:7%;gap:12px}
+.st23 .vraag label{display:block}
+.st23 .vraag .echo{margin:0;font-size:14.5px;line-height:1.5}
+.st23 .vraag textarea{width:100%;min-height:92px;padding:12px;resize:none;text-align:center;font:16px/1.5 Inter,system-ui,sans-serif;color:#fbf0d8;background:rgba(32,12,50,.72);border:1px solid rgba(220,196,142,.6);border-radius:3px}
+.st23 .sneeuw{position:absolute;left:0;right:0;top:26%;bottom:0;width:100%;padding:0;border:0;background:none;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.st23 .sneeuw::after{content:"";position:absolute;left:50%;top:40%;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;border:1px solid rgba(255,226,160,.8);box-shadow:0 0 26px rgba(255,200,110,.45),inset 0 0 26px rgba(255,200,110,.3);animation:st23puls 2.4s ease-in-out infinite;transition:opacity .4s}
+.st23 .sneeuw:active::after{opacity:0}
+@keyframes st23puls{50%{transform:scale(1.14);opacity:.45}}
+.st23 :is(textarea,button):focus-visible{outline:2px solid #f1e3bd;outline-offset:3px}
+.st23 .anders{min-height:44px}
+.st23 section{max-width:372px;margin:34px auto 0;text-align:center}
+.st23 section p{margin:0 4px 18px;text-wrap:pretty}
+.st23 h3{margin:0 0 20px;font:500 25px/1.3 'Playfair Display',Georgia,serif;color:#fbf0d8;text-wrap:balance}
+.st23 section .goud{margin:42px 0;font:500 27px/1.3 'Playfair Display',Georgia,serif;text-wrap:balance}
+.st23 .nog{margin:34px 0 26px}
+.st23 details{text-align:center}
+.st23 details div{text-align:left}
+.sl .st23-fin{width:96px;height:150px;margin:0 auto 14px;filter:drop-shadow(0 0 22px rgba(255,190,100,.7))}
+.sl .st23-fin svg{width:100%;height:100%}
+@media (prefers-reduced-motion:reduce){.st23 *,.st23 *::after{animation:none!important;transition:none!important}}

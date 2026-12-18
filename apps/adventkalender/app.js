@@ -127,7 +127,7 @@ const DAYS = {
   20: { type: 'context', title: 'Context', intro: '', noHead: true },
   21: { type: 'zonnewende', title: 'Winterzonnewende', intro: '', noHead: true },
   22: { type: 'verjaardag', title: 'Brief op je verjaardag', intro: '', noHead: true },
-  23: { type: 'doe', title: 'Lichtpuntjes', intro: 'TODO: nog te schrijven. Idee van Jolanda: een lichtjespot, lichtpuntjes van het jaar verzamelen.' },
+  23: { type: 'stap', title: 'Je eerste stap', intro: '', noHead: true },
   24: { type: 'finale', title: 'Jouw December in tijd', intro: 'Dit deed de tijd met jou.', noAfter: true },
   /* geparkt: de december-bingo stond eerst op dag 4 */
   98: { loose: true, type: 'bingo', title: 'December-bingo', intro: 'Kruis aan wat je vandaag hoorde of zelf zei.',
@@ -169,6 +169,7 @@ const ICON = {
   weerstand: '<path d="M9 17a12 12 0 0 1 21-5"/><path d="M31 6v6h-6"/><path d="M31 23a12 12 0 0 1-21 5"/><path d="M9 34v-6h6"/>',
   sfeer: '<path d="M20 5c-4 6-7 9.5-7 13a7 7 0 0 0 14 0c0-3.5-3-7-7-13z"/><ellipse cx="20" cy="31" rx="9" ry="2.5"/><ellipse cx="20" cy="31" rx="15" ry="4.5"/>',
   intentie: '<circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="8"/><circle cx="20" cy="20" r="3"/><path d="M20 20L34 6M23 20L20 20L20 17M31 9h3M31 9v-3M28 12h3M28 12v-3"/>',
+  stap: '<path d="M17 7c-5 0-6 6-4 11 1 3 1 4 1 6h8c0-3 3-6 3-10 0-4-3-7-8-7zM14.500 27c-1 5 1 7 4 7s4-3 3.500-7z" fill="none"/>',
   verjaardag: '<path d="M16 17h8v16h-8zM16 23l8-4M16 29l8-4M20 17v-3M20 5c-3 4-3 8 0 8s3-4 0-8z" fill="none"/>',
   zonnewende: '<path d="M9 16h18v9a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7zM27 19h3a3.5 3.5 0 0 1 0 7h-3M14 11c-2-2 2-3 0-5M21 11c-2-2 2-3 0-5" fill="none"/>',
   doorwerking: '<path d="M20 20c0-2 3-2 3 .5 0 4-7 4-7-1 0-7 11-7 11 1 0 9-16 9-16-1C11 7 31 6 33 20" fill="none"/>',
@@ -1503,6 +1504,169 @@ ENG.verjaardag = (root, ctx) => {
   };
   naar(V.code ? 'tot' : 'open');
   ctx.onClose(() => { alive = false; tijden.forEach(clearTimeout); stil(); k.stop(); });
+};
+
+/* ---------- dag 23: je eerste stap. Verse sneeuw, een spoor achter je en je eigen voet in januari ---------- */
+const ST23_FS = `precision highp float;varying vec2 p;uniform float t,yaw,pit,hg,dep,lic,n,asp;
+float h1(vec2 q){q=fract(q*vec2(123.34,345.45));q+=dot(q,q+34.345);return fract(q.x*q.y);}
+float ns(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 q){return ns(q)*.55+ns(q*2.1+7.)*.28+ns(q*4.3+3.)*.12+ns(q*9.)*.05;}
+/* afdruk van een laars: afstand tot de rand, binnen negatief. Teen wijst naar +z */
+float el2(vec2 q,vec2 r){float k=length(q/r);return (k-1.)*min(r.x,r.y)*mix(1.,1.25,step(1.,k));}
+float sole(vec2 q,float s){q.x*=s;q.x-=.010*smoothstep(-.05,.12,q.y);
+ float a=el2(q-vec2(.002,.062),vec2(.054-.010*smoothstep(.06,.14,q.y),.088)),b=el2(q-vec2(-.006,-.098),vec2(.040,.050)),c=max(abs(q.x+.004)-.029,abs(q.y+.04)-.055);
+ float k=.022,h=max(k-abs(a-b),0.)/k;float d=min(a,b)-h*h*k*.25;h=max(k-abs(d-c),0.)/k;return min(d,c)-h*h*k*.25;}
+/* profiel onder de laars: ribbels op bal en hak */
+float ril(vec2 q){float v=q.y+abs(q.x)*.45;return smoothstep(.25,.75,abs(fract(v*34.)-.5)*2.)*(1.-smoothstep(.02,.0,abs(q.y+.042)-.014));}
+float pad(float z){return sin(z*.42)*.55*smoothstep(0.,-5.,z)+sin(z*.17)*.9*smoothstep(-3.,-12.,z);}
+/* x = hoogte, y = gouden licht */
+vec2 veld(vec2 g){float h=fb(g*.55)*.34+fb(g*2.3)*.035,L=0.;
+ if(g.y<0.){float k=floor(-g.y/.6);for(float j=-1.;j<2.;j++){float i=k+j;if(i<0.||i>=n)continue;
+   float z=-.45-i*.6,s=mod(i,2.)<.5?1.:-1.;vec2 q=g-vec2(pad(z)+s*.13,z);float a=(pad(z+.3)-pad(z-.3))/.6;q=vec2(q.x-a*q.y,q.y+a*q.x);
+   q/=1.25;float d=sole(q,s),m=smoothstep(.004,-.012,d);h-=.075*smoothstep(.010,-.018,d)-.012*ril(q)*m;h+=.016*exp(-pow((d-.02)/.014,2.));L+=m*(.50+.42*ril(q))+.34*exp(-max(d,0.)*13.);}}
+ else if(dep>0.){vec2 q=g-vec2(.02,1.5);q/=1.9;float d=sole(q,1.)+(1.-dep)*.02;float m=smoothstep(.003,-.010,d);h-=dep*(.13*smoothstep(.010,-.016,d)-.022*ril(q)*m);h+=dep*.030*exp(-pow((d-.018)/.013,2.))*(.7+.6*ns(g*30.));L+=lic*(m*(.42+.50*ril(q))+.46*exp(-max(d,0.)*9.));}
+ return vec2(h,L);}
+float spar(vec2 c,float w,float H,float R){float y=c.y/H;if(y<-.1||y>1.)return 0.;float l=fract(y*(6.+3.*R)+abs(c.x)/w*.55);float r=w*pow(1.-max(y,0.),.85)*(.74+.26*(1.-l))*(.86+.28*ns(vec2(y*34.+R*50.,sign(c.x)*3.)));return smoothstep(r+.0035,r-.0035,abs(c.x));}
+void main(){vec2 u=vec2((p.x-.5)*asp,.5-p.y)*1.25;float cp=cos(pit),sp=sin(pit),cy=cos(yaw),sy=sin(yaw);
+ vec3 r=normalize(vec3(u,1.));r=vec3(r.x,r.y*cp+r.z*sp,r.z*cp-r.y*sp);r=vec3(r.x*cy+r.z*sy,r.y,r.z*cy-r.x*sy);
+ float az=atan(r.x,r.z),el=r.y/length(r.xz),vo=.5+.5*cos(az);vo*=vo;
+ /* lucht: achter je de nacht, voor je het eerste licht */
+ vec3 top=vec3(.045,.022,.105),mid=mix(vec3(.13,.075,.24),vec3(.36,.16,.36),vo),hor=mix(vec3(.23,.15,.37),vec3(.98,.60,.42),vo*exp(-az*az*1.4)*.85+.0);
+ vec3 c=mix(hor,mid,smoothstep(0.,.26,el));c=mix(c,top,smoothstep(.16,.8,el));
+ vec2 sq=vec2(az*38.,el*42.),si=floor(sq);float sh=h1(si);vec2 so=vec2(h1(si+3.),h1(si+9.))*.6+.2;
+ c+=vec3(1.,.93,.8)*smoothstep(.085,.0,length(fract(sq)-so))*step(.86,sh)*(.45+.55*sin(t*1.3+sh*90.))*smoothstep(.1,.4,el)*(1.1-.7*vo);
+ vec3 fog=mix(hor,mid,.35);
+ for(float k=0.;k<4.;k++){float N=120.-k*26.,a=az/6.28318*N+k*.37,m=0.,lt=0.;
+  for(float o=-1.;o<2.;o++){float id=floor(a)+o,ww=mod(id,N),R=h1(vec2(ww,k+2.)),R2=h1(vec2(ww,k+12.));if(k>2.&&R2<.62)continue;
+   float H=(.035+.055*R*R)*(.8+k*.5);vec2 q=vec2((a-id-.5+(R2-.5)*.7)/N*6.28318,el+.010);float g=spar(q,H*.27,H,R);
+   if(g>m){m=g;lt=smoothstep(.55,.0,fract(q.y/H*(6.+3.*R)+abs(q.x)/(H*.27)*.55))*step(.35,ns(q*260.));}}
+  vec3 tc=mix(fog,vec3(.075,.045,.135),.30+.17*k);tc+=mix(vec3(.26,.24,.44),vec3(.62,.36,.40),vo)*lt*.42;
+  tc=mix(tc,fog*1.05,smoothstep(.030+.01*k,-.004,el)*.75);c=mix(c,tc,m);}
+ c=mix(c,fog*1.12+.02,exp(-pow(max(el,0.)/.016,1.5))*.8);
+ if(el<-.004){float di=hg/-r.y;vec2 g=r.xz*di;float e=.0045+di*.0022;vec2 v=veld(g);float hx=veld(g+vec2(e,0)).x,hz=veld(g+vec2(0,e)).x;
+  vec3 nn=normalize(vec3(-(hx-v.x)/e,1.,-(hz-v.x)/e));
+  vec3 zon=normalize(vec3(.25,.34,1.)),maan=normalize(vec3(-.75,.62,-.35));
+  float a=max(dot(nn,zon),0.),b=max(dot(nn,maan),0.);
+  vec3 s=vec3(.155,.125,.27)+vec3(.95,.66,.60)*a*.72*(.30+.70*vo)+vec3(.50,.52,.82)*b*.66;
+  s*=.95+.09*fb(g*21.);
+  vec2 kq=g*62.,ki=floor(kq);float kh=h1(ki);float gl=step(.965,kh)*smoothstep(.42,.1,length(fract(kq)-.5))*pow(.5+.5*sin(kh*700.+t*1.1+dot(r.xz,vec2(60.))),6.);
+  s+=vec3(1.,.92,.84)*gl*1.1*smoothstep(7.,1.,di);
+  s*=1.-.62*clamp(v.y,0.,1.);s+=vec3(1.,.63,.22)*v.y*(.98+.07*sin(t*1.7+g.y*3.))*(1.-.25*smoothstep(2.,12.,di));
+  s=mix(s,fog*1.08+vec3(.02),1.-exp(-di*di*.0042));c=mix(c,s,smoothstep(-.003,-.02,el));}
+ /* vlokken */
+ for(float k=0.;k<3.;k++){float z=6.+k*5.;vec2 q=vec2(p.x*asp,p.y)*z;q.x+=yaw*z*.5+sin(t*.25+k*2.+p.y*3.)*.35;q.y-=t*(.42-.07*k);vec2 i=floor(q);float f=h1(i+k*17.);
+  vec2 o=vec2(f,h1(i+31.))*.7+.15;c+=vec3(.95,.9,1.)*step(.72,f)*smoothstep(.05+.02*k,.0,length(fract(q)-o))*(.42-.09*k);}
+ c+=(h1(p*vec2(917.,533.)+fract(t))-.5)*.014;gl_FragColor=vec4(pow(c,vec3(.9)),1.);}`;
+ENG.stap = (root, ctx) => {
+  let alive = true, raf = 0, au = null, duw = false, auto = false, bewaard = false, stand = '', korrel = 0, ziet = true;
+  const rust = reduce, tijden = [], later = (f, ms) => tijden.push(setTimeout(() => { if (alive) f(); }, ms));
+  const S = state.stap23 && state.stap23.tekst ? state.stap23 : null;
+  /* het babystapje van dag 19 komt hier terug */
+  const oud19 = state.twee && state.twee.stap ? String(state.twee.stap).trim() : '';
+  const gelopen = Math.max(3, Object.keys(state.opened || {}).filter(d => +d < 23 && state.opened[d]).length);
+  root.classList.add('st23');
+  root.innerHTML =
+    '<div class="kaart"><canvas aria-hidden="true"></canvas><div class="sch"></div><div class="lijst"></div>' +
+    '<button class="sneeuw" type="button" aria-label="Zet je stap in de sneeuw" hidden></button>' +
+    '<div class="laag open weg"><h2 class="goud">Je eerste stap</h2><div class="onder"><p class="groot">Januari is nog helemaal van jou.</p><p>Er heeft nog niemand gelopen.</p><button class="btn om" type="button">Kijk eens achterom</button></div></div>' +
+    '<div class="laag achter weg"><p class="groot boven">Dit heb jij allemaal al gelopen.</p><div class="onder"><button class="btn vooruit" type="button">En nu vooruit</button></div></div>' +
+    '<form class="laag vraag weg"><label class="groot" for="st23-t">Waar wil jij in januari als eerste je voet neerzetten?</label>' +
+      (oud19 ? '<p class="echo">Dit babystapje kwam op dag 19 bij je op. Is het deze, of ligt er inmiddels een andere voor je voeten?</p>' : '') +
+      '<textarea id="st23-t" maxlength="140" rows="2"></textarea><button class="btn" disabled>Deze stap</button></form>' +
+    '<div class="laag zet weg"><p class="groot boven">Zet je duim in de sneeuw en houd hem even vast.</p></div>' +
+    '<div class="laag klaar weg" aria-live="polite"><p class="mijn boven"></p><div class="onder"><p class="groot">Als januari begint, ben jij er al geweest.</p></div></div>' +
+    '</div>' +
+    '<button class="linklike anders" type="button" hidden>Toch een andere stap</button>' +
+    '<section><h3>Omdraaien is soms de snelste weg vooruit.</h3>' +
+    '<p>Onderweg voel je alleen de stap die je zet. Pas als je je omdraait, ligt er een spoor. En dat spoor is van jou, ook de stappen die je zelf te klein vond om mee te tellen.</p>' +
+    '<p>Met januari gaat het net zo. Van hieraf lijkt het een wit veld dat op een plan ligt te wachten. Maar sneeuw vraagt je niet waar je over een halfjaar loopt. Sneeuw vraagt om één voet.</p>' +
+    '<p class="goud">Soms is de stap al het plan.</p>' +
+    '<p>Ik verbouw mijn bus tot een praktijk op wielen. Op een dag stond ik isolatie te knippen, met een schaar, en ineens was ik terug in mijn atelier. Dezelfde precisie, hetzelfde plezier van iets maken. Dat stond in geen enkel plan. Het lag te wachten in die ene stap.</p>' +
+    '<p>Dat is Timebending®. Je zet vandaag een voet in een maand die nog moet beginnen, en vanaf dat moment loopt hij met je mee.</p>' +
+    '<div class="nog"><button class="btn" type="button">Zet je eerste stap</button></div>' +
+    '<details class="s18-why"><summary>Weetje…</summary><div><p>Onderzoekers Joseph Nunes en Xavier Drèze deelden bij een wasstraat 300 spaarkaarten uit. Op de ene helft pasten acht stempels. Op de andere helft tien, maar daar stonden er al twee op. Precies evenveel te gaan dus. Van de eerste kaarten werd 19% vol gespaard, van de tweede 34%. Wie ziet dat hij al onderweg is, loopt makkelijker door.</p></div></details></section>';
+  const q = s => $(s, root), kaart = q('.kaart'), cv = q('canvas'), snw = q('.sneeuw'), ta = q('textarea'), ok = q('.vraag .btn'), anders = q('.anders'), nog = q('.nog');
+  /* camera: draai, kijkhoek, hoogte. v = waar hij heen gaat */
+  const cam = { yaw: 0, pit: -.2, hg: 1.5, dep: 0, lic: 0 };
+  let reis = null;
+  function ga(doel, ms) { const van = Object.assign({}, cam); if (rust) { Object.assign(cam, doel); reis = null; } else reis = { van: van, doel: doel, t0: performance.now(), ms: ms }; }
+  function laag(x) {
+    stand = x;
+    ['open', 'achter', 'vraag', 'zet', 'klaar'].forEach(l => { const e = q('.laag.' + l), weg = l !== x; e.classList.toggle('weg', weg); e.inert = weg; });
+    snw.hidden = x !== 'zet'; anders.hidden = x !== 'klaar'; nog.hidden = x === 'klaar';
+  }
+  const VOORUIT = { pit: -.2, hg: 1.5 }, NEER = { pit: -.62, hg: 1.12 };
+  function vraag() { laag(''); ga(Object.assign({ yaw: cam.yaw > 1 ? 6.28318 : 0 }, VOORUIT), 3400); later(() => { cam.yaw = 0; laag('vraag'); }, rust ? 0 : 3300); }
+  function klaar(direct) {
+    q('.mijn').textContent = state.stap23.tekst; laag('klaar');
+    if (direct) { Object.assign(cam, NEER, { dep: 1, lic: 1 }); ctx.finish(''); } else ctx.finish('');
+  }
+  q('.om').onclick = () => { laag(''); ga({ yaw: 3.14159, pit: -.3, hg: 1.75 }, 3800); later(() => laag('achter'), rust ? 0 : 3300); };
+  q('.vooruit').onclick = vraag;
+  const kan = () => { ok.disabled = !ta.value.trim(); };
+  ta.value = S ? S.tekst : oud19.slice(0, 140); kan(); ta.oninput = kan;
+  q('.vraag').onsubmit = e => { e.preventDefault(); if (!ta.value.trim()) return; ta.blur(); cam.dep = cam.lic = 0; bewaard = false; laag(''); ga(Object.assign({}, NEER), 1900); later(() => laag('zet'), rust ? 0 : 1500); };
+  anders.onclick = () => { ga({ lic: 0, dep: 0, pit: VOORUIT.pit, hg: VOORUIT.hg, yaw: 0 }, 1600); laag(''); later(() => laag('vraag'), rust ? 0 : 1400); };
+  q('.nog .btn').onclick = () => ctx.sheet.scrollTo({ top: 0, behavior: rust ? 'auto' : 'smooth' });
+
+  /* sneeuw die kraakt: losse korrels ruis, alleen terwijl de voet zakt */
+  function kraak() {
+    if (!au) return;
+    const len = .03 + Math.random() * .05, b = au.createBuffer(1, au.sampleRate * len | 0, au.sampleRate), x = b.getChannelData(0);
+    for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / x.length, 2.4);
+    const s = au.createBufferSource(), f = au.createBiquadFilter(), g = au.createGain();
+    s.buffer = b; f.type = 'bandpass'; f.frequency.value = 900 + Math.random() * 2200; f.Q.value = 1.1; g.gain.value = .1 + Math.random() * .16;
+    s.connect(f); f.connect(g); g.connect(au.destination); s.start();
+  }
+  const druk = () => { if (stand !== 'zet') return; duw = true; const A = window.AudioContext || window.webkitAudioContext; if (!au && A) { try { au = new A(); } catch (e) { } } if (au) au.resume(); };
+  const los = () => { duw = false; };
+  snw.onpointerdown = e => { try { snw.setPointerCapture(e.pointerId); } catch (x) { } druk(); };
+  snw.onpointerup = snw.onpointercancel = los; snw.oncontextmenu = e => e.preventDefault();
+  snw.onclick = e => { if (e.detail === 0) { druk(); duw = false; auto = true; } };
+
+  /* tekenen */
+  let gl = null, U = {}, vorige = 0;
+  function begin() {
+    gl = cv.getContext('webgl', { alpha: false, antialias: false }); if (!gl) return;
+    const mk = (k, s) => { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, mk(gl.VERTEX_SHADER, 'attribute vec2 a;varying vec2 p;void main(){p=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0,1);}'));
+    gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, ST23_FS)); gl.linkProgram(pr); gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    ['t', 'yaw', 'pit', 'hg', 'dep', 'lic', 'n', 'asp'].forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
+  }
+  function maat() {
+    const w = kaart.clientWidth, hh = kaart.clientHeight; if (!w || !gl) return;
+    const D = Math.min(devicePixelRatio || 1, Math.sqrt(520000 / (w * hh))), W = Math.round(w * D), H = Math.round(hh * D);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); gl.uniform1f(U.asp, w / hh); }
+  }
+  function beeld(now) {
+    if (!alive) return; raf = requestAnimationFrame(beeld);
+    const dt = Math.min(.05, (now - vorige) / 1000 || 0); vorige = now;
+    if (reis) {
+      const x = Math.max(0, Math.min(1, (now - reis.t0) / reis.ms)), e = x * x * x * (x * (x * 6 - 15) + 10);
+      Object.keys(reis.doel).forEach(k => { cam[k] = reis.van[k] + (reis.doel[k] - reis.van[k]) * e; });
+      if (x === 1) reis = null;
+    }
+    if (stand === 'zet' && (duw || auto) && cam.dep < 1) {
+      cam.dep = Math.min(1, cam.dep + dt / 1.7); korrel -= dt; if (korrel <= 0) { kraak(); korrel = .025 + Math.random() * .06; }
+      if (cam.dep === 1 && !bewaard) { bewaard = true; auto = duw = false; state.stap23 = { tekst: ta.value.trim(), dag: ctx.day }; bewaar(); later(() => klaar(false), rust ? 0 : 900); }
+    }
+    if (cam.dep === 1 && cam.lic < 1 && !reis) cam.lic = Math.min(1, cam.lic + dt / 2.2);
+    if (!gl || !ziet) return;
+    maat(); if (!cv.width) return;
+    gl.uniform1f(U.t, rust ? 4 : now / 1000 % 1000); gl.uniform1f(U.n, gelopen);
+    ['yaw', 'pit', 'hg', 'dep', 'lic'].forEach(k => gl.uniform1f(U[k], cam[k]));
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  try { begin(); } catch (e) { gl = null; }
+  let io = null;
+  if ('IntersectionObserver' in window) { io = new IntersectionObserver(es => { ziet = es[es.length - 1].isIntersecting; }); io.observe(kaart); }
+  if (S) klaar(true); else later(() => laag('open'), rust ? 0 : 500);
+  if (!S) laag('');
+  raf = requestAnimationFrame(beeld);
+  ctx.onClose(() => { alive = false; cancelAnimationFrame(raf); tijden.forEach(clearTimeout); if (io) io.disconnect(); if (au) au.close().catch(() => { }); const x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); });
 };
 
 ENG.intentie = (root, ctx) => {
@@ -3922,6 +4086,7 @@ ENG.finale = (root, ctx) => {
   const bergDag = gifts.find(d => DAYS[d].type === 'berg');
   if (bergV.length) slides.push('<p class="eb">Jouw berg van 2026</p>' + bergSvg(bergV.length, true) + '<p class="t">' + bergV.length + (bergV.length === 1 ? ' lichtje' : ' lichtjes') + (bergDag ? ', op ' + bergDag + ' december' : '') + ' in het licht gezet.</p><ul class="bg-fl">' + bergV.slice(0, 6).map(t => '<li>' + esc(t) + '</li>').join('') + (bergV.length > 6 ? '<li>en nog ' + (bergV.length - 6) + ' meer</li>' : '') + '</ul>');
   if (state.post5) slides.push('<p class="eb">Er is post voor je</p><div class="pk-fin"></div><p class="t pk-fint" hidden>Van jou, voor jou.</p>');
+  if (state.stap23 && state.stap23.tekst) slides.push('<p class="eb">Jouw eerste stap in januari</p><div class="st23-fin"><svg viewBox="0 0 64 100" aria-hidden="true"><path d="M33 4C17 4 13 22 17 38c2 8 3 13 3 20h24c0-9 7-17 7-31C51 12 45 4 33 4zM20 66c-2 17 2 30 13 30s13-13 11-30z" fill="#f0c878"/></svg></div><p class="bigx it">“' + esc(state.stap23.tekst) + '”</p><p class="t">Als januari begint, ben jij er al geweest.</p>');
   if (vergeten.length) slides.push('<p class="eb">Nog voor jou</p><p class="bigx sm">' + (vergeten.length === 1 ? 'Er ligt nog één cadeau' : 'Er liggen nog ' + vergeten.length + ' cadeaus') + '</p><p class="t">Alles blijft voor je beschikbaar. Open ' + (vergeten.length === 1 ? 'hem' : 'ze') + ' wanneer jij wilt.</p><div class="vg-list">' +
     vergeten.map(d => '<button class="btn ghost vg" type="button" data-d="' + d + '">' + d + ' · ' + esc(DAYS[d].title) + '</button>').join('') + '</div>');
   slides.push('<div class="poster"><p class="eb">' + (type ? 'Jouw tijdtype' : 'Jouw december') + '</p><p class="bigx sm">' + (type || 'Tijd is rekbaar') + '</p><p class="t">' + (type ? tline + ' ' : '') + 'Tijd is rekbaar en jij trok eraan.</p><p class="t">Wil je dit het hele jaar? <a href="https://meavia.nu" target="_blank" rel="noopener">Lees meer over LIV op meavia.nu</a></p></div>');
