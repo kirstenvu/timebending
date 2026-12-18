@@ -309,10 +309,22 @@ function openDay(d, door, direct) {
   try { unwrap(d, door); } catch (e) { endUnwrap(); showSheet(); }
 }
 
+/* het luikje begint altijd bovenaan, en de binnenkant mag nooit los verschuiven:
+   anders schuift '← Kalender' uit beeld en kun je er niet meer bij */
+function naarBoven() {
+  sheet.scrollTop = 0;
+  const si = $('.sheet-inner', sheet); if (si) si.scrollTop = 0;
+}
+sheet.addEventListener('scroll', e => {
+  const t = e.target;
+  if (t.classList && t.classList.contains('sheet-inner') && t.scrollTop) t.scrollTop = 0;
+}, true);
+
 function showSheet() {
   busy = false;
   if (sheet.classList.contains('show')) return;
   sheet.classList.add('show');
+  naarBoven();
   world.inert = true; document.body.style.overflow = 'hidden';
   const bk = $('.back', sheet); if (bk) bk.focus({ preventScroll: true });
   busy = false;
@@ -952,57 +964,39 @@ ENG.whitney = (root, ctx) => {
 
 ENG.context = (root, ctx) => {
   const BLOG_URL = 'https://www.meavia.nu/context';
-  const SIGNALS = [['Werkjasje om', 'geen twijfel meer.'], ['Dezelfde stoel', 'de woorden komen.'], ['Kaars aan', 'je hoofd wordt stil.'], ['Hetzelfde liedje', 'je handen beginnen.'], ['Drie keer ademen', 'een nieuwe rol.'], ['Rijlaarzen aan', 'het verleden blijft staan.']];
+  const LINES = ['Je handen om een warme mok.', 'Dezelfde plek, hetzelfde licht.', 'Je hebt nog niets gedaan,', 'en toch ben je er al.'];
   const END = 'Jij kiest het teken, je lijf doet de rest.';
   let alive = true, timers = [], busy = false, finished = false;
   ctx.onClose(() => { alive = false; timers.forEach(clearTimeout); });
   const later = (fn, ms) => { timers.push(setTimeout(() => { if (alive) fn(); }, ms)); };
   root.innerHTML =
-    '<button class="cn-card ctx" type="button" aria-label="Context. Een teken is sterker dan motivatie. Tik om de kaart nog een keer te zien.">' +
-    '<span class="cn-ph"></span><span class="cn-shade"></span>' +
+    '<button class="cn-card ctx" type="button" aria-label="Een teken is sterker dan motivatie. ' + esc(LINES.join(' ')) + ' ' + esc(END) + '">' +
+    '<span class="cn-ph"></span><span class="ctx-dim"></span><span class="ctx-glow"></span><span class="cn-shade"></span>' +
     '<i class="gc a"></i><i class="gc b"></i><i class="gc c"></i><i class="gc d"></i>' +
-    '<span class="cn-txt">' +
-    '<span class="cn-line">Een teken is sterker dan motivatie.</span><span class="cn-rule"></span>' +
-    '<span class="cn-slot" aria-live="off"></span><span class="cn-end in">' + esc(END) + '</span></span></button>';
+    '<span class="cn-txt"><span class="cn-line">Een teken is sterker dan motivatie.</span><span class="cn-rule"></span>' +
+    '<span class="cn-slot" aria-live="off"></span><span class="cn-end">' + esc(END) + '</span></span></button>';
   const more = document.createElement('div');
   more.className = 'cn-more';
-  more.innerHTML = '<p>“Je lijf leert herkennen wat er gevraagd wordt door een vast signaal, steeds op precies dezelfde manier herhaald. Je lijf schakelt vanzelf.” <a class="cn-more-link" href="' + (BLOG_URL || '#') + '"' + (BLOG_URL ? ' target="_blank" rel="noopener"' : '') + '>meer…</a></p>';
+  more.innerHTML = '<p>“Je lijf leert herkennen wat er gevraagd wordt door een vast signaal, steeds op precies dezelfde manier herhaald. Je lijf schakelt vanzelf.” <a class="cn-more-link" href="' + BLOG_URL + '" target="_blank" rel="noopener">meer…</a></p>';
   root.appendChild(more);
-  $('.cn-more-link', more).addEventListener('click', e => { if (!BLOG_URL) { e.preventDefault(); toast('De link naar het blog volgt nog'); } });
-  const card = $('.cn-card', root), ph = $('.cn-ph', root), slot = $('.cn-slot', root);
-  const grey = () => { };
-  function showEnd() {
-    slot.innerHTML = '';
-    busy = false;
-    if (!finished) { finished = true; ctx.finish(''); }
-  }
+  const card = $('.cn-card', root), slot = $('.cn-slot', root), end = $('.cn-end', root);
+  function done() { busy = false; if (!finished) { finished = true; ctx.finish(''); } }
   function run() {
     if (busy) return; busy = true;
-    timers.forEach(clearTimeout); timers = [];
-    slot.innerHTML = '';
-    if (reduce) {
-      grey(1);
-      slot.innerHTML = '<span class="cn-all">' + SIGNALS.map(p => esc(p[0]) + ' — ' + esc(p[1])).join(' ') + '</span>';
-      later(showEnd, 50); return;
-    }
-    ph.style.transition = 'none'; grey(0);
-    void ph.offsetWidth; ph.style.transition = '';
-    const STEP = 2500;
-    SIGNALS.forEach((p, i) => {
-      later(() => {
-        slot.innerHTML = '<span class="cn-pair"><b class="a">' + esc(p[0]) + '</b><i>en</i><b class="b">' + esc(p[1]) + '</b></span>';
-        const el = $('.cn-pair', slot);
-        requestAnimationFrame(() => el.classList.add('in'));
-        later(() => el.classList.add('two'), 650);
-        later(() => { grey((i + 1) / SIGNALS.length); }, 650);
-        later(() => el.classList.add('out'), STEP - 380);
-      }, 900 + i * STEP);
-    });
-    later(showEnd, 900 + SIGNALS.length * STEP);
+    timers.forEach(clearTimeout); timers = []; slot.innerHTML = '';
+    if (reduce) { slot.innerHTML = '<span class="cn-all">' + LINES.map(esc).join(' ') + '</span>'; end.classList.add('in'); done(); return; }
+    end.classList.remove('in'); card.classList.add('stil');
+    const STEP = 3200, T0 = 2300;
+    LINES.forEach((l, i) => later(() => {
+      slot.innerHTML = '<span class="ov-l">' + esc(l) + '</span>';
+      const el = $('.ov-l', slot);
+      requestAnimationFrame(() => el.classList.add('in'));
+      if (i === LINES.length - 1) { later(() => card.classList.remove('stil'), 500); later(() => end.classList.add('in'), 2400); later(done, 3400); }
+      else later(() => el.classList.add('out'), STEP - 700);
+    }, T0 + i * STEP));
   }
   card.addEventListener('click', () => { if (finished && !busy) run(); });
-  grey(0);
-  later(run, 400);
+  later(run, reduce ? 400 : 3000);
 };
 
 ENG.overgave = (root, ctx) => {
@@ -1668,6 +1662,7 @@ ENG.sfeer = (root, ctx) => {
   let alive = true; const timers = [], obs = [];
   ctx.onClose(() => { alive = false; timers.forEach(clearTimeout); obs.forEach(o => o.disconnect()); });
   const sc = ctx.sheet;
+  const terug = $('.after', sc); if (terug) terug.hidden = false; /* onderaan altijd een weg terug naar de kalender */
 
   root.innerHTML =
     '<div class="s18">' +
