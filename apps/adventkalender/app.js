@@ -123,7 +123,7 @@ const DAYS = {
   16: { type: 'weerstand', title: 'Verzacht de weerstand', intro: '', noHead: true },
   17: { type: 'uitnodiging', title: 'Je bent uitgenodigd', intro: '', noHead: true },
   18: { type: 'sfeer', title: 'Welke sfeer breng jij mee?', intro: '', noHead: true },
-  19: { type: 'doe', title: 'Zet jezelf op 1', intro: 'TODO: nog te schrijven. Bronmateriaal: "Je kunt niet schenken uit een lege kan. Je schuift niemand opzij door jezelf op 1 te zetten, je maakt het juist mogelijk om er nog beter voor anderen te zijn."' },
+  19: { type: 'doorwerking', title: 'Haast je langzaam', intro: '', noHead: true },
   20: { type: 'context', title: 'Context', intro: '', noHead: true },
   21: { type: 'timer', title: 'Zonnewende', intro: 'TODO: nog te schrijven, zelfcompassie op de kortste dag van het jaar.', secs: 120 },
   22: { type: 'luister', title: 'Vijf minuten voor het slapen', intro: 'Druk op afspelen als je naar bed gaat. In de echte app spreekt Kirsten dit in. Nu leest een computerstem mee.',
@@ -172,6 +172,7 @@ const ICON = {
   weerstand: '<path d="M9 17a12 12 0 0 1 21-5"/><path d="M31 6v6h-6"/><path d="M31 23a12 12 0 0 1-21 5"/><path d="M9 34v-6h6"/>',
   sfeer: '<path d="M20 5c-4 6-7 9.5-7 13a7 7 0 0 0 14 0c0-3.5-3-7-7-13z"/><ellipse cx="20" cy="31" rx="9" ry="2.5"/><ellipse cx="20" cy="31" rx="15" ry="4.5"/>',
   intentie: '<circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="8"/><circle cx="20" cy="20" r="3"/><path d="M20 20L34 6M23 20L20 20L20 17M31 9h3M31 9v-3M28 12h3M28 12v-3"/>',
+  doorwerking: '<path d="M20 20c0-2 3-2 3 .5 0 4-7 4-7-1 0-7 11-7 11 1 0 9-16 9-16-1C11 7 31 6 33 20" fill="none"/>',
   drempel: '<path d="M8 33h24M11 33V9h18v24" fill="none"/><path d="M15 33V14h10v19" fill="none"/><circle cx="23" cy="24" r="1.2" fill="currentColor" stroke="none"/>',
   doe: '<rect x="7" y="17" width="26" height="16" rx="2"/><path d="M5 12h30v5H5zM20 12v21M20 12c-6-7-12 0-6 0M20 12c6-7 12 0 6 0"/>',
   kies: '<path d="M14 13h12l3 6H11zM12 19v13h16V19M20 6v7"/>',
@@ -1115,6 +1116,128 @@ ENG.drempel = (root, ctx) => {
 };
 
 /* ---------- dag 15: je intentie (voornemen of intentie, en een cadeau uit LIV) ---------- */
+/* dag 19: de kracht van 2%. Film van haas en schildpad, met de spiraal die elke dag 2% groeit (1,02 tot de macht 365 = 1377 lichtjes) */
+ENG.doorwerking = (root, ctx) => {
+  let alive = true, raf = 0, finished = false;
+  /* de omgedraaide zin van dag 16 komt hier terug: eerst de eigen zin, anders de eerste favoriet */
+  const FAV16 = ['Ik laat iedereen even een poepie ruiken.', 'Wie ben ik om het níét te doen?', 'Ik heb wél tijd. Ik deel hem gewoon even anders in.', 'Dan heb ik een goed verhaal voor op verjaardagen.', 'Het is af genoeg. Bijschaven doe ik onderweg.', 'Mooi. Als het niet schuurt, is het niet groot genoeg.'];
+  const w16 = state.weerstand && typeof state.weerstand === 'object' ? state.weerstand : {};
+  const zin16 = w16.om ? String(w16.om) : (Array.isArray(w16.fav) && FAV16[w16.fav[0]]) || '';
+  const stem16 = w16.om && w16.stem ? String(w16.stem).trim() : '';
+  const sheet = ctx.sheet, calm = reduce, wait = m => new Promise(r => setTimeout(r, m));
+  root.innerHTML =
+    '<div class="dw19"><div class="dw19-stage">' +
+    '<video src="/adventkalender/media/dag19-film.mp4" poster="/adventkalender/media/dag19-film.jpg" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true" tabindex="-1"></video><canvas aria-hidden="true"></canvas>' +
+    '<div class="dw19-top"><h2 class="dw19-gold">Haast je langzaam.</h2><p class="dw19-dt"></p></div>' +
+    '<div class="dw19-panel"><p class="dw19-tx" aria-live="polite">Wat als 2% genoeg is om alles in beweging te brengen?</p><button class="btn dw19-go" type="button">Kijk mee</button></div><button class="dw19-meer" type="button" aria-label="Naar de tekst"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M2 2l10 8 10-8"/></svg></button></div>' +
+    '<div class="dw19-na">' +
+    '<p class="dw19-lead">Nog voor je een stap zet, heeft iets in jou al besloten hoe het afloopt.</p>' +
+    '<p>Eerste kerstdag, twaalf man aan tafel. ‘Ga je dat wel redden?’ appt je zus. Er staat nog geen pan op het vuur, en jij bent al aan het rennen.</p>' +
+    '<p>Je geloofssysteem luisterde mee. Dat doet het de hele dag, en het best naar wat jij tegen jezelf fluistert.</p>' +
+    '<p class="dw19-lead">Fluister eens iets anders. Het wordt vanzelf gezellig.</p>' +
+    '<p>Dezelfde tafel, dezelfde twaalf man. Alleen app jij nu terug: neem jij het toetje mee? Een babystapje. En die avond zit je zelf ook aan tafel.</p>' +
+    '<p class="dw19-lead">Dat is 2%. En die werkt door.</p>' +
+    '<p>Ook op de dagen dat je denkt dat er niets gebeurt. Tot je je omdraait en ziet wat je hebt gebouwd.</p>' +
+    '<section class="dw19-jij"><h3 class="dw19-gold">Wat is jouw eerste 2%?</h3>' +
+    (zin16
+      ? '<div class="dw19-echo"><p class="dw19-e1">' + (stem16 ? 'Weet je nog, dag 16? Iets in jou fluisterde:' : 'Weet je nog, dag 16? Deze zin koos jij:') + '</p>' +
+        (stem16 ? '<p class="dw19-stem">‘' + esc(stem16) + '’</p><p class="dw19-e2">En jij draaide het om.</p>' : '') +
+        '<p class="dw19-om">' + esc(zin16) + '</p></div>' +
+        '<label for="dw19-a">Stel dat dit al waar is. Wat verschuift er dan in jou?</label>'
+      : '<label for="dw19-a">Welke zin zou jij jezelf het liefst horen fluisteren?</label>') +
+    '<textarea id="dw19-a" maxlength="300" rows="2"></textarea>' +
+    '<label for="dw19-b">' + (zin16 ? 'En welk babystapje dient zich dan vanzelf aan?' : 'Stel dat die al waar is. Welk babystapje dient zich dan vanzelf aan?') + '</label><textarea id="dw19-b" maxlength="300" rows="2"></textarea>' +
+    '<button class="btn dw19-zet" type="button" disabled>Laat het doorwerken</button>' +
+    '<div class="dw19-licht" hidden><canvas aria-hidden="true"></canvas><p class="dw19-z1" aria-live="polite"></p><p class="dw19-z3"></p><p class="dw19-z2"></p></div></section>' +
+    '<p class="dw19-gold dw19-slot">Het begint met die eerste 2%.</p>' +
+    '<details class="s18-why dw19-why"><summary>Weetje…</summary><div><p>Stel dat je een vel papier 42 keer dubbel kon vouwen. Hoe dik wordt het dan? Een stapel boeken, zou je zeggen. Het reikt voorbij de maan.</p><p>Ons hoofd trekt groei door als een rechte lijn. Daarom voelt een klein begin zo vaak als te weinig, terwijl het al aan het doorwerken is.</p></div></details>' +
+    '<button class="linklike dw19-weer" type="button">Bekijk het nog een keer</button></div></div>';
+  const st = $('.dw19-stage', root), vd = $('video', root), cv = $('canvas', root), g = cv.getContext('2d'), tx = $('.dw19-tx', root), go = $('.dw19-go', root), dt = $('.dw19-dt', root), na = $('.dw19-na', root), weer = $('.dw19-weer', root), INTRO = tx.textContent;
+  vd.muted = true;
+let W,H,Y0,VH,day=0,T=0,kant=-1,loopt=false,klaar=false,eind=0,zin=-1;
+let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+// 1377 lichtjes, verspreid over de armen van de spiraal, in willekeurige volgorde
+const L=[...Array(1377)].map((_,i)=>{const r=i?Math.pow(rnd(),.62):0,sp=(rnd()+rnd()+rnd()-1.5)*(.72-.3*r);return{r,a:i%2*Math.PI+r*6.6+sp,s:i?.45+rnd()*rnd()*1.6:1.7,p:rnd()*6.3,c:rnd()<.2?1:0,b:0}});
+const SP=[['255,232,178','244,176,86'],['255,246,255','206,160,240']].map(([a,b])=>{const c=document.createElement('canvas');c.width=c.height=64;const q=c.getContext('2d'),r=q.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba('+a+',1)');r.addColorStop(.12,'rgba('+a+',.95)');r.addColorStop(.3,'rgba('+b+',.34)');r.addColorStop(1,'rgba('+b+',0)');q.fillStyle=r;q.fillRect(0,0,64,64);return c});
+const FL=document.createElement('canvas');FL.width=FL.height=128;{const q=FL.getContext('2d');q.globalCompositeOperation='lighter';for(const[w,h]of[[62,1.5],[1.5,62]]){q.save();q.translate(64,64);q.scale(w,h);const r=q.createRadialGradient(0,0,0,0,0,1);r.addColorStop(0,'rgba(255,252,240,1)');r.addColorStop(.3,'rgba(255,236,190,.5)');r.addColorStop(1,'rgba(255,220,150,0)');q.fillStyle=r;q.fillRect(-1,-1,2,2);q.restore()}}
+
+// verloop: [seconde in de film, dag van het jaar]
+const DAG=[[0,1],[5.1,35],[9.2,185],[16.36,365]],ZIN=[[0,'Wie vandaag alles geeft,'],[5.1,'heeft morgen niets meer over.'],[7.5,'2% lijkt niets.'],[9.6,'Tot het begint door te werken.'],[12.1,'Het ene tilt het andere op.'],[14.5,'En alles spiraalt omhoog.']];
+const tussen=(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a)));
+function size(){const D=Math.min(devicePixelRatio||1,2);W=st.clientWidth;H=st.clientHeight;cv.width=W*D;cv.height=H*D;g.setTransform(D,0,0,D,0,0);Y0=H*.05;VH=Math.max(W*976/720,H*.74);vd.style.top=Y0+'px';vd.style.height=VH+'px';vd.style.width=Math.max(W,VH*720/976)+'px'}
+function shade(y0,y1,a,b){const f=g.createLinearGradient(0,y0,0,y1);f.addColorStop(0,a);f.addColorStop(1,b);g.fillStyle=f;g.fillRect(0,y0,W,y1-y0)}
+function frame(t){
+ if(loopt){T=vd.currentTime;let i=0;while(i<DAG.length-2&&T>DAG[i+1][0])i++;day=DAG[i][1]+(DAG[i+1][1]-DAG[i][1])*tussen(T,DAG[i][0],DAG[i+1][0]);if(klaar)day=365;label();
+  let z=0;while(z<ZIN.length-1&&T>=ZIN[z+1][0])z++;if(z!==zin){zin=z;say(ZIN[z][1])}}
+ g.clearRect(0,0,W,H);g.globalAlpha=1;g.globalCompositeOperation='source-over';
+ g.fillStyle='#1b0a2a';g.fillRect(0,0,W,Y0+1);shade(Y0,Y0+H*.15,'#1b0a2a','rgba(27,10,42,0)');
+ const b=Math.min(Y0+VH,H*.8);shade(H*.67,b,'rgba(18,5,21,0)','#120515');g.fillStyle='#120515';g.fillRect(0,b-1,W,H);
+ // eerste lichtje na de sprong, even weg als de schildpad het beeld vult, en terug als ze omhoogkijkt
+ const zicht=loopt?Math.max(tussen(T,3.3,4.2)*(1-tussen(T,4.9,5.5)),tussen(T,9,9.9)):0;
+ if(zicht>0){g.globalCompositeOperation='lighter';const n=Math.pow(1.02,day),full=n/1377,R=Math.min(W*.3,H*.165),sx=W*.675,sy=H*.268,u=R/125,rot=calm?0:t/26000;
+  if(full>.01){g.globalAlpha=zicht;const f=g.createRadialGradient(sx,sy,0,sx,sy,R*1.35);f.addColorStop(0,'rgba(255,196,120,'+.3*full+')');f.addColorStop(1,'rgba(150,70,170,0)');g.fillStyle=f;g.fillRect(0,0,W,H*.6)}
+  const fl=[];for(let i=0;i<1377&&i<n;i++){const l=L[i];if(!l.b)l.b=t;const born=i&&!calm?Math.exp(-(t-l.b)/330):0,a=kant*(l.a-rot),tw=calm?.7:Math.pow(.5+.5*Math.sin(t/620*(.5+l.p/7)+l.p*3),2),s=(i?9.5-3.2*Math.sqrt(full):15)*l.s*u*(1+born),x=sx+Math.cos(a)*l.r*R,y=sy+Math.sin(a)*l.r*R,al=Math.min(1,n-i)*zicht;
+   g.globalAlpha=al*Math.min(1,.4+.6*tw+born);g.drawImage(SP[l.c],x-s/2,y-s/2,s,s);
+   if(!i||i%5===0||born>.4){const z=i?Math.max(Math.pow(tw,4),born*.7*(1-full)):.6+.35*tw;if(z>.05)fl.push(x,y,(i?15+l.s*14:60)*u*(.5+.5*z),z*al)}}
+  for(let j=0;j<fl.length;j+=4){g.globalAlpha=fl[j+3];const s=fl[j+2];g.drawImage(FL,fl[j]-s/2,fl[j+1]-s/2,s,s)}}
+ if (alive) raf = requestAnimationFrame(frame)}
+const MON='januari februari maart april mei juni juli augustus september oktober november december'.split(' ');
+function label(){const d=new Date(2026,11,31+Math.max(1,Math.floor(day+1e-6)));dt.textContent=d.getDate()+' '+MON[d.getMonth()]+' 2027'}
+async function say(s){tx.classList.add('out');await wait(280);tx.textContent=s;tx.className='dw19-tx big out';void tx.offsetWidth;tx.classList.remove('out')}
+async function play(){if(loopt)return;go.hidden=true;klaar=false;zin=-1;L.forEach(l=>l.b=0);vd.currentTime=0;try{await vd.play()}catch(e){go.hidden=false;return}loopt=true;st.classList.add('run')}
+go.onclick=play;
+vd.onended=async()=>{klaar=true;await wait(3000);if(!loopt||!alive)return;klaarmee();if(sheet.scrollTop<60)sheet.scrollTo({top:st.offsetTop+st.offsetHeight*.62,behavior:calm?'auto':'smooth'})};
+weer.onclick=()=>{sheet.scrollTo({top:0});loopt=klaar=false;day=0;vd.pause();vd.currentTime=0;st.classList.remove('run');tx.className='dw19-tx';tx.textContent=INTRO;go.hidden=false};
+size();addEventListener('resize',size);raf=requestAnimationFrame(frame);
+
+  /* jouw eerste 2%: één lichtje wordt de spiraal */
+  const ta = $('#dw19-a', root), tb = $('#dw19-b', root), zet = $('.dw19-zet', root), li = $('.dw19-licht', root), lc = $('canvas', li);
+  let raf2 = 0;
+  function klaarmee() { if (!finished) { finished = true; ctx.finish(''); } }
+  const vol = () => { zet.disabled = !(ta.value.trim() && tb.value.trim()); [ta, tb].forEach(e => { e.style.height = 'auto'; e.style.height = e.scrollHeight + 2 + 'px'; }); };
+  function spiraal(direct) {
+    cancelAnimationFrame(raf2); li.hidden = false;
+    $('.dw19-z1', li).textContent = zin16 || ta.value.trim(); $('.dw19-z3', li).textContent = zin16 ? ta.value.trim() : ''; $('.dw19-z2', li).textContent = tb.value.trim();
+    const D = Math.min(devicePixelRatio || 1, 2), w = li.clientWidth, hh = 250, q = lc.getContext('2d'), R = 105, t0 = performance.now();
+    lc.width = w * D; lc.height = hh * D; q.setTransform(D, 0, 0, D, 0, 0);
+    li.classList.remove('aan'); void li.offsetWidth; li.classList.add('aan');
+    (function teken(t) {
+      const vak = lc.getBoundingClientRect();
+      if (!calm && (vak.bottom < 0 || vak.top > innerHeight)) { if (alive) raf2 = requestAnimationFrame(teken); return; }
+      const p = direct || calm ? 1 : tussen(t - t0, 900, 6500), n = Math.pow(1377, p), rot = calm ? 0 : t / 26000;
+      q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, w, hh); q.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 1377 && i < n; i++) {
+        const l = L[i], hoek = kant * (l.a - rot), tw = calm ? .7 : Math.pow(.5 + .5 * Math.sin(t / 620 * (.5 + l.p / 7) + l.p * 3), 2), s = (i ? 6.6 : 22) * l.s;
+        const x = w / 2 + Math.cos(hoek) * l.r * R, y = hh / 2 + Math.sin(hoek) * l.r * R, al = Math.min(1, n - i);
+        q.globalAlpha = al * (.4 + .6 * tw); q.drawImage(SP[l.c], x - s / 2, y - s / 2, s, s);
+        if (!i || i % 6 === 0) { const z = i ? 14 + l.s * 13 : 70; q.globalAlpha = al * (i ? Math.pow(tw, 4) : .7 + .3 * tw); q.drawImage(FL, x - z / 2, y - z / 2, z, z); }
+      }
+      if (alive && !calm) raf2 = requestAnimationFrame(teken);
+    })(t0);
+  }
+  const oud = state.twee && typeof state.twee === 'object' ? state.twee : null;
+  if (oud) { ta.value = (zin16 ? oud.verschuift : oud.zin) || ''; tb.value = oud.stap || ''; vol(); if (ta.value && tb.value) spiraal(true); }
+  /* de tekst staat er meteen; klaar is wie de film of de tekst heeft uitgekeken */
+  $('.dw19-meer', root).addEventListener('click', () => sheet.scrollTo({ top: st.offsetTop + st.offsetHeight - 40, behavior: calm ? 'auto' : 'smooth' }));
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); klaarmee(); } });
+    const echo = $('.dw19-echo', root);
+    if (echo && !calm) {
+      echo.classList.add('wacht');
+      const eo = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { eo.disconnect(); echo.classList.add('aan'); } }, { threshold: .45 });
+      eo.observe(echo); ctx.onClose(() => eo.disconnect());
+    }
+    io.observe($('.dw19-slot', root)); ctx.onClose(() => io.disconnect());
+  } else klaarmee();
+  ta.addEventListener('input', vol); tb.addEventListener('input', vol);
+  zet.addEventListener('click', () => {
+    state.twee = { zin: zin16 || ta.value.trim(), verschuift: zin16 ? ta.value.trim() : '', stap: tb.value.trim() }; bewaar();
+    ta.blur(); tb.blur(); spiraal(false);
+    li.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
+  });
+  ctx.onClose(()=>{alive=false;cancelAnimationFrame(raf2);loopt=false;cancelAnimationFrame(raf);removeEventListener('resize',size);vd.pause();vd.removeAttribute('src');try{vd.load()}catch(e){}});
+};
+
 ENG.intentie = (root, ctx) => {
   const K = [
     ['Vanaf januari elke dag om zes uur sporten.', 'v', 'Een route.', 'Eén gemiste ochtend en je voelt je al mislukt.'],
