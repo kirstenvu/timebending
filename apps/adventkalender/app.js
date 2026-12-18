@@ -1387,6 +1387,8 @@ ENG.verjaardag = (root, ctx) => {
   const V = state.verjaardag = state.verjaardag || { klad: '' };
   /* op Android blijft een agendabestand steken als download, daarom opent de knop daar meteen Google Agenda */
   const android = /Android/i.test(navigator.userAgent);
+  /* Apple toont de link al in een eigen veld, dan hoeft hij niet ook nog in de omschrijving */
+  const apple = /iPhone|iPad|Macintosh/i.test(navigator.userAgent);
   root.classList.add('vj22');
   root.innerHTML =
     '<div class="kaart"><canvas aria-hidden="true"></canvas><div class="lijst"></div>' +
@@ -1487,7 +1489,7 @@ ENG.verjaardag = (root, ctx) => {
   const KOP = 'Er is iemand die je wil feliciteren', link = () => location.origin + '/adventkalender/brief.html#' + V.code;
   const d8 = () => V.op.replace(/-/g, '');
   function googleLink() {
-    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(KOP) + '&dates=' + d8() + 'T080000/' + d8() + 'T081500&ctz=Europe/Amsterdam&details=' + encodeURIComponent('Steek het kaarsje aan:\n' + link());
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(KOP) + '&dates=' + d8() + 'T080000/' + d8() + 'T081500&ctz=Europe/Amsterdam&details=' + encodeURIComponent('<a href="' + link() + '">Steek het kaarsje aan</a>');
   }
   const klaar = () => { q('.zeg').textContent = 'Sla hem op in je agenda. Op ' + V.dag + ' gaat het kaarsje weer aan.'; };
   q('.google').onclick = klaar;
@@ -1498,7 +1500,7 @@ ENG.verjaardag = (root, ctx) => {
     const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
     const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Meavia//Timebending adventkalender//NL', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
       'UID:tb22-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '@meavia.nu', 'DTSTAMP:' + stamp, 'DTSTART:' + d8() + 'T080000', 'DTEND:' + d8() + 'T081500',
-      'SUMMARY:' + ic(KOP), 'DESCRIPTION:' + ic('Steek het kaarsje aan:\n' + link()), 'URL:' + link(),
+      'SUMMARY:' + ic(KOP), 'DESCRIPTION:' + ic(apple ? 'Steek het kaarsje aan.' : 'Steek het kaarsje aan:\n' + link()), 'URL:' + link(),
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + ic(KOP), 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'];
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([L.map(vouw).join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' }));
