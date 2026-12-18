@@ -25,7 +25,7 @@ function dateLabel(d) {
 }
 
 /* ---------- toestand ---------- */
-const fresh = () => ({ opened: {}, done: {}, minute: [], niks: null, cross: null, clock: null, horse: null, nee: null, recipe: null, nog: null, sentence: '', post5: '', cards: {}, brein: null, weer: null, sfeer: null, kernwaarden: {}, berg: null, droomwoorden: null, droomwoord: null, droomnote: '', kompas1: null, kompas3: null, beweging: null, wiel: null });
+const fresh = () => ({ opened: {}, done: {}, minute: [], niks: null, cross: null, clock: null, horse: null, nee: null, recipe: null, nog: null, sentence: '', post5: '', cards: {}, brein: null, weer: null, sfeer: null, kernwaarden: {}, berg: null, droomwoorden: null, droomwoord: null, droomnote: '', kompas1: null, kompas3: null, beweging: null, wiel: null, zon: null });
 let state = fresh();
 /* echte datum: luikjes gaan pas open op hun eigen dag. Voor 1 december (of met ?voorproef) staat de voorproef aan. */
 function realDay() {
@@ -125,7 +125,7 @@ const DAYS = {
   18: { type: 'sfeer', title: 'Welke sfeer breng jij mee?', intro: '', noHead: true },
   19: { type: 'doorwerking', title: 'Haast je langzaam', intro: '', noHead: true },
   20: { type: 'context', title: 'Context', intro: '', noHead: true },
-  21: { type: 'timer', title: 'Zonnewende', intro: 'TODO: nog te schrijven, zelfcompassie op de kortste dag van het jaar.', secs: 120 },
+  21: { type: 'zonnewende', title: 'Winterzonnewende', intro: '', noHead: true },
   22: { type: 'luister', title: 'Vijf minuten voor het slapen', intro: 'Druk op afspelen als je naar bed gaat. In de echte app spreekt Kirsten dit in. Nu leest een computerstem mee.',
         script: 'Het is avond. De dag was snel. Leg een hand op je buik en voel hoe hij omhoog en omlaag gaat. Elke ademhaling is een tik van een andere klok, een klok die niemand kan opjagen. Alles wat vandaag nog moest, ligt morgen op dezelfde plek. Je mag nu stilstaan. Zo meteen is het morgen.',
         end: 'Welterusten. Tot morgen.',
@@ -172,6 +172,7 @@ const ICON = {
   weerstand: '<path d="M9 17a12 12 0 0 1 21-5"/><path d="M31 6v6h-6"/><path d="M31 23a12 12 0 0 1-21 5"/><path d="M9 34v-6h6"/>',
   sfeer: '<path d="M20 5c-4 6-7 9.5-7 13a7 7 0 0 0 14 0c0-3.5-3-7-7-13z"/><ellipse cx="20" cy="31" rx="9" ry="2.5"/><ellipse cx="20" cy="31" rx="15" ry="4.5"/>',
   intentie: '<circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="8"/><circle cx="20" cy="20" r="3"/><path d="M20 20L34 6M23 20L20 20L20 17M31 9h3M31 9v-3M28 12h3M28 12v-3"/>',
+  zonnewende: '<path d="M9 16h18v9a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7zM27 19h3a3.5 3.5 0 0 1 0 7h-3M14 11c-2-2 2-3 0-5M21 11c-2-2 2-3 0-5" fill="none"/>',
   doorwerking: '<path d="M20 20c0-2 3-2 3 .5 0 4-7 4-7-1 0-7 11-7 11 1 0 9-16 9-16-1C11 7 31 6 33 20" fill="none"/>',
   drempel: '<path d="M8 33h24M11 33V9h18v24" fill="none"/><path d="M15 33V14h10v19" fill="none"/><circle cx="23" cy="24" r="1.2" fill="currentColor" stroke="none"/>',
   doe: '<rect x="7" y="17" width="26" height="16" rx="2"/><path d="M5 12h30v5H5zM20 12v21M20 12c-6-7-12 0-6 0M20 12c6-7 12 0 6 0"/>',
@@ -1230,6 +1231,151 @@ size();addEventListener('resize',size);raf=requestAnimationFrame(frame);
     li.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
   });
   ctx.onClose(()=>{alive=false;cancelAnimationFrame(raf2);loopt=false;cancelAnimationFrame(raf);removeEventListener('resize',size);vd.pause();vd.removeAttribute('src');try{vd.load()}catch(e){}});
+};
+
+/* ---------- dag 21: winterzonnewende. Langzaam roeren in de chocomelk bij het haardvuur ---------- */
+const ZW21_FS=`precision highp float;uniform sampler2D f;uniform float t,sp,wa,ro,wo;uniform vec2 sc,of;varying vec2 p;
+float pm(float x){return mod((x*34.+1.)*x,289.);}float h(vec2 v){v=mod(floor(v+.5),289.);return fract(pm(pm(v.x)+v.y)/41.);}
+float n(vec2 v){vec2 i=floor(v),u=fract(v);u=u*u*(3.-2.*u);return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),u.x),u.y);}
+float fb(vec2 v){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(v);v=v*2.03+7.1;a*=.5;}return s;}
+vec3 vlam(vec2 u,float k,float m){ // beeld schuift omhoog en krult
+ float hoog=clamp((.515-u.y)/.16,0.,1.);
+ vec2 w=vec2(n(vec2(u.x*26.,u.y*20.+t*2.6))-.5+.5*(n(vec2(u.x*60.,u.y*44.+t*4.6))-.5),n(vec2(u.x*22.+9.,u.y*18.+t*2.2))-.5);
+ vec2 d=vec2(w.x*.034,w.y*.022+(k-.5)*.034)*(.12+.88*hoog)*m;
+ return texture2D(f,u+d).rgb;}
+void main(){vec2 u=p*sc+of;vec3 c=texture2D(f,u).rgb;
+ float m=smoothstep(.27,.34,u.x)*(1.-smoothstep(.72,.79,u.x))*smoothstep(.27,.33,u.y)*(1.-smoothstep(.495,.53,u.y));
+ float fl=.5*n(vec2(t*2.1,3.))+.3*n(vec2(t*5.3,8.))+.2*n(vec2(t*9.,1.));
+ if(m>0.){float a=fract(t*.85),b=fract(t*.85+.5),g=abs(a*2.-1.);
+  vec3 v=mix(vlam(u,a,m),vlam(u,b,m),g);c=mix(c,v*(.9+.32*fl),m);}
+ float gl=smoothstep(.2,.31,u.y)*(1.-m);
+ c*=1.+gl*(fl-.5)*.3*vec3(1.15,.95,.75);
+ float af=length((u-vec2(.52,.46))*vec2(1.,1.5));
+ c+=vec3(.16,.062,.014)*fl*exp(-af*af*14.)*.6;
+ for(int i=0;i<9;i++){float j=float(i),q=fract(t*(.1+.05*h(vec2(j,2.)))+h(vec2(j,5.)));
+  vec2 e=vec2(.42+.22*h(vec2(j,floor(t*(.1+.05*h(vec2(j,2.)))+h(vec2(j,5.)))))+.02*sin(q*9.+j),.47-q*.17);
+  float r=length((u-e)*vec2(.563,1.));c+=vec3(1.,.5,.14)*smoothstep(.0022,.0004,r)*(1.-q)*smoothstep(0.,.1,q);}
+ float y=(.645-u.y)/.23; // damp
+ if(y>0.&&y<1.){float zw=(fb(vec2(u.y*7.+t*.32,t*.1))-.47)*.3*y;
+  float x=(u.x-.505-zw)/(.15+.04*y);
+  float d=fb(vec2(x*2.4+fb(vec2(x*2.,u.y*8.+t*.3))*1.7,u.y*9.+t*.42));
+  float s=smoothstep(.42,.78,d)*exp(-x*x*2.2)*smoothstep(0.,.16,y)*pow(1.-y,.95);
+  c+=vec3(1.,.84,.72)*s*wa;}
+ vec2 k=(u-vec2(.507,.648))/vec2(.213,.0385); // lichtspiraal in de chocomelk
+ k+=wo*.55*vec2(fb(k*3.+t*1.3)-.5,fb(k*3.+9.-t*1.1)-.5)*smoothstep(1.,.5,length(k));
+ float rr=length(k);
+ if(sp>0.&&rr<1.){float an=atan(k.y,k.x)+6.6*rr-ro+.25*(fb(k*2.6+t*.05)-.5);
+  float arm=pow(.5+.5*cos(2.*an),3.2-1.4*rr)*(1.-smoothstep(sp*1.05-.28,sp*1.05,rr))*(1.-smoothstep(.78,.98,rr));
+  float korr=n(k*vec2(34.,22.)+vec2(t*.2,-t*.14)),gl2=pow(n(k*vec2(58.,36.)-t*.22),6.)*(.5+.5*sin(t*2.3+korr*40.));
+  float kern=exp(-rr*rr*26.)*smoothstep(0.,.25,sp);
+  c+=(vec3(1.,.68,.3)*arm*(.2+.42*korr)+vec3(1.,.9,.66)*arm*gl2*3.4+vec3(1.,.82,.5)*kern*.8)*smoothstep(0.,.12,sp);}
+ c+=vec3(.2,.1,.03)*sp*exp(-dot((u-vec2(.507,.6))*vec2(2.6,5.),(u-vec2(.507,.6))*vec2(2.6,5.))*2.);
+ gl_FragColor=vec4(c,1.);}`;
+ENG.zonnewende = (root, ctx) => {
+  let alive = true, raf = 0, finished = false;
+  const stop = [], rust = reduce;
+  const tijden = new Set(), later = (fn, ms) => { const k = window.setTimeout(() => { tijden.delete(k); if (alive) fn(); }, ms); tijden.add(k); return k; };
+  function klaarmee() { if (!finished) { finished = true; ctx.finish(''); } }
+  root.classList.add('zw21');
+  root.innerHTML =
+    '<div class="zw21-kaart"><img data-i="foto" alt="Een paarse beker warme chocomel bij een brandende open haard" src="/adventkalender/media/dag21-chocomelk.jpg"><canvas data-i="vuur" aria-hidden="true"></canvas>' +
+    '<div class="sch"></div><div class="lijst"><i style="left:7px;top:7px"></i><i style="right:7px;top:7px"></i><i style="left:7px;bottom:7px"></i><i style="right:7px;bottom:7px"></i></div>' +
+    '<h2 data-i="titel">Winterzonnewende</h2>' +
+    '<p data-i="regel" aria-live="polite"></p>' +
+    '<p data-i="mijn"></p>' +
+    '<i data-i="vinger" hidden></i>' +
+    '<div data-i="start"><p class="groot">De langste nacht van het jaar.</p><p>Deze plek bij het vuur is van jou.</p><button class="btn" data-i="zit" type="button">Ik zit er klaar voor</button></div>' +
+    '<form data-i="f" hidden><label for="zw21-kwam">Wat komt er boven?</label><div class="rij"><input id="zw21-kwam" data-i="kwam" maxlength="70" autocomplete="off" enterkeyhint="done"><button class="btn" data-i="zet" disabled>Ja, dit</button></div></form>' +
+    '</div>' +
+    '<button data-i="geluid" type="button" hidden>Geluid uit</button>' +
+    '<button data-i="pijl" type="button" aria-label="Lees verder"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M2 2l10 8 10-8"/></svg></button>' +
+    '<section data-i="na">' +
+    '<h3>Weet je wat hier gebeurt?</h3>' +
+    '<p>Terwijl je roert, heeft je hand iets kleins te doen. Een rondje, en nog een. Precies genoeg om je hoofd even met rust te laten.</p>' +
+    '<p>En dan begint er iets bijzonders. Er komt iets boven wat je niet hebt bedacht. Een flard van vroeger. Een glimp van straks. Losse dingen, die elkaar hier ineens vinden.</p>' +
+    '<p class="goud">In de stilte begint alles wat jij straks gaat leven.</p>' +
+    '<p>Bij mij gebeurt het in mijn sluimertijd, ’s ochtends, als ik al wakker ben en nog even blijf liggen. Ik vond dat vroeger maar lummelen. Nu is het de waardevolste tijd van mijn dag, want daar ontstaat bij mij alles.</p>' +
+    '<p>De zon staat twee keer per jaar stil, midden in de zomer en midden in de winter. Jij kunt het elke dag. Dat is Timebending®.</p>' +
+    '<div data-i="nog"><p>Nog niet geroerd? Je chocomelk is nog warm.</p><button class="btn" data-i="alsnog" type="button">Ga zitten</button></div>' +
+    '<p class="goud slot">Vanaf vannacht wordt het lichter.</p>' +
+    '<details class="s18-why zw21-why"><summary>Weetje…</summary><div><p>Je kent het vast: je zoekt je suf naar een antwoord, en onder de douche is het er ineens. Onderzoekers Ut Na Sio en Thomas Ormerod legden 117 onderzoeken naast elkaar en zagen het vaak terug. Leg iets even weg, geef je handen iets kleins te doen, en je brein werkt rustig voor je door. Vaak kom je er dan verder mee dan wanneer je blijft zoeken.</p></div></details>' +
+    '</section>';
+  const el = i => $('[data-i="' + i + '"]', root), kaart = $('.zw21-kaart', root), foto = el('foto'), cv = el('vuur');
+  if (state.zon && state.zon.tekst) el('nog').hidden = true;
+  function start(){
+   const g=cv.getContext('webgl',{alpha:false,antialias:false});if(!g)return;
+   const mk=(k,s)=>{const o=g.createShader(k);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw g.getShaderInfoLog(o);return o};
+   const pr=g.createProgram();g.attachShader(pr,mk(g.VERTEX_SHADER,'attribute vec2 a;varying vec2 p;void main(){p=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0,1);}'));g.attachShader(pr,mk(g.FRAGMENT_SHADER,ZW21_FS));g.linkProgram(pr);g.useProgram(pr);
+   g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.bindAttribLocation(pr,0,'a');const la=g.getAttribLocation(pr,'a');g.enableVertexAttribArray(la);g.vertexAttribPointer(la,2,g.FLOAT,false,0,0);
+   g.bindTexture(g.TEXTURE_2D,g.createTexture());g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,foto);
+   for(const[k,v]of[[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR]])g.texParameteri(g.TEXTURE_2D,k,v);
+   const U=k=>g.getUniformLocation(pr,k),ut=U('t'),us=U('sc'),uo=U('of'),usp=U('sp'),uwa=U('wa'),uro=U('ro'),uwo=U('wo');
+   const maat=()=>{const D=Math.min(devicePixelRatio||1,2);cv.width=cv.clientWidth*D;cv.height=cv.clientHeight*D;g.viewport(0,0,cv.width,cv.height);const r=(cv.width/cv.height)/(foto.naturalWidth/foto.naturalHeight),x=Math.min(1,r),y=Math.min(1,1/r);g.uniform2f(us,x,y);g.uniform2f(uo,(1-x)/2,(1-y)/2);Object.assign(maten,{x,y})};
+   maat();const mo=new ResizeObserver(maat);mo.observe(cv);stop.push(()=>{mo.disconnect();const x=g.getExtension('WEBGL_lose_context');x&&x.loseContext()});
+   const teken=s=>{g.uniform1f(ut,s);g.uniform1f(usp,beeld.sp);g.uniform1f(uwa,beeld.wa);g.uniform1f(uro,beeld.ro);g.uniform1f(uwo,beeld.wo);g.drawArrays(g.TRIANGLES,0,3)};
+   const lus=ms=>{if(!alive)return;raf=requestAnimationFrame(lus);const q=cv.getBoundingClientRect();if(q.bottom<0||q.top>innerHeight){vorig=ms;return}stap(ms);teken(ms/1000%600+3)};
+   cv.classList.add('aan');if(rust){const z=()=>{stap(performance.now());teken(4)};z();const iv=setInterval(z,1000);stop.push(()=>clearInterval(iv))}else raf=requestAnimationFrame(lus);
+  }
+  // roeren: alleen langzaam roeren laat het licht komen
+  const beeld={sp:0,wa:.85,ro:0,wo:0},maten={x:1,y:1};
+  const RONDES=7,REGELS=[[.1,'Precies zo.'],[.3,'Alles waar je van droomt, zit hierin.'],[.66,'Voel je dat het begint te stromen?']];
+  let fase='dicht',vorig=0,snel=0,draai=0,hoek=null,geroerd=false,p=0,ri=0,na=0,licht=null,tz=0;
+  const zeg=(x,duur=6500)=>{const e=el('regel');clearTimeout(tz);const toon=()=>{e.textContent=x;e.classList.add('aan');if(duur)tz=later(()=>e.classList.remove('aan'),duur)};if(e.classList.contains('aan')){e.classList.remove('aan');tz=later(toon,1600)}else toon()};
+  // midden van de beker op het scherm
+  const midden=()=>{const q=kaart.getBoundingClientRect();return{x:((.507-(1-maten.x)/2)/maten.x)*q.width,y:((.648-(1-maten.y)/2)/maten.y)*q.height,rx:.213/maten.x*q.width,ry:.0385/maten.y*q.height,q}};
+  const hoekVan=e=>{const m=midden(),x=e.clientX-m.q.left-m.x,y=e.clientY-m.q.top-m.y;return Math.hypot(x,y)<7?null:Math.atan2(y/m.ry*m.rx*.62,x)};
+  function beweeg(d){if(fase!=='roeren'&&fase!=='vanzelf')return;geroerd=true;draai+=d}
+  kaart.addEventListener('pointerdown',e=>{if(fase!=='roeren'&&fase!=='vanzelf'||e.target.closest('button'))return;try{kaart.setPointerCapture(e.pointerId)}catch(_){}hoek=hoekVan(e);el('vinger').classList.add('weg')});
+  kaart.addEventListener('pointermove',e=>{if(hoek===null)return;const h=hoekVan(e);if(h===null)return;let d=h-hoek;d=Math.atan2(Math.sin(d),Math.cos(d));hoek=h;beweeg(d)});
+  for(const n of['pointerup','pointercancel'])kaart.addEventListener(n,()=>{hoek=null});
+  const toets=e=>{if(e.target.closest('input'))return;if(fase==='roeren'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();el('vinger').classList.add('weg');beweeg(e.key==='ArrowRight'?.12:-.12)}};addEventListener('keydown',toets);stop.push(()=>removeEventListener('keydown',toets));
+  el('pijl').onclick=()=>el('na').scrollIntoView({behavior:rust?'auto':'smooth'});
+  el('alsnog').onclick=()=>{if(fase==='dicht')el('zit').click();else kaart.scrollIntoView({behavior:rust?'auto':'smooth',block:'center'})};
+  const passend=()=>{const q=document.createElement('div');q.style.cssText='position:absolute;visibility:hidden;font-size:100px;line-height:1;white-space:nowrap';q.textContent='X';document.body.appendChild(q);const z=q.offsetHeight/100;q.remove();root.style.setProperty('--z',Math.max(1,z));
+   const t=el('titel');t.style.fontSize='';const g=document.createRange();g.selectNodeContents(t);const b=g.getBoundingClientRect().width,m=kaart.clientWidth*.8;if(b>m)t.style.fontSize=parseFloat(getComputedStyle(t).fontSize)/Math.max(1,z)*m/b+'px'};
+  passend();document.fonts&&document.fonts.ready.then(()=>alive&&passend());addEventListener('resize',passend);stop.push(()=>removeEventListener('resize',passend));
+  function stap(ms){const dt=Math.min(.1,Math.max(.001,(ms-vorig)/1000));vorig=ms;if(fase==='dicht')return;
+   const v=draai/dt;draai=0;snel+=(v-snel)*Math.min(1,dt*(hoek===null?.9:7));const a=Math.abs(snel);
+   const wild=Math.max(0,Math.min(1,(a-4.6)/4));beeld.wo+=(wild-beeld.wo)*Math.min(1,dt*(wild>beeld.wo?5:.8));
+   if(fase==='roeren'){
+    beeld.ro+=snel*dt*.55;
+    if(wild>.25){p=Math.max(0,p-dt*.05);if(!stap.z||ms-stap.z>7000){stap.z=ms;zeg('Zachter.',2600)}}
+    else if(a>.25)p=Math.min(1,p+Math.min(a,2.6)*dt/(Math.PI*2*RONDES));
+    if(ri<REGELS.length&&p>=REGELS[ri][0])zeg(REGELS[ri++][1]);
+    if(p>=1){fase='vanzelf';el('nog').hidden=true;na=0;zeg('Nu gaat het vanzelf.',7000)}
+   }else{const r=snel<0?-.5:.5;beeld.ro+=(Math.abs(snel)>.5?snel*.55:r)*dt;na+=dt;
+    if(na>12&&fase==='vanzelf'){fase='vraag';kaart.classList.remove('roer');const f=el('f');f.hidden=false;f.classList.add('weg');f.offsetWidth;f.classList.remove('weg')}}
+   beeld.sp+=(Math.pow(p,.75)-beeld.sp)*Math.min(1,dt*1.6);beeld.wa=.85-.35*p;
+   if(!geroerd&&fase==='roeren'){const m=midden(),h=ms/1000*1.25,w=el('vinger');w.style.left=m.x+Math.cos(h)*m.rx*.62+'px';w.style.top=m.y+Math.sin(h)*m.ry*.62+'px'}}
+  // opname van een klein knisperend vuur (campfire uit Moodist, vrij te gebruiken: CC0 of Pixabay-licentie)
+  let au=null;
+  function vuur(){try{const A=window.AudioContext||window.webkitAudioContext;au=new A();const v=au.createGain();v.gain.value=0;v.connect(au.destination);
+   fetch('/adventkalender/media/dag21-haardvuur.mp3').then(x=>x.arrayBuffer()).then(by=>alive&&au.decodeAudioData(by,bf=>{if(!alive)return;const sr=bf.sampleRate,x=Math.floor(sr*1.5),st=Math.floor(sr*.1),n=bf.length-st*2-x,o=au.createBuffer(bf.numberOfChannels,n,sr);
+    for(let c=0;c<bf.numberOfChannels;c++){const d=bf.getChannelData(c),e=o.getChannelData(c);for(let i=0;i<n;i++){const k=i<x?i/x:1;e[i]=d[st+i]*Math.sqrt(k)+(i<x?d[st+n+i]*Math.sqrt(1-k):0)}}
+    const q=au.createBufferSource();q.buffer=o;q.loop=true;q.connect(v);q.start();v.gain.linearRampToValueAtTime(.9,au.currentTime+4);el('geluid').hidden=false},()=>{})).catch(()=>{})}catch(e){au=null}}
+  let stilte=false;
+  el('geluid').onclick=()=>{const aan=!stilte;stilte=aan;aan?au.suspend():au.resume();el('geluid').textContent=aan?'Geluid aan':'Geluid uit'};
+  const wakker=()=>{try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(x=>{if(alive)licht=x;else x.release()}).catch(()=>{})}catch(e){}};
+  const zicht=()=>{if(fase==='dicht')return;if(document.hidden){au&&au.suspend()}else{wakker();au&&!stilte&&au.resume()}};document.addEventListener('visibilitychange',zicht);stop.push(()=>document.removeEventListener('visibilitychange',zicht));
+  el('zit').onclick=()=>{el('start').classList.add('weg');el('titel').classList.add('weg');kaart.classList.add('stil');later(()=>{el('start').hidden=true},1700);fase='roeren';kaart.classList.add('roer');later(()=>{if(!geroerd)el('vinger').hidden=false;zeg('Roer eens. Heel langzaam.',9000)},1900);vuur();wakker();kaart.scrollIntoView({behavior:rust?'auto':'smooth',block:'center'})};
+  el('kwam').oninput=()=>{el('zet').disabled=!el('kwam').value.trim()};
+  el('f').addEventListener('submit',e=>{e.preventDefault();const v=el('kwam').value.trim();if(!v)return;el('kwam').blur();el('f').classList.add('weg');kaart.classList.add('stil');el('mijn').textContent=v;state.zon={tekst:v};bewaar();klaarmee();
+   later(()=>{el('f').hidden=true;el('mijn').classList.add('op')},1200);
+   const slot=(x,ms)=>later(()=>{const s=el('start');s.classList.add('weg');later(()=>{s.innerHTML='<p class="groot" style="animation:none"></p>';s.firstChild.textContent=x;s.hidden=false;s.offsetWidth;s.classList.remove('weg')},1700)},ms);
+   slot('Hoe langzamer jij gaat, hoe meer er ontstaat.',6500);});
+  const go=()=>{if(!alive)return;try{start()}catch(e){cv.remove();console.error(e)}};
+  foto.complete&&foto.naturalWidth?go():foto.onload=go;
+  /* klaar is wie de tekst heeft uitgelezen of heeft opgeschreven wat er bovenkwam */
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); klaarmee(); } });
+    io.observe($('.slot', root)); stop.push(() => io.disconnect());
+  } else klaarmee();
+  ctx.onClose(() => {
+    alive = false; cancelAnimationFrame(raf); tijden.forEach(clearTimeout);
+    stop.forEach(f => { try { f(); } catch (e) { } });
+    if (licht) licht.release().catch(() => { });
+    if (au) au.close().catch(() => { });
+  });
 };
 
 ENG.intentie = (root, ctx) => {
@@ -3641,6 +3787,7 @@ ENG.finale = (root, ctx) => {
     slides.push('<p class="eb">Zo draai jij je weerstand om</p>' + (state.weerstand.om ? '<p class="bigx it">“' + esc(state.weerstand.om) + '”</p>' : '') + (wf.length ? '<p class="t">' + wf.map(esc).join('<br>') + '</p>' : ''));
   }
   if (state.sfeer && (state.sfeer.woorden || state.sfeer.code)) slides.push('<p class="eb">Jouw recept voor 2027</p>' + (state.sfeer.woorden ? '<p class="t">In 2027 mag in beweging komen…</p><p class="bigx it">“' + esc(state.sfeer.woorden) + '”</p>' : '') + (state.sfeer.code ? '<p class="t">Met kerst koos je voor: ' + esc(state.sfeer.code) + '.</p>' : ''));
+  if (state.zon && state.zon.tekst) slides.push('<p class="eb">In de stilte bij het vuur</p><div class="zw21-fin"><img src="/adventkalender/media/dag21-chocomelk.jpg" alt=""></div><p class="t">Op 21 december kwam dit boven:</p><p class="bigx it">“' + esc(state.zon.tekst) + '”</p>');
   if (state.droomnote) slides.push('<p class="eb">Jouw droom van 12 december</p><p class="bigx it">“' + esc(state.droomnote) + '”</p><p class="t">' + (state.droomwoord ? 'Dit schreef je op bij ' + esc(state.droomwoord) + '.' : 'Weet je nog dat je dit schreef?') + '</p>');
   if (brein) slides.push('<p class="eb">Zo klonken je dagen</p><p class="bigx it">“' + esc(brein) + '”</p>');
   const bergV = state.berg && Array.isArray(state.berg.vlaggen) ? state.berg.vlaggen : [];
