@@ -126,10 +126,7 @@ const DAYS = {
   19: { type: 'doorwerking', title: 'Haast je langzaam', intro: '', noHead: true },
   20: { type: 'context', title: 'Context', intro: '', noHead: true },
   21: { type: 'zonnewende', title: 'Winterzonnewende', intro: '', noHead: true },
-  22: { type: 'luister', title: 'Vijf minuten voor het slapen', intro: 'Druk op afspelen als je naar bed gaat. In de echte app spreekt Kirsten dit in. Nu leest een computerstem mee.',
-        script: 'Het is avond. De dag was snel. Leg een hand op je buik en voel hoe hij omhoog en omlaag gaat. Elke ademhaling is een tik van een andere klok, een klok die niemand kan opjagen. Alles wat vandaag nog moest, ligt morgen op dezelfde plek. Je mag nu stilstaan. Zo meteen is het morgen.',
-        end: 'Welterusten. Tot morgen.',
-        why: 'Ademen loopt op zijn eigen tempo, ook als je dag dat niet deed. Je lijf zet de klok even stil.' },
+  22: { type: 'verjaardag', title: 'Brief op je verjaardag', intro: '', noHead: true },
   23: { type: 'doe', title: 'Lichtpuntjes', intro: 'TODO: nog te schrijven. Idee van Jolanda: een lichtjespot, lichtpuntjes van het jaar verzamelen.' },
   24: { type: 'finale', title: 'Jouw December in tijd', intro: 'Dit deed de tijd met jou.', noAfter: true },
   /* geparkt: de december-bingo stond eerst op dag 4 */
@@ -172,6 +169,7 @@ const ICON = {
   weerstand: '<path d="M9 17a12 12 0 0 1 21-5"/><path d="M31 6v6h-6"/><path d="M31 23a12 12 0 0 1-21 5"/><path d="M9 34v-6h6"/>',
   sfeer: '<path d="M20 5c-4 6-7 9.5-7 13a7 7 0 0 0 14 0c0-3.5-3-7-7-13z"/><ellipse cx="20" cy="31" rx="9" ry="2.5"/><ellipse cx="20" cy="31" rx="15" ry="4.5"/>',
   intentie: '<circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="8"/><circle cx="20" cy="20" r="3"/><path d="M20 20L34 6M23 20L20 20L20 17M31 9h3M31 9v-3M28 12h3M28 12v-3"/>',
+  verjaardag: '<path d="M16 17h8v16h-8zM16 23l8-4M16 29l8-4M20 17v-3M20 5c-3 4-3 8 0 8s3-4 0-8z" fill="none"/>',
   zonnewende: '<path d="M9 16h18v9a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7zM27 19h3a3.5 3.5 0 0 1 0 7h-3M14 11c-2-2 2-3 0-5M21 11c-2-2 2-3 0-5" fill="none"/>',
   doorwerking: '<path d="M20 20c0-2 3-2 3 .5 0 4-7 4-7-1 0-7 11-7 11 1 0 9-16 9-16-1C11 7 31 6 33 20" fill="none"/>',
   drempel: '<path d="M8 33h24M11 33V9h18v24" fill="none"/><path d="M15 33V14h10v19" fill="none"/><circle cx="23" cy="24" r="1.2" fill="currentColor" stroke="none"/>',
@@ -978,7 +976,7 @@ ENG.context = (root, ctx) => {
     '<span class="cn-slot" aria-live="off"></span><span class="cn-end">' + esc(END) + '</span></span></button>';
   const more = document.createElement('div');
   more.className = 'cn-more';
-  more.innerHTML = '<p>“Je lijf leert herkennen wat er gevraagd wordt door een vast signaal, steeds op precies dezelfde manier herhaald. Je lijf schakelt vanzelf.” <a class="cn-more-link" href="' + BLOG_URL + '" target="_blank" rel="noopener">meer…</a></p>';
+  more.innerHTML = '<p>“Je lijf leert herkennen wat er gevraagd wordt door een vast signaal dat je steeds op dezelfde manier herhaalt. Je lijf schakelt vanzelf.” <a class="cn-more-link" href="' + BLOG_URL + '" target="_blank" rel="noopener">meer…</a></p>';
   root.appendChild(more);
   const card = $('.cn-card', root), slot = $('.cn-slot', root), end = $('.cn-end', root);
   function done() { busy = false; if (!finished) { finished = true; ctx.finish(''); } }
@@ -1376,6 +1374,135 @@ ENG.zonnewende = (root, ctx) => {
     if (licht) licht.release().catch(() => { });
     if (au) au.close().catch(() => { });
   });
+};
+
+/* ---------- dag 22: brief op je verjaardag. Kaarsje aan, brief schrijven, wens doen en blazen ----------
+   De brief gaat een keer naar api/adventkalender-brief om verzegeld te worden. Daarna staat op dit apparaat
+   alleen nog de verzegelde code, die pas op haar verjaardag opengaat (brief.html). */
+const VJ_MND = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+ENG.verjaardag = (root, ctx) => {
+  let alive = true, nu = '', veeg = 0, px = null, mic = null, au = null, bezig = false;
+  const tijden = [], later = (f, ms) => tijden.push(setTimeout(() => { if (alive) f(); }, ms));
+  const V = state.verjaardag = state.verjaardag || { klad: '' };
+  root.classList.add('vj22');
+  root.innerHTML =
+    '<div class="kaart"><canvas aria-hidden="true"></canvas><div class="lijst"></div>' +
+    '<div class="laag open weg"><h2 class="groot goud" style="margin:0">Op je verjaardag feliciteert iedereen je.</h2><p class="groot sub">Behalve degene die er elke dag bij was.</p>' +
+      '<div class="onder"><p>Jij weet wat dit jaar je heeft gekost, en waar je stiekem trots op bent. Dit keer ben jij de eerste.</p>' +
+      '<label for="vj-dag">Wanneer ben je jarig?</label><div class="datum"><select id="vj-dag" aria-label="Dag"><option value="">Dag</option>' + Array.from({ length: 31 }, (_, i) => '<option>' + (i + 1) + '</option>').join('') + '</select>' +
+      '<select id="vj-maand" aria-label="Maand"><option value="">Maand</option>' + VJ_MND.map((m, i) => '<option value="' + (i + 1) + '">' + m + '</option>').join('') + '</select></div>' +
+      '<button class="btn steek" type="button" disabled>Steek het kaarsje aan</button></div></div>' +
+    '<div class="laag brief weg"><div class="papier"><p>Lieve jarige ik,</p><textarea maxlength="900" aria-label="Jouw brief" placeholder="…"></textarea></div><p class="hulp" aria-live="polite"></p><button class="btn dicht" type="button" disabled>Vouw hem dicht</button></div>' +
+    '<div class="laag wens weg"><p class="groot goud">Doe een wens en blaas.</p><button class="vlam" type="button" aria-label="Blaas het kaarsje uit"></button>' +
+      '<div class="onder"><button class="btn blaas" type="button">Ik ga blazen</button><small aria-live="polite"></small></div></div>' +
+    '<div class="rook" aria-hidden="true"></div>' +
+    '<div class="laag tot weg"><p class="groot xl goud"></p><div class="onder"><button class="btn agenda" type="button">Zet hem in mijn agenda</button><a class="lnk google" target="_blank" rel="noopener">Ik gebruik Google Agenda</a><p class="zeg" role="status"></p></div></div>' +
+    '</div>' +
+    '<details class="s18-why"><summary>Weetje…</summary><div><p>Ting Zhang, onderzoeker aan Harvard, liet 135 studenten een tijdcapsule maken. Drie maanden later waren ze veel nieuwsgieriger naar hun eigen woorden dan ze hadden voorspeld. Vooral het gewone bleek een cadeau. Wat vandaag niets bijzonders lijkt, is op je verjaardag goud waard.</p></div></details>';
+  const q = s => $(s, root), dag = q('#vj-dag'), maand = q('#vj-maand'), ta = q('textarea'), rook = q('.rook'), vlam = q('.vlam'), klein = q('.wens small');
+  const k = Kaars(q('canvas'), { y: V.code ? .56 : .37 });
+  const PLEK = { open: [.37, 0], brief: [.27, 1], wens: [.56, 1], tot: [.56, 0] };
+  function naar(x) {
+    nu = x; veeg = 0;
+    ['open', 'brief', 'wens', 'tot'].forEach(l => q('.laag.' + l).classList.toggle('weg', l !== x));
+    k.doelY = PLEK[x][0]; k.aan = PLEK[x][1];
+    if (x === 'brief') q('.hulp').textContent = 'Wat weet jij vandaag, wat je op ' + dag.value + ' ' + VJ_MND[maand.value - 1] + ' misschien vergeten bent?';
+    if (x === 'tot') { q('.tot .groot').textContent = 'Tot ' + V.dag + '.'; q('.google').href = googleLink(); }
+  }
+  const kan = () => {
+    if (dag.value && maand.value) { const mx = new Date(2028, +maand.value, 0).getDate(); if (+dag.value > mx) dag.value = mx; }
+    q('.steek').disabled = !(dag.value && maand.value);
+  };
+  dag.onchange = maand.onchange = kan;
+  q('.steek').onclick = () => naar('brief');
+  ta.value = V.klad || ''; q('.dicht').disabled = !ta.value.trim();
+  ta.oninput = () => { V.klad = ta.value; q('.dicht').disabled = bezig || !ta.value.trim(); };
+
+  /* dichtvouwen: de brief wordt verzegeld, het klad verdwijnt */
+  q('.dicht').onclick = () => {
+    if (bezig || !ta.value.trim()) return;
+    bezig = true; q('.dicht').disabled = true; ta.readOnly = true; ta.blur();
+    fetch('/api/adventkalender-brief', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tekst: ta.value, dag: +dag.value, maand: +maand.value }) })
+      .then(r => r.ok ? r.json() : Promise.reject(r.status))
+      .then(d => {
+        V.code = d.code; V.op = d.op; V.dag = d.dag; V.klad = ''; bewaar();
+        if (!alive) return;
+        klein.textContent = 'Of veeg het vlammetje uit met je vinger.';
+        q('.blaas').hidden = !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+        if (q('.blaas').hidden) klein.textContent = 'Veeg het vlammetje uit met je vinger.';
+        naar('wens');
+      })
+      .catch(() => { if (alive) q('.hulp').textContent = 'Het lukt even niet. Je brief staat er nog, probeer het zo nog eens.'; })
+      .finally(() => { bezig = false; ta.readOnly = false; if (alive) q('.dicht').disabled = !ta.value.trim(); });
+  };
+
+  /* uitblazen */
+  function stil() { if (mic) mic.getTracks().forEach(t => t.stop()); mic = null; if (au) au.close().catch(() => { }); au = null; k.bij = plaats; }
+  function uit() {
+    if (nu !== 'wens') return;
+    stil(); k.rook = 0; q('.tot').classList.add('na'); naar('tot'); ctx.finish('');
+    const w = ta.value.trim().split(/\s+/).filter(Boolean), n = Math.min(14, w.length), hh = q('.kaart').clientHeight;
+    ta.value = '';
+    if (reduce) return;
+    for (let i = 0; i < n; i++) {
+      const s = document.createElement('span'); s.textContent = w[Math.floor(i * w.length / n)].slice(0, 18);
+      s.style.cssText = 'left:50%;top:' + hh * .47 + 'px;animation-delay:' + (.35 + i * .24) + 's;--x:' + (Math.sin(i * 2.4) * 88).toFixed() + 'px;--r:' + (Math.sin(i * 5) * 14).toFixed() + 'deg';
+      rook.appendChild(s);
+    }
+    later(() => { rook.textContent = ''; }, 11000);
+  }
+  function plaats(dt) { vlam.style.top = k.y * 100 + '%'; veeg *= Math.exp(-dt * 1.4); }
+  k.bij = plaats;
+  vlam.onpointerdown = e => { px = e.clientX; };
+  vlam.onpointermove = e => { if (px === null) { px = e.clientX; return; } const d = e.clientX - px; px = e.clientX; k.kick += d * .011; veeg += Math.abs(d); if (veeg > 110) uit(); };
+  vlam.onpointerleave = () => { px = null; };
+  vlam.onclick = () => { k.kick += 1; later(uit, 260); };
+  q('.blaas').onclick = () => {
+    const b = q('.blaas'); b.disabled = true;
+    const A = window.AudioContext || window.webkitAudioContext;
+    try { au = new A(); } catch (e) { au = null; }
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(s => {
+      if (!alive || nu !== 'wens' || !au) { s.getTracks().forEach(t => t.stop()); if (!au) throw 0; return; }
+      mic = s; au.resume();
+      const an = au.createAnalyser(); an.fftSize = 1024; au.createMediaStreamSource(s).connect(an);
+      const buf = new Uint8Array(1024); let ruis = .01, adem = 0, tel = 0;
+      b.hidden = true; klein.textContent = 'Blaas maar, vlak bij je telefoon. Er wordt niets opgenomen.';
+      /* blazen is een harde, aanhoudende ruis: ruim boven wat er in de kamer te horen is */
+      k.bij = dt => {
+        plaats(dt); an.getByteTimeDomainData(buf);
+        let som = 0; for (let i = 0; i < 1024; i++) { const v = (buf[i] - 128) / 128; som += v * v; }
+        const hard = Math.sqrt(som / 1024); tel += dt;
+        if (tel < .5) { ruis = Math.max(ruis, Math.min(hard, .04)); return; }
+        if (hard > Math.max(.07, ruis * 3)) { adem += dt; k.kick += dt * 14 * Math.min(1, hard * 4); } else adem = Math.max(0, adem - dt * 1.5);
+        if (adem > .38) uit();
+      };
+    }).catch(() => { stil(); if (alive && nu === 'wens') { b.hidden = true; klein.textContent = 'Veeg het vlammetje uit met je vinger.'; } });
+  };
+
+  /* naar haar agenda: alleen een zin en de verzegelde link, geen woord uit de brief */
+  const KOP = 'Er is iemand die je wil feliciteren', link = () => location.origin + '/adventkalender/brief.html#' + V.code;
+  const d8 = () => V.op.replace(/-/g, '');
+  function googleLink() {
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(KOP) + '&dates=' + d8() + 'T080000/' + d8() + 'T081500&ctz=Europe/Amsterdam&details=' + encodeURIComponent('Steek het kaarsje aan:\n' + link());
+  }
+  const klaar = () => { q('.zeg').textContent = 'Op ' + V.dag + ' gaat het kaarsje weer aan.'; };
+  q('.google').onclick = klaar;
+  q('.agenda').onclick = () => {
+    const ic = s => s.replace(/\\/g, '\\\\').replace(/,/g, '\\,').replace(/;/g, '\\;').replace(/\n/g, '\\n');
+    /* agenda-regels mogen niet langer zijn dan 75 tekens en lopen dan door op de volgende regel */
+    const vouw = r => r.length <= 73 ? r : r.slice(0, 73) + r.slice(73).replace(/.{1,72}/g, '\r\n $&');
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Meavia//Timebending adventkalender//NL', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+      'UID:tb22-' + Date.now() + '-' + Math.random().toString(36).slice(2) + '@meavia.nu', 'DTSTAMP:' + stamp, 'DTSTART:' + d8() + 'T080000', 'DTEND:' + d8() + 'T081500',
+      'SUMMARY:' + ic(KOP), 'DESCRIPTION:' + ic('Steek het kaarsje aan:\n' + link()), 'URL:' + link(),
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + ic(KOP), 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'];
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([L.map(vouw).join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' }));
+    a.download = 'iemand-wil-je-feliciteren.ics';
+    document.body.appendChild(a); a.click(); a.remove(); klaar();
+  };
+  naar(V.code ? 'tot' : 'open');
+  ctx.onClose(() => { alive = false; tijden.forEach(clearTimeout); stil(); k.stop(); });
 };
 
 ENG.intentie = (root, ctx) => {
@@ -3788,6 +3915,7 @@ ENG.finale = (root, ctx) => {
   }
   if (state.sfeer && (state.sfeer.woorden || state.sfeer.code)) slides.push('<p class="eb">Jouw recept voor 2027</p>' + (state.sfeer.woorden ? '<p class="t">In 2027 mag in beweging komen…</p><p class="bigx it">“' + esc(state.sfeer.woorden) + '”</p>' : '') + (state.sfeer.code ? '<p class="t">Met kerst koos je voor: ' + esc(state.sfeer.code) + '.</p>' : ''));
   if (state.zon && state.zon.tekst) slides.push('<p class="eb">In de stilte bij het vuur</p><div class="zw21-fin"><img src="/adventkalender/media/dag21-chocomelk.jpg" alt=""></div><p class="t">Op 21 december kwam dit boven:</p><p class="bigx it">“' + esc(state.zon.tekst) + '”</p>');
+  if (state.verjaardag && state.verjaardag.code) slides.push('<p class="eb">' + esc(state.verjaardag.dag) + '</p><div class="vj22-fin"><canvas aria-hidden="true"></canvas></div><p class="t">Er brandt al een kaarsje voor je.</p>');
   if (state.droomnote) slides.push('<p class="eb">Jouw droom van 12 december</p><p class="bigx it">“' + esc(state.droomnote) + '”</p><p class="t">' + (state.droomwoord ? 'Dit schreef je op bij ' + esc(state.droomwoord) + '.' : 'Weet je nog dat je dit schreef?') + '</p>');
   if (brein) slides.push('<p class="eb">Zo klonken je dagen</p><p class="bigx it">“' + esc(brein) + '”</p>');
   const bergV = state.berg && Array.isArray(state.berg.vlaggen) ? state.berg.vlaggen : [];
@@ -3801,6 +3929,7 @@ ENG.finale = (root, ctx) => {
   root.innerHTML = '<div class="story"><div class="bars"></div><div class="slides"></div><div class="nav"><button class="btn ghost" type="button" id="prev">Terug</button><button class="btn" type="button" id="next">Verder</button></div></div>';
   const bars = $('.bars', root), box = $('.slides', root), prev = $('#prev', root), next = $('#next', root);
   slides.forEach(sl => { bars.appendChild(h('i')); box.appendChild(h('div', 'sl', sl)); });
+  const vf = $('.vj22-fin canvas', box); if (vf) { const vk = Kaars(vf, { y: .5, lit: 1 }); ctx.onClose(() => vk.stop()); }
   const pf = $('.pk-fin', box); if (pf) postStage(pf, { mode: 'open', text: state.post5, onOpened() { const t = $('.pk-fint', box); if (t) t.hidden = false; } });
   $$('.vg', box).forEach(b => b.addEventListener('click', () => {
     const d = +b.dataset.d, door = $('.box[data-day="' + d + '"]', grid);

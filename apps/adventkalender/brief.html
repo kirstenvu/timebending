@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Er is iemand die je wil feliciteren</title>
+<!-- Hier gaat de verjaardagsbrief van dag 22 open. Laat deze pagina staan tot eind 2027. -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Playfair+Display:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/adventkalender/kaars.css">
+<style>body{margin:0;padding:16px;background:#1c0a20}.vj22{margin:0}.vj22 .kaart{height:min(720px,calc(100svh - 32px))}</style>
+</head>
+<body>
+<main class="vj22"><div class="kaart"><canvas aria-hidden="true"></canvas><div class="lijst"></div><div class="laag jarig weg" aria-live="polite"></div></div></main>
+<script src="/adventkalender/kaars.js"></script>
+<script>
+(function () {
+  var laag = document.querySelector('.laag'), k = Kaars(document.querySelector('canvas'), { y: .5 });
+  function zet(tag, cls, tekst, in_) { var e = document.createElement(tag); if (cls) e.className = cls; if (tekst) e.textContent = tekst; (in_ || laag).appendChild(e); return e; }
+  function toon() { laag.classList.remove('weg'); }
+  function mis(tekst) { laag.textContent = ''; zet('p', 'groot goud', tekst); toon(); }
+  function haal() {
+    var code = location.hash.slice(1);
+    if (!code) { mis('Open de link uit je agenda, dan komt je brief tevoorschijn.'); return; }
+    fetch('/api/adventkalender-brief', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code }) })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, d: d }; }); })
+      .then(function (x) {
+        var d = x.d; laag.textContent = '';
+        if (x.status === 400) { mis('Deze link is niet compleet. Tik hem nog eens aan vanuit je agenda.'); return; }
+        if (!x.ok) throw 0;
+        if (d.dicht) {
+          zet('p', 'groot goud', 'Dit kaarsje wacht op ' + d.dag + '.');
+          zet('p', '', 'Er ligt iets moois voor je klaar.').style.marginTop = '14px';
+        } else {
+          zet('h1', 'groot xl goud', 'Gefeliciteerd.').style.margin = '0';
+          var p = zet('div', 'papier'); p.tabIndex = 0;
+          zet('p', '', 'Lieve jarige ik,', p); zet('div', '', d.tekst, p); zet('small', '', 'Geschreven op ' + d.geschreven, p);
+          k.doelY = .3; k.aan = 1;
+        }
+        toon();
+      })
+      .catch(function () { mis('Je brief is er, hij komt alleen nog niet door.'); var b = zet('button', 'lnk', 'Probeer het opnieuw'); b.onclick = haal; });
+  }
+  addEventListener('hashchange', haal);
+  haal();
+})();
+</script>
+</body>
+</html>
