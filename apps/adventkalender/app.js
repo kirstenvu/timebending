@@ -1393,16 +1393,16 @@ ENG.verjaardag = (root, ctx) => {
   root.innerHTML =
     '<div class="kaart"><canvas aria-hidden="true"></canvas><div class="lijst"></div>' +
     '<div class="laag open weg"><h2 class="groot goud" style="margin:0">Op je verjaardag feliciteert iedereen je.</h2><p class="groot sub">Behalve degene die er elke dag bij was.</p>' +
-      '<div class="onder"><p>Jij weet wat dit jaar je heeft gekost, en waar je stiekem trots op bent. Dit keer ben jij de eerste.</p>' +
+      '<div class="onder"><p>Vandaag heb je de kans om jezelf een brief te schrijven. Verras jezelf, steun jezelf, wijs jezelf de weg.</p>' +
       '<label for="vj-dag">Wanneer ben je jarig?</label><div class="datum"><select id="vj-dag" aria-label="Dag"><option value="">Dag</option>' + Array.from({ length: 31 }, (_, i) => '<option>' + (i + 1) + '</option>').join('') + '</select>' +
       '<select id="vj-maand" aria-label="Maand"><option value="">Maand</option>' + VJ_MND.map((m, i) => '<option value="' + (i + 1) + '">' + m + '</option>').join('') + '</select></div>' +
       '<button class="btn steek" type="button" disabled>Steek het kaarsje aan</button></div></div>' +
-    '<div class="laag brief weg"><div class="papier"><p>Lieve jarige ik,</p><textarea maxlength="900" aria-label="Jouw brief" placeholder="…"></textarea></div><p class="hulp" aria-live="polite"></p><button class="btn dicht" type="button" disabled>Vouw hem dicht</button></div>' +
+    '<div class="laag brief weg"><div class="kop"><p class="groot"></p><p>Vertel jezelf hoe het nu met je is, en wat je jezelf gunt in je nieuwe levensjaar.</p></div><div class="papier"><p>Lieve jarige ik,</p><textarea maxlength="900" aria-label="Jouw brief" placeholder="…"></textarea></div><div class="begin">' + ['Vandaag', 'Ik ben trots dat', 'Ik gun je'].map(t => '<button type="button" data-t="' + t + '">' + t + '…</button>').join('') + '</div><p class="hulp" aria-live="polite"></p><button class="btn dicht" type="button" disabled>Vouw hem dicht</button></div>' +
     '<div class="laag wens weg"><p class="groot goud">Doe een wens en blaas.</p><button class="vlam" type="button" aria-label="Blaas het kaarsje uit"></button>' +
       '<div class="onder"><button class="btn blaas" type="button">Ik ga blazen</button><small aria-live="polite"></small></div></div>' +
     '<div class="rook" aria-hidden="true"></div>' +
-    '<div class="laag tot weg"><p class="groot xl goud"></p><div class="onder">' + (android ? '<a class="btn google" target="_blank" rel="noopener">Zet hem in mijn agenda</a><button class="lnk agenda" type="button">Ik gebruik een andere agenda</button>'
-        : '<button class="btn agenda" type="button">Zet hem in mijn agenda</button><a class="lnk google" target="_blank" rel="noopener">Ik gebruik Google Agenda</a>') + '<p class="zeg" role="status"></p></div></div>' +
+    '<div class="laag tot weg"><p class="groot xl goud"></p><div class="onder"><p>Je agenda is de postbode. Die bezorgt je brief op de dag zelf.</p>' + (android ? '<a class="btn google" target="_blank" rel="noopener">Bezorg mijn brief</a><button class="lnk agenda" type="button">Ik gebruik een andere agenda</button>'
+        : '<button class="btn agenda" type="button">Bezorg mijn brief</button><a class="lnk google" target="_blank" rel="noopener">Ik gebruik Google Agenda</a>') + '<p class="zeg" role="status"></p></div></div>' +
     '</div>' +
     '<details class="s18-why"><summary>Weetje…</summary><div><p>Ting Zhang, onderzoeker aan Harvard, liet 135 studenten een tijdcapsule maken. Drie maanden later waren ze veel nieuwsgieriger naar hun eigen woorden dan ze hadden voorspeld. Vooral het gewone bleek een cadeau. Wat vandaag niets bijzonders lijkt, is op je verjaardag goud waard.</p></div></details>';
   const q = s => $(s, root), dag = q('#vj-dag'), maand = q('#vj-maand'), ta = q('textarea'), rook = q('.rook'), vlam = q('.vlam'), klein = q('.wens small');
@@ -1412,7 +1412,11 @@ ENG.verjaardag = (root, ctx) => {
     nu = x; veeg = 0;
     ['open', 'brief', 'wens', 'tot'].forEach(l => q('.laag.' + l).classList.toggle('weg', l !== x));
     k.doelY = PLEK[x][0]; k.aan = PLEK[x][1];
-    if (x === 'brief') q('.hulp').textContent = 'Wat weet jij vandaag, wat je op ' + dag.value + ' ' + VJ_MND[maand.value - 1] + ' misschien vergeten bent?';
+    if (x === 'brief') {
+      q('.hulp').textContent = '';
+      q('.brief .groot').textContent = 'Op ' + dag.value + ' ' + VJ_MND[maand.value - 1] + ' ben je deze dag allang vergeten.';
+      k.doelY = (q('.papier').offsetTop - 14) / q('.kaart').clientHeight; /* het kaarsje staat net achter het papier */
+    }
     if (x === 'tot') { q('.tot .groot').textContent = 'Tot ' + V.dag + '.'; q('.google').href = googleLink(); }
   }
   const kan = () => {
@@ -1423,6 +1427,15 @@ ENG.verjaardag = (root, ctx) => {
   q('.steek').onclick = () => naar('brief');
   ta.value = V.klad || ''; q('.dicht').disabled = !ta.value.trim();
   ta.oninput = () => { V.klad = ta.value; q('.dicht').disabled = bezig || !ta.value.trim(); };
+
+  /* een beginnetje zet de eerste woorden op papier, zij schrijft verder */
+  $$('.begin button', root).forEach(b => {
+    b.onclick = () => {
+      if (bezig) return;
+      const v = ta.value.trimEnd(); ta.value = (v ? v + '\n' : '') + b.dataset.t + ' '; ta.oninput();
+      ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); ta.scrollTop = ta.scrollHeight;
+    };
+  });
 
   /* dichtvouwen: de brief wordt verzegeld, het klad verdwijnt */
   q('.dicht').onclick = () => {
@@ -1491,7 +1504,7 @@ ENG.verjaardag = (root, ctx) => {
   function googleLink() {
     return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(KOP) + '&dates=' + d8() + 'T080000/' + d8() + 'T081500&ctz=Europe/Amsterdam&details=' + encodeURIComponent('<a href="' + link() + '">Steek het kaarsje aan</a>');
   }
-  const klaar = () => { q('.zeg').textContent = 'Sla hem op in je agenda. Op ' + V.dag + ' gaat het kaarsje weer aan.'; };
+  const klaar = () => { q('.zeg').textContent = 'Nog even opslaan in je agenda, dan komt je brief op ' + V.dag + ' vanzelf naar je toe.'; };
   q('.google').onclick = klaar;
   q('.agenda').onclick = () => {
     const ic = s => s.replace(/\\/g, '\\\\').replace(/,/g, '\\,').replace(/;/g, '\\;').replace(/\n/g, '\\n');
@@ -1507,6 +1520,12 @@ ENG.verjaardag = (root, ctx) => {
     a.download = 'iemand-wil-je-feliciteren.ics';
     document.body.appendChild(a); a.click(); a.remove(); klaar();
   };
+  /* alleen in Kirstens bouwversie: nog een keer vanaf het begin kunnen kijken */
+  if (preview) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'lnk'; b.textContent = 'Bouwversie: begin opnieuw';
+    b.onclick = () => { delete V.code; delete V.op; delete V.dag; V.klad = ''; bewaar(); q('.tot').classList.remove('na'); q('.zeg').textContent = ''; naar('open'); };
+    q('.s18-why').after(b);
+  }
   naar(V.code ? 'tot' : 'open');
   ctx.onClose(() => { alive = false; tijden.forEach(clearTimeout); stil(); k.stop(); });
 };
