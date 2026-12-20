@@ -408,7 +408,7 @@ const schermAan = (() => {
 /* Sluit ze een luikje zonder op de knop te tikken, dan blijft wat ze typte toch bewaard */
 function vangOp(ctx, ta, doe) {
   let nieuw = false; ta.addEventListener('input', () => { nieuw = true; });
-  ctx.onClose(() => { const v = ta.value.trim(); if (nieuw && v && doe(v) !== false) { bewaar(); toast('Je woorden zijn bewaard.'); } });
+  ctx.onClose(() => { const v = ta.value.trim(); if (nieuw && v && doe(v) !== false) { bewaar(); } });
 }
 /* zolang ze vanuit de finale cadeaus uitpakt, blijft de terugknop altijd in beeld */
 function terugKnop(d) {
@@ -4070,7 +4070,7 @@ ENG.post = (root, ctx) => {
   if (sent) { postStage(q('.pk-host'), { mode: 'sealed', text: state.post5 }); ctx.finish(''); return; }
   const st = postStage(q('.pk-host'), { mode: 'write' });
   if (state.post5klad) { st.ta.value = state.post5klad; st.fit(); }
-  let weg5 = false; ctx.onClose(() => { const v = st.ta.value.trim(); if (!weg5 && v && v !== state.post5klad) { state.post5klad = v; bewaar(); toast('Je woorden zijn bewaard.'); } });
+  let weg5 = false; ctx.onClose(() => { const v = st.ta.value.trim(); if (!weg5 && v && v !== state.post5klad) { state.post5klad = v; bewaar(); } });
   const opts = $$('.pk-opt', root), err = q('.pk-err'), list = q('.pk-list'), insp = q('.pk-insp');
   insp.addEventListener('click', () => { const op = list.classList.toggle('open'); insp.classList.toggle('open', op); insp.setAttribute('aria-expanded', String(op)); });
   opts.forEach(b => b.addEventListener('click', () => {
