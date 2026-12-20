@@ -30,6 +30,7 @@ let state = fresh();
 /* echte datum: luikjes gaan pas open op hun eigen dag. Voor 1 december (of met ?voorproef) staat de voorproef aan. */
 function realDay() {
   let n; try { n = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Amsterdam' })); } catch (e) { n = new Date(); }
+  if (n.getFullYear() > 2026) return 24; /* na de kerst blijven alle luikjes open, ook heel 2027 */
   return n.getMonth() === 11 ? Math.min(24, n.getDate()) : 0;
 }
 const scoreQ = parseFloat(new URLSearchParams(location.search).get('score'));
@@ -4045,106 +4046,39 @@ ENG.post = (root, ctx) => {
   });
 };
 
+/* Dag 24: de finale staat in een eigen map (dag24/) en draait schermvullend in het luikje.
+   Hij bouwt zich op uit wat iemand echt gedaan heeft (dag24/echt.js leest deze toestand). Wat ze niet speelde, komt er niet in. */
 ENG.finale = (root, ctx) => {
-  /* De finale bouwt zich op uit wat iemand echt gedaan heeft. Wat ze niet speelde, komt er niet in.
-     Nieuwe of verschoven luikjes hoeven hier dus niet steeds aangepast te worden. */
-  const gifts = Object.keys(DAYS).map(Number).filter(d => d < 24 && !DAYS[d].loose);
-  const opened = gifts.filter(d => state.opened[d]).length;
-  const vergeten = gifts.filter(d => !state.opened[d] && d <= today);
-  const kiesDag = re => gifts.find(d => DAYS[d].type === 'kies' && re.test(DAYS[d].title));
-  const optText = (re, i) => { const d = kiesDag(re); return d && DAYS[d].opts && DAYS[d].opts[i] ? DAYS[d].opts[i][0] : null; };
-
-  const mins = state.minute || [];
-  const avg = mins.length ? sum(mins) / mins.length : null;
-  const perfect = mins.filter(x => Math.round(x * 10) === 600).length;
-  const type = avg == null ? null : avg < 50 ? 'De Haastige Klok' : avg <= 70 ? 'De Vriend van de Klok' : 'De Rekbare Minuut';
-  const tline = avg == null ? '' : avg < 50 ? 'Jouw minuten lopen voor op de klok.' : avg <= 70 ? 'Jij en de klok lopen gelijk op.' : 'Jouw minuten rekken op als het mag.';
-  const kw = Object.values(state.kernwaarden || {}).find(k => k && k.done && Array.isArray(k.woorden) && k.woorden.length);
-  const kaart = Array.isArray(state.kaart) && state.kaart.length ? state.kaart : null;
-  const brein = state.brein != null ? optText(/brein/i, state.brein) : null;
-
-  const slides = [];
-  slides.push('<p class="eb">Timebending® Adventskalender</p><p class="bigx sm">Jouw December in tijd</p><p class="t">Je opende ' + opened + ' van de ' + gifts.length + ' cadeaus. Tik door en zie wat de tijd met je deed.</p>');
-  if (avg != null) slides.push('<p class="eb">Jouw minuut</p><p class="bigx">' + nl(avg) + ' sec</p><p class="t">Zo lang duurde jouw minuut gemiddeld. ' + (avg < 50 ? 'Je minuten lopen snel.' : avg > 70 ? 'Je minuten rekken op.' : 'Bijna precies een minuut.') + '</p>' +
-    (perfect ? '<p class="t perfect">' + (perfect === 1 ? 'En één keer' : 'En ' + perfect + ' keer') + ' raakte je hem precies: <b>60,0 seconden</b>. Jouw gevoel en de klok tikten als één.</p>' : ''));
-  const k1 = state.kompas1, k3 = state.kompas3;
-  const kNote = k => k.note && k.note.trim() ? '<p class="t"><i>“' + esc(k.note.trim()) + '”</i></p>' : '';
-  if (k1) slides.push('<p class="eb">Jouw woord voor 2027</p><p class="bigx sm">' + esc(k1.kaart[0]) + '</p>' + kNote(k1) + '<p class="t">Dit woord trok je op ' + (k1.dag || 8) + ' december.</p>');
-  if (k3) slides.push('<p class="eb">Verleden · heden · toekomst</p><p class="bigx sm">' + k3.kaart.map(esc).join(' · ') + '</p>' + kNote(k3) + '<p class="t">Deze kaarten trok je op ' + (k3.dag || 8) + ' december.</p>');
-  if (kaart && !k1 && !k3) slides.push('<p class="eb">' + (kaart.length > 1 ? 'Jouw kaarten' : 'Jouw kaart') + '</p><p class="bigx sm">' + kaart.map(esc).join(' · ') + '</p><p class="t">Dit ' + (kaart.length > 1 ? 'zijn de woorden' : 'is het woord') + ' dat je op gevoel koos.</p>');
-  if (kw) slides.push('<p class="eb">Jouw kernwaarden</p>' + (kw.geheugen ? '<p class="bigx sm">' + esc(kw.geheugen) + '</p>' : '') + (kw.zin ? '<p class="t"><i>' + esc(kw.zin) + '</i></p>' : '') + '<p class="t kwf">' + kw.woorden.map(w => '<b>' + esc(w) + '</b>').join(' · ') + '</p>' + (kw.zin ? '' : '<p class="t">Dit is wat voor jou zeer belangrijk is.</p>'));
-  const wl = state.wiel && state.wiel.laatst && state.wiel[state.wiel.laatst];
-  if (wl && (wl.s1 || wl.s2)) {
-    const sc = wl.namen.map((n, i) => {
-      const a = wl.s1 ? wl.s1[i] : null, b = wl.s2 ? wl.s2[i] : null;
-      return a != null && b != null ? (a + b) / 2 : (b != null ? b : a);
+  const vergeten = Object.keys(DAYS).map(Number).filter(d => d < 24 && !DAYS[d].loose && !state.opened[d] && d <= today).map(d => [d, DAYS[d].title.replace(/\.$/, '')]);
+  let gal = {}; try { gal = (JSON.parse(localStorage.getItem('tbk-galerij-v1') || 'null') || {}).items || {}; } catch (e) { }
+  const MND = ['Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni', 'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December'];
+  const fotos = MND.flatMap((m, i) => ['a', 'b'].map(k => gal['m' + (i + 1) + k]).filter(x => x && /^data:image\//.test(x.img || '')).map(x => [m, x.img]));
+  let papier = null;
+  const opruimen = () => { if (papier) { papier.forEach(e => e.remove()); papier = null; } };
+  /* printen gaat vanaf de kalender zelf, zodat er ook op een telefoon alleen het kompas uit de printer komt */
+  const print = (html, css) => {
+    opruimen();
+    const vak = h('div'), stijl = h('style'); vak.id = 'papier24';
+    stijl.textContent = '@page{size:A4;margin:0}@media screen{#papier24{position:absolute;left:-9999px;top:0;width:210mm}}@media print{html,body{height:auto!important;overflow:visible!important;background:#fff!important;margin:0!important;padding:0!important}body>*:not(#papier24){display:none!important}body::before,body::after{display:none!important}#papier24{display:block!important}}';
+    const S = vak.attachShadow({ mode: 'open' });
+    S.innerHTML = '<style>' + css.replace(':root', ':host').replace('body{', '.rol{') + '</style><div class="rol">' + html.replace(/src="img\//g, 'src="/adventkalender/dag24/img/') + '</div>';
+    document.head.appendChild(stijl); document.body.appendChild(vak); papier = [vak, stijl];
+    return Promise.all(Array.from(S.querySelectorAll('img')).map(i => i.decode ? i.decode().catch(() => { }) : 0)).then(() => document.fonts ? document.fonts.ready : 0).then(() => {
+      try { fr.contentWindow.papierPas(S); } catch (e) { }
+      const naam = document.title; document.title = 'Mijn kompas voor 2027';
+      addEventListener('afterprint', () => { document.title = naam; }, { once: true });
+      window.print(); setTimeout(() => { document.title = naam; }, 60000);
     });
-    const geldig = sc.filter(v => v != null);
-    if (geldig.length) {
-      const laag = Math.min(...geldig);
-      const aandacht = wl.namen.filter((n, i) => sc[i] === laag).slice(0, 2);
-      const n = wl.namen.length;
-      const pt = vals => vals.map((v, i) => { const t = -Math.PI / 2 + (i + .5) * 2 * Math.PI / n, r = (v == null ? 5 : v) * 7; return (Math.cos(t) * r).toFixed(1) + ',' + (Math.sin(t) * r).toFixed(1); }).join(' ');
-      let svgW = '<svg class="wl-fin" viewBox="-80 -80 160 160" aria-hidden="true"><circle r="72" fill="none" stroke="rgba(212,175,106,.35)"/><circle r="36" fill="none" stroke="rgba(212,175,106,.18)"/>';
-      if (wl.s1) svgW += '<polygon points="' + pt(wl.s1) + '" fill="rgba(212,175,106,.16)" stroke="#d4af6a" stroke-width="1.6" stroke-linejoin="round"/>';
-      if (wl.s2) svgW += '<polygon points="' + pt(wl.s2) + '" fill="rgba(180,142,232,.14)" stroke="#b48ee8" stroke-width="1.6" stroke-linejoin="round"/>';
-      svgW += '<circle r="2.6" fill="#d4af6a"/></svg>';
-      slides.push('<p class="eb">Jouw wiel van ' + (wl.dag || 10) + ' december</p>' + svgW + '<p class="t">Hier mag in 2027 jouw aandacht naartoe:</p><p class="bigx sm">' + aandacht.map(esc).join(' · ') + '</p>');
-    }
-  }
-  const bw = state.beweging && state.beweging.woorden ? STOFFEN.find(x => x.k === state.beweging.stof) : null;
-  const bwDag = gifts.find(d => DAYS[d].type === 'beweging');
-  if (bw) slides.push('<p class="eb">Zo wil jij dat 2027 voelt</p><div class="bw-fin"><img src="/adventkalender/media/stof/' + bw.k + '.jpg" alt=""></div><p class="bigx sm">' + esc(bw.naam) + '</p><p class="t"><i>“' + esc(state.beweging.woorden) + '”</i></p><p class="t">Dit schreef je ' + (bwDag ? 'op ' + bwDag + ' december' : 'in december') + '.</p>');
-  if (state.intentie && state.intentie.tekst) slides.push('<p class="eb">Jouw intentie</p><p class="bigx it">“' + esc(state.intentie.tekst) + '”</p><p class="t">Dit was je voornemen: <i>' + esc(state.intentie.voornemen || '') + '</i></p>');
-  if (state.weerstand && (state.weerstand.om || (state.weerstand.fav || []).length)) {
-    const WSK = ['Ik laat iedereen even een poepie ruiken.', 'Wie ben ik om het níét te doen? Wie stel ik teleur als ik het laat liggen?', 'Ik heb wél tijd. Ik deel hem gewoon even anders in.', 'Dan heb ik een goed verhaal voor op verjaardagen.', 'Het is af genoeg. Bijschaven doe ik onderweg.', 'Mooi. Als het niet schuurt, is het niet groot genoeg.'];
-    const wf = (state.weerstand.fav || []).map(i => WSK[i]).filter(Boolean);
-    slides.push('<p class="eb">Zo draai jij je weerstand om</p>' + (state.weerstand.om ? '<p class="bigx it">“' + esc(state.weerstand.om) + '”</p>' : '') + (wf.length ? '<p class="t">' + wf.map(esc).join('<br>') + '</p>' : ''));
-  }
-  if (state.sfeer && (state.sfeer.woorden || state.sfeer.code)) slides.push('<p class="eb">Jouw recept voor 2027</p>' + (state.sfeer.woorden ? '<p class="t">In 2027 mag in beweging komen…</p><p class="bigx it">“' + esc(state.sfeer.woorden) + '”</p>' : '') + (state.sfeer.code ? '<p class="t">Met kerst koos je voor: ' + esc(state.sfeer.code) + '.</p>' : ''));
-  if (state.zon && state.zon.tekst) slides.push('<p class="eb">In de stilte bij het vuur</p><div class="zw21-fin"><img src="/adventkalender/media/dag21-chocomelk.jpg" alt=""></div><p class="t">Op 21 december kwam dit boven:</p><p class="bigx it">“' + esc(state.zon.tekst) + '”</p>');
-  if (state.verjaardag && state.verjaardag.code) slides.push('<p class="eb">' + esc(state.verjaardag.dag) + '</p><div class="vj22-fin"><canvas aria-hidden="true"></canvas></div><p class="t">Er brandt al een kaarsje voor je.</p>');
-  if (state.droomnote) slides.push('<p class="eb">Jouw droom van 12 december</p><p class="bigx it">“' + esc(state.droomnote) + '”</p><p class="t">' + (state.droomwoord ? 'Dit schreef je op bij ' + esc(state.droomwoord) + '.' : 'Weet je nog dat je dit schreef?') + '</p>');
-  if (brein) slides.push('<p class="eb">Zo klonken je dagen</p><p class="bigx it">“' + esc(brein) + '”</p>');
-  const bergV = state.berg && Array.isArray(state.berg.vlaggen) ? state.berg.vlaggen : [];
-  const bergDag = gifts.find(d => DAYS[d].type === 'berg');
-  if (bergV.length) slides.push('<p class="eb">Jouw berg van 2026</p>' + bergSvg(bergV.length, true) + '<p class="t">' + bergV.length + (bergV.length === 1 ? ' lichtje' : ' lichtjes') + (bergDag ? ', op ' + bergDag + ' december' : '') + ' in het licht gezet.</p><ul class="bg-fl">' + bergV.slice(0, 6).map(t => '<li>' + esc(t) + '</li>').join('') + (bergV.length > 6 ? '<li>en nog ' + (bergV.length - 6) + ' meer</li>' : '') + '</ul>');
-  if (state.post5) slides.push('<p class="eb">Er is post voor je</p><div class="pk-fin"></div><p class="t pk-fint" hidden>Van jou, voor jou.</p>');
-  if (state.stap23 && state.stap23.tekst) slides.push('<p class="eb">Jouw eerste stap in januari</p><div class="st23-fin"><svg viewBox="0 0 64 100" aria-hidden="true"><path d="M33 4C17 4 13 22 17 38c2 8 3 13 3 20h24c0-9 7-17 7-31C51 12 45 4 33 4zM20 66c-2 17 2 30 13 30s13-13 11-30z" fill="#f0c878"/></svg></div><p class="bigx it">“' + esc(state.stap23.tekst) + '”</p><p class="t">Als januari begint, ben jij er al geweest.</p>');
-  if (vergeten.length) slides.push('<p class="eb">Nog voor jou</p><p class="bigx sm">' + (vergeten.length === 1 ? 'Er ligt nog één cadeau' : 'Er liggen nog ' + vergeten.length + ' cadeaus') + '</p><p class="t">Alles blijft voor je beschikbaar. Open ' + (vergeten.length === 1 ? 'hem' : 'ze') + ' wanneer jij wilt.</p><div class="vg-list">' +
-    vergeten.map(d => '<button class="btn ghost vg" type="button" data-d="' + d + '">' + d + ' · ' + esc(DAYS[d].title) + '</button>').join('') + '</div>');
-  slides.push('<div class="poster"><p class="eb">' + (type ? 'Jouw tijdtype' : 'Jouw december') + '</p><p class="bigx sm">' + (type || 'Tijd is rekbaar') + '</p><p class="t">' + (type ? tline + ' ' : '') + 'Tijd is rekbaar en jij trok eraan.</p><p class="t">Wil je dit het hele jaar? <a href="https://meavia.nu" target="_blank" rel="noopener">Lees meer over LIV op meavia.nu</a></p></div>');
-
-  root.innerHTML = '<div class="story"><div class="bars"></div><div class="slides"></div><div class="nav"><button class="btn ghost" type="button" id="prev">Terug</button><button class="btn" type="button" id="next">Verder</button></div></div>';
-  const bars = $('.bars', root), box = $('.slides', root), prev = $('#prev', root), next = $('#next', root);
-  slides.forEach(sl => { bars.appendChild(h('i')); box.appendChild(h('div', 'sl', sl)); });
-  const vf = $('.vj22-fin canvas', box); if (vf) { const vk = Kaars(vf, { y: .5, lit: 1 }); ctx.onClose(() => vk.stop()); }
-  const pf = $('.pk-fin', box); if (pf) postStage(pf, { mode: 'open', text: state.post5, onOpened() { const t = $('.pk-fint', box); if (t) t.hidden = false; } });
-  $$('.vg', box).forEach(b => b.addEventListener('click', () => {
-    const d = +b.dataset.d, door = $('.box[data-day="' + d + '"]', grid);
-    closeSheet();
-    if (door) setTimeout(() => openDay(d, door), 450);
-  }));
-  let i = 0;
-  function show() {
-    $$('.sl', box).forEach((e, k) => e.classList.toggle('on', k === i));
-    $$('i', bars).forEach((e, k) => e.classList.toggle('on', k <= i));
-    prev.disabled = i === 0;
-    next.textContent = i === slides.length - 1 ? 'Kopieer mijn overzicht' : 'Verder';
-    if (i === slides.length - 1) { state.done[24] = true; bewaar(); }
-  }
-  prev.addEventListener('click', () => { if (i > 0) { i--; show(); } });
-  next.addEventListener('click', () => {
-    if (i < slides.length - 1) { i++; show(); return; }
-    const parts = [];
-    if (avg != null) parts.push('een minuut van ' + nl(avg) + ' seconden');
-    if (kaart) parts.push('mijn woord ' + kaart.join(', '));
-    if (kw) parts.push('mijn kernwaarden ' + kw.woorden.slice(0, 3).join(', '));
-    const txt = 'Mijn December in tijd: ' + (parts.length ? parts.join(', ') + '. ' : '') + (type ? 'Ik ben ' + type + '. ' : '') + 'Timebending® Adventskalender.';
-    try { navigator.clipboard.writeText(txt).then(() => toast('Gekopieerd. Deel hem waar je wilt.'), () => toast('Kopiëren lukt hier niet.')); }
-    catch (e) { toast('Kopiëren lukt hier niet.'); }
-  });
-  show();
+  };
+  window.__dag24 = {
+    state: state, fotos: fotos, vergeten: vergeten, proef: preview, print: print,
+    klaar() { state.done[24] = true; bewaar(); },
+    dicht() { closeSheet(); },
+    open(d) { const door = $('.box[data-day="' + d + '"]', grid); closeSheet(); if (door) setTimeout(() => openDay(d, door), 750); }
+  };
+  const fr = h('iframe', 'fin24'); fr.title = 'Jouw kompas voor 2027'; fr.allow = 'autoplay; screen-wake-lock'; fr.src = '/adventkalender/dag24/index.html';
+  ctx.sheet.classList.add('fin-aan'); ctx.sheet.appendChild(fr);
+  ctx.onClose(() => { opruimen(); setTimeout(() => { ctx.sheet.classList.remove('fin-aan'); delete window.__dag24; }, 700); });
 };
 
 /* ---------- voorproef-knoppen ---------- */

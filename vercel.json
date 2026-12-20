@@ -121,6 +121,10 @@
       "destination": "/api/nummer?bron=brief"
     },
     {
+      "source": "/api/adventkalender-kompas",
+      "destination": "/api/nummer?bron=kompas"
+    },
+    {
       "source": "/api/blog-nummer",
       "destination": "/api/nummer?bron=blog"
     },
