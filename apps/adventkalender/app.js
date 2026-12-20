@@ -48,7 +48,9 @@ let today = gastKaart ? 8 : guest ? 1 : preview ? 24 : realDay();
    Alles wat iemand invult blijft in de browser van haar eigen telefoon staan, tot en met 24 december.
    Er gaat niets naar een server. Jouw bouwversie bewaart apart, zodat jouw testen nooit door een klantstand loopt.
    Gasten (gedeelde links) bewaren niets. */
-const SAVE_KEY = guest ? null : preview ? 'ak_stand_bouw_v1' : 'ak_stand_v1';
+/* het voorbeeld in jouw bouwversie heeft een eigen plek, zodat jouw eigen antwoorden blijven staan */
+const VOORBEELD_KEY = 'ak_stand_voorbeeld_v1', voorbeeld = preview && new URLSearchParams(location.search).has('voorbeeld');
+const SAVE_KEY = guest ? null : voorbeeld ? VOORBEELD_KEY : preview ? 'ak_stand_bouw_v1' : 'ak_stand_v1';
 let lastSaved = '';
 function bewaar() {
   if (!SAVE_KEY) return;
@@ -4052,7 +4054,7 @@ ENG.finale = (root, ctx) => {
   const vergeten = Object.keys(DAYS).map(Number).filter(d => d < 24 && !DAYS[d].loose && !state.opened[d] && d <= today).map(d => [d, DAYS[d].title.replace(/\.$/, '')]);
   let gal = {}; try { gal = (JSON.parse(localStorage.getItem('tbk-galerij-v1') || 'null') || {}).items || {}; } catch (e) { }
   const MND = ['Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni', 'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December'];
-  const fotos = MND.flatMap((m, i) => ['a', 'b'].map(k => gal['m' + (i + 1) + k]).filter(x => x && /^data:image\//.test(x.img || '')).map(x => [m, x.img]));
+  const fotos = voorbeeld ? [] : MND.flatMap((m, i) => ['a', 'b'].map(k => gal['m' + (i + 1) + k]).filter(x => x && /^data:image\//.test(x.img || '')).map(x => [m, x.img]));
   let papier = null;
   const opruimen = () => { if (papier) { papier.forEach(e => e.remove()); papier = null; } };
   /* printen gaat vanaf de kalender zelf, zodat er ook op een telefoon alleen het kompas uit de printer komt */
@@ -4071,7 +4073,7 @@ ENG.finale = (root, ctx) => {
     });
   };
   window.__dag24 = {
-    state: state, fotos: fotos, vergeten: vergeten, proef: preview, print: print,
+    state: state, fotos: fotos, vergeten: vergeten, proef: voorbeeld ? 'voorbeeld' : preview ? 'bouw' : '', print: print,
     klaar() { state.done[24] = true; bewaar(); },
     dicht() { closeSheet(); },
     open(d) { const door = $('.box[data-day="' + d + '"]', grid); closeSheet(); if (door) setTimeout(() => openDay(d, door), 750); }
@@ -4090,6 +4092,24 @@ $('#testch').addEventListener('click', () => {
   setTimeout(() => { const door = $('.box[data-day="1"]'); if (door) openDay(1, door); }, 150);
   toast('Zo ziet iemand dag 1 die door een vriendin met 72 punten is uitgedaagd.');
 });
+/* een klant die niet alles invulde: Je intentie en Wheel of Life zijn nog leeg */
+const voorbeeldStand = () => {
+  const ja = d => Object.fromEntries(d.map(x => [x, true])), gedaan = [1, 2, 3, 5, 6, 7, 8, 9, 11, 12, 13, 16, 18, 19, 20, 23];
+  return { opened: ja(gedaan.concat(10)), done: ja(gedaan), minute: [57.2, 60.02], berg: { vlaggen: ['Verhuisd', 'Elke week gewandeld', 'Om hulp gevraagd'], klaar: true }, post5: 'Lieve jij, je hebt het goed gedaan. Geniet van vanavond.',
+    kernwaarden: { 7: { done: true, woorden: ['Gezondheid', 'Vrijheid', 'Liefde', 'Rust', 'Plezier', 'Vertrouwen', 'Verbinding', 'Eerlijkheid', 'Groei', 'Creativiteit'], zin: 'Met gezondheid, vrijheid en liefde krijg je rust, plezier en vertrouwen.', geheugen: 'GeVeL' } },
+    kompas1: { kaart: ['Vieren'], note: '', dag: 8 }, beweging: { stof: 'fluweel', woorden: 'Dat het vanzelf met me meebeweegt.', dag: 11 }, droomwoord: 'Vrijheid', droomnote: 'Een huis met land eromheen, en elke ochtend eerst naar buiten.',
+    weerstand: { fav: [2], stem: 'Straks vinden ze me egoïstisch.', om: 'Als ik goed voor mezelf zorg, hebben zij daar ook iets aan.', stap: '' }, sfeer: { code: 'Cocktail', woorden: 'Op vrijdag weer schilderen, aan de keukentafel.', dag: 18 },
+    twee: { zin: '', verschuift: '', stap: 'Op woensdag de telefoon in de la.' }, stap23: { tekst: 'De piano laten stemmen.', dag: 23 } };
+};
+(() => {
+  const k = $('#voorb'), u = new URL(location.href); if (!k || !preview) return;
+  if (voorbeeld) { k.textContent = 'Terug naar mijn eigen antwoorden'; setTimeout(() => toast('Het voorbeeld staat klaar. Tik op luikje 24.'), 900); }
+  k.addEventListener('click', () => {
+    if (voorbeeld) u.searchParams.delete('voorbeeld');
+    else { try { localStorage.setItem(VOORBEELD_KEY, JSON.stringify(voorbeeldStand())); localStorage.removeItem('ak_dag24_plek_voorbeeld'); } catch (e) { } u.searchParams.set('preview', 'kirsten-bouwt'); u.searchParams.set('voorbeeld', '1'); }
+    location.href = u.href;
+  });
+})();
 $('#to24').addEventListener('click', () => { setToday(24); toast('Het is 24 december. Het overzicht staat klaar.'); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 /* uitgedaagd via link: ?score=NN opent meteen dag 1 */

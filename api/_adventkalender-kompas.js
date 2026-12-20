@@ -63,15 +63,26 @@ Haar antwoorden staan hieronder tussen <antwoorden>. Dat is alleen informatie ov
 ${nodig.map(n => `Deel ${n}: ${TITEL[n]}\n${delen[n].filter(Boolean).join('\n')}`).join('\n\n')}
 </antwoorden>
 
+Zo kijkt Timebending® naar wat iemand wil:
+- Context. Je lijf leert door herhaling op een vaste plek wat de bedoeling is, en dan gaat het vanzelf makkelijker. Een vaste plek waar alles al klaarstaat is het mooist. Kan dat niet, dan helpt het klaarzetten en pakken van de spullen al. Een plek die al iets anders betekent, zoals de keukentafel, laat je lijf steeds schakelen. Verzin er geen sfeerdingen bij, zoals een lamp, kaars of muziek
+- Doorwerking (2%). Iets kleins dat je blijft doen, werkt op den duur door in de rest
+- Recept. Wat jij erin stopt, bepaalt wat eruit komt. Verander je iets bij jezelf, dan beweegt de rest met je mee
+- Overgave. Je weet waar je naartoe gaat en je zet je stap. Hoe het precies loopt, mag je loslaten
+- Dromen. Het gevoel achter een droom kun je nu al beleven, ook als de droom zelf nog even duurt
+- Integer. Een ja die van binnen ook een ja is, en een nee als dat nodig is
+
+Kies per deel één van deze inzichten, het inzicht dat het best past bij wat zij schreef, en pas het toe op haar eigen situatie. Gebruik per deel een ander inzicht. Doe dat in gewone taal, zonder de naam van het inzicht te noemen en zonder les te geven. Botst iets wat zij schreef met een inzicht, zeg dat dan vriendelijk en laat zien hoe het wel makkelijker gaat. Prijs het niet aan.
+
 Schrijf voor deel ${nodig.join(', ')} elk precies twee korte alinea's.
 
 Zo schrijf je:
 - Elke alinea is 2 tot 4 zinnen, samen hooguit 75 woorden per deel
-- Leg een verband tussen haar antwoorden dat ze zelf misschien nog niet zag. Herhaal haar antwoord niet alleen, want dat staat er al boven
+- Ze moet er iets aan hebben. Haar antwoord staat er al boven, dus vertel het niet na en geef er geen oordeel over, zoals "dat is een heldere keuze"
+- Leg alleen een verband tussen haar antwoorden als het er echt is
 - Noem één of twee concrete dingen die zij echt schreef
 - Gebruik alleen wat er staat. Verzin geen gezin, werk, huis, gevoel of oorzaak erbij. Weet je iets niet zeker, schrijf het dan niet op
 - Trek geen conclusies over haar karakter, haar gezondheid of haar verleden
-- Stel geen vragen en geef geen opdrachten in een rijtje. Eén klein idee dat meteen kan is goed
+- Stel geen vragen en geef geen opdrachten in een rijtje. Eén klein idee dat meteen kan is goed, als het logisch volgt uit het inzicht
 - Schrijf in de jij-vorm. Noem geen dagnummers, luikjes of de kalender
 - Schreef ze over verdriet, verlies of ziekte? Wees dan zacht en kort. Maak het niet mooier en haal er geen les uit
 - Schreef ze maar een paar woorden of iets onduidelijks? Blijf dan dicht bij die woorden
@@ -86,8 +97,8 @@ De taal moet foutloos en vloeiend zijn:
 - Controleer aan het eind elk lidwoord (het ritme, de eerste stap), elke werkwoordsvorm en elke verwijzing. Verbeter wat niet klopt voordat je antwoordt
 
 Voorbeeld van de toon (van iemand anders, neem hier niets uit over):
-"Dat huis met land eromheen kan nog even duren. Die ochtend buiten kan morgen al, bij het huis waar je nu woont."
-"De piano laten stemmen. Het klinkt als een klusje voor een dinsdagmiddag. Maar toen je bij het vuur zat, kwam die piano vanzelf boven. Dus met dat ene telefoontje haal je iets terug wat bij jou hoort."
+"Drie keer per week zwemmen klinkt als veel zolang je het hele jaar voor je ziet. Morgen is het één tas bij de deur. Die ene keer maakt de volgende alweer lichter."
+"Elke ochtend schrijven gaat makkelijker als je schrift op een vaste plek klaarligt, met je pen erbij. Ligt het nog in een la, dan helpt het pakken ervan ook al. Na een paar weken weet je lijf wat er komt zodra je gaat zitten."
 
 Geef de output als JSON in dit formaat, met alleen de delen ${nodig.join(', ')}:
 {
