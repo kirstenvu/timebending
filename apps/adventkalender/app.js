@@ -371,8 +371,11 @@ function unwrap(d, door) {
   unwrapTimers.push(setTimeout(showSheet, 1100), setTimeout(endUnwrap, 1700));
 }
 
+/* Vanuit de finale een cadeau alsnog uitpakken: sluit je het luikje, dan sta je vanzelf weer in de finale */
+let ronde24 = false;
 function closeSheet() {
   if (!sheet.classList.contains('show')) return;
+  if (ronde24) setTimeout(() => { const door = $('.box[data-day="24"]', grid); if (ronde24 && door && !busy && !sheet.classList.contains('show')) openDay(24, door, true); }, 820);
   cleanups.splice(0).forEach(f => { try { f(); } catch (e) { } });
   endUnwrap();
   sheet.classList.remove('show');
@@ -4076,8 +4079,10 @@ ENG.finale = (root, ctx) => {
     state: state, fotos: fotos, vergeten: vergeten, proef: voorbeeld ? 'voorbeeld' : preview ? 'bouw' : '', print: print,
     klaar() { state.done[24] = true; bewaar(); },
     dicht() { closeSheet(); },
-    open(d) { const door = $('.box[data-day="' + d + '"]', grid); closeSheet(); if (door) setTimeout(() => openDay(d, door), 750); }
+    ronde: ronde24,
+    open(d, ronde) { const door = $('.box[data-day="' + d + '"]', grid); closeSheet(); if (door) setTimeout(() => { ronde24 = !!ronde; openDay(d, door); }, 750); }
   };
+  ronde24 = false;
   const fr = h('iframe', 'fin24'); fr.title = 'Jouw kompas voor 2027'; fr.allow = 'autoplay; screen-wake-lock'; fr.src = '/adventkalender/dag24/index.html';
   ctx.sheet.classList.add('fin-aan'); ctx.sheet.appendChild(fr);
   ctx.onClose(() => { opruimen(); setTimeout(() => { ctx.sheet.classList.remove('fin-aan'); delete window.__dag24; }, 700); });

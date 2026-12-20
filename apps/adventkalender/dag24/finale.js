@@ -168,11 +168,11 @@ const tril = v => { try { navigator.vibrate && navigator.vibrate(v); } catch (e)
 /* ---------- de scènes ---------- */
 const bergT = f => { const s = W * .9 / 134, ox = W * .05 - 36 * s, oy = H * .38 - 55 * s; return f(s, ox, oy); };
 let bergloop = null, tunnel = null, zijde = 0, jurkAan = false, draai = null, kompas = false;
-const geopend = window.DAG24 ? DAG24.geopend : 23;
+const geopend = window.DAG24 ? DAG24.geopend : 23, over = window.DAG24 ? DAG24.over : [];
 const OUD = [
   { in() { strooi(.8, .12); P.forEach(p => { p.x = Math.random() * W; p.y = Math.random() * H; }); $('#post').className = ''; toon('', [['h2', '', 'Het is kerstavond'], ['p', '', 'En er is post voor je.']]); blad.style.paddingTop = '13vh'; hint('Tik op het zegel'); Muziek.niveau(0); } },
   { in() { Muziek.start(); $('#post').className = 'open'; flits(.7); knal(W / 2, H * .53, 520, 500); strooi(.9, .3); tril(20); Muziek.bel(2); later(() => { $('#post').className = 'open om'; }, 1500); later(() => toon('on', [['p', 'cit', HAAR.kaart ? 'Van jou, voor jou.' : 'Voor jou.']]), 2400); blad.classList.remove('aan'); }, min: 2600 },
-  { in() { $('#post').className = 'open om weg'; Muziek.niveau(1); P.forEach(p => { p.x = W / 2 + (Math.random() - .5) * 300; p.y = H * .51 + (Math.random() - .5) * 200; p.a = .9; p.vx = (Math.random() - .5) * 240; p.vy = -Math.random() * 260; }); strooi(1, 1); toon('on', [['h2', '', 'Elke ochtend stak je een lichtje aan.'], ...(geopend ? [['p', '', 'Je pakte ' + geopend + ' van de 23 cadeaus uit.']] : []), ['p', '', 'Kijk wat er gebeurt als ze samen gaan stralen.']], 700); } },
+  { in() { $('#post').className = 'open om weg'; Muziek.niveau(1); P.forEach(p => { p.x = W / 2 + (Math.random() - .5) * 300; p.y = H * .51 + (Math.random() - .5) * 200; p.a = .9; p.vx = (Math.random() - .5) * 240; p.vy = -Math.random() * 260; }); strooi(1, 1); toon('on', [['h2', '', 'Elke ochtend stak je een lichtje aan.'], ...(geopend ? [['p', '', 'Je pakte ' + geopend + ' van de 23 cadeaus uit.']] : []), ['p', '', 'Kijk wat er gebeurt als ze samen gaan stralen.']], 700); if (over.length) blad.style.paddingBottom = '104px'; if (over.length) later(() => $('#vul').classList.add('aan'), 2600); }, uit() { $('#vul').classList.remove('aan'); } },
   { in() {
     strooi(.5, .1); blaas(300); klok = { t: nu, m: HAAR.minuut, klaar: false }; toon('on', [['h2', '', 'Een minuut duurt zo lang als jij hem ervaart.']], 500);
     later(() => { if (is('minuut')) toon('on', [['h2', '', 'Die van jou duurde ' + (HAAR.vaker ? 'gemiddeld ' : '') + HAAR.minuut + ' seconden.'], ...(HAAR.klok ? [['p', 'cit', HAAR.klok[0]], ['p', '', HAAR.klok[1]]] : [])]); }, 6200);
@@ -223,7 +223,7 @@ const OUD = [
       [1.6, () => Muziek.zwiep()],
       [2.5, () => { $('#foto').className = ''; Muziek.niveau(4); $('#stralen').classList.add('aan'); }],
       [3.1, () => { P.forEach(p => { const a = Math.random() * TAU, r = FW * (.1 + .36 * Math.random()); p.x = W / 2 + Math.cos(a) * r; p.y = H * (.34 + .38 * Math.random()); p.vx = Math.cos(a) * 330 * Math.random(); p.vy = 60 - 90 * Math.random(); p.a = .9; }); strooi(1, 1); Muziek.bel(7, .12); tril(25); }],
-      [3.7, () => { toon('on', [['h2', '', 'Zie je al wat ze wordt?']], 100); }],
+      [3.7, () => { toon('on', [], 100); }],
       [6.15, () => { $('#wijzer').classList.add('aan'); }],
       [6.75, () => { strooi(.8, .28); tril(40); $('#roos').classList.add('aan'); for (let i = 0; i < 8; i++) later(() => Muziek.bel(i, .12), i * 90); toon('on', [['h2', '', 'Al die tijd stond je kompas hier al op je te wachten.']], 500); blad.style.paddingBottom = 'max(66px,12vh)'; }]
     ];
@@ -304,7 +304,7 @@ const lees1 = (...t) => t.join(' ').split(/\s+/).length * .42;
 const vlagTijd = t => Math.max(1.15, .55 + t.split(/\s+/).length * .24), bergTijd = () => HAAR.berg.reduce((n, t) => n + vlagTijd(t), 1.15);
 const KRING_LOS = ['berg', 'fotos', 'waarden', 'droom', 'beweeg', 'vuur', 'kaars', 'stap'];
 const RIJ = [
-  ['post', OUD[0], () => 0], ['open', OUD[1], () => 6.5 + lees1(HAAR.kaart || '')], ['licht', OUD[2], () => 13], ['minuut', OUD[3], () => 11.5], ['berg', OUD[4], () => 4.4 + bergTijd()], ['fotos', OUD[5], fotoTijd],
+  ['post', OUD[0], () => 0], ['open', OUD[1], () => 6.5 + lees1(HAAR.kaart || '')], ['licht', OUD[2], () => over.length ? 18 : 13], ['minuut', OUD[3], () => 11.5], ['berg', OUD[4], () => 4.4 + bergTijd()], ['fotos', OUD[5], fotoTijd],
   ['waarden', OUD[6], () => 7 + lees1(HAAR.zin)], ['kaarten', NIEUW.kaarten, () => HAAR.k3 && HAAR.woord ? 15 : 9], ['wiel', NIEUW.wiel, () => 13], ['stof', OUD[7], () => HAAR.stofzin.length > 115 ? 60 : 11.5 + lees1(HAAR.stofzin)], ['droom', OUD[9], () => 8 + lees1(HAAR.droom)],
   ['stem', OUD[8], () => HAAR.stem ? 0 : 15.5 + lees1(HAAR.om)], ['dress', NIEUW.dress, () => 12], ['beweeg', NIEUW.beweeg, () => 8], ['twee', NIEUW.twee, () => 13], ['vuur', NIEUW.vuur, () => 12 + lees1(HAAR.stil)], ['kaars', NIEUW.kaars, () => 11], ['stap', NIEUW.stap, () => 12 + lees1(HAAR.stap)],
   ['foto', OUD[10], () => 16], ['draai', OUD[11], () => 17], ['naald', OUD[12], () => 11], ['intentie', OUD[13], () => 8.5 + lees1(HAAR.intentie)], ['kompas', OUD[14], () => 0]
@@ -328,13 +328,26 @@ function extra(n) {
 function naarKompas() {
   Muziek.start(); Object.assign(Rok.S, { foto: 0, op: 1, wijd: 1, roos: 1, kijk: Math.PI / 2, spin: Math.PI, lag: 0, gloed: 0 }); draai = null; jurkAan = true; ['#gl', '#stralen', '#roos', '#wijzer'].forEach(x => $(x).classList.add('aan')); naald.aan = true; naald.h = 2; naald.v = 4; $('#naald').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'forwards' }); $('#terug').classList.remove('aan'); naar(ix('kompas')); $('#knoppen').classList.add('aan');
 }
+/* de cadeaus die ze nog niet uitpakte, opgelicht in de jurk. Na elk cadeau komt ze hier terug, en na het laatste in de wrap. */
+const DOOS = {1:[616,572,685,721],2:[544,942,677,1099],3:[687,831,757,911],4:[363,565,444,721],5:[438,1180,499,1313],6:[218,765,337,906],7:[708,1205,797,1311],8:[274,1025,337,1094],9:[545,622,622,721],10:[790,984,889,1091],11:[440,737,627,913],12:[131,1125,286,1301],13:[795,1175,950,1299],14:[680,664,780,721],15:[341,992,547,1099],16:[745,763,844,906],17:[300,639,368,719],18:[506,1115,707,1315],19:[676,927,792,1096],20:[335,772,437,911],21:[278,1157,430,1311],22:[440,582,544,721],23:[185,915,282,1089],24:[623,744,691,911]};
+function overKaart() {
+  const n = over.length, plaat = $('#over .jurk');
+  $('#over h2').textContent = n === 1 ? 'Dit cadeau wacht nog op jou' : 'Deze cadeaus wachten nog op jou'; $('#over p').textContent = n === 1 ? 'Tik erop en pak het uit. Daarna kijk je vanzelf verder.' : 'Tik er een aan en pak het uit. Daarna sta je vanzelf weer hier.';
+  $('#overdicht').textContent = n === 1 ? 'Verder kijken zonder dit cadeau' : 'Verder kijken zonder deze cadeaus';
+  plaat.querySelectorAll('button').forEach(b => b.remove());
+  over.forEach((d, i) => { const [x, y, r, o] = DOOS[d], w = r - x, h = o - y, b = el('button'); b.type = 'button'; b.setAttribute('aria-label', 'Cadeau ' + d); b.style.cssText = 'left:' + x / 10.8 + '%;top:' + y / 16.2 + '%;width:' + w / 10.8 + '%;height:' + h / 16.2 + '%;animation-delay:' + (.3 + i * .12) + 's'; const v = el('i'); v.style.cssText = 'background-size:' + 1080 / w * 100 + '% auto;background-position:' + x / (1080 - w) * 100 + '% ' + y / (1620 - h) * 100 + '%'; b.append(v); b.onclick = () => { Muziek.bel(5, .12); D24.open(d, true); }; plaat.append(b); });
+  $('#over').classList.add('aan'); $('#weg').classList.add('aan');
+}
+$('#vul').onclick = () => { Muziek.start(); overKaart(); };
+$('#overdicht').onclick = () => { Muziek.start(); $('#over').classList.remove('aan'); naar(ix('licht') + 1); };
 function welkomTerug() {
+  if (D24 && D24.ronde) { if (over.length) overKaart(); else { Muziek.start(); naar(ix('licht')); } return true; }
   let n = ''; try { n = localStorage.getItem(PLEK) || ''; } catch (e) { } if (!n || (n !== 'kompas' && ix(n) < 3)) return false;
   $('#terug h2').textContent = n === 'kompas' ? 'Je kompas ligt klaar' : 'Fijn dat je er weer bent'; $('#tv').hidden = n === 'kompas'; $('#terug').classList.add('aan');
   $('#tv').onclick = () => { Muziek.start(); strooi(.5, .3); $('#terug').classList.remove('aan'); naar(ix(n)); }; $('#tk').onclick = naarKompas; $('#to').onclick = () => { $('#terug').classList.remove('aan'); naar(0); }; return true;
 }
 function vanzelf(dt) {
-  if (!duur || bezig < 1 || (neer && !SC[bezig].strijk) || kompas || document.hidden || ['#boek', '#invul', '#bewaar'].some(x => $(x) && $(x).classList.contains('aan'))) return;
+  if (!duur || bezig < 1 || (neer && !SC[bezig].strijk) || kompas || document.hidden || ['#boek', '#invul', '#bewaar', '#over'].some(x => $(x) && $(x).classList.contains('aan'))) return;
   loopt += dt; const b = balk.children[bezig]; if (b) b.style.setProperty('--v', Math.min(1, loopt / duur).toFixed(3));
   if (loopt >= duur) { duur = 0; if (is('foto')) richt = 1; naar(bezig + 1); }
 }
