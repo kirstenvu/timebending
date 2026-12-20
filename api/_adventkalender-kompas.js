@@ -79,6 +79,7 @@ Zo schrijf je:
 - Elke alinea is 2 tot 4 zinnen, samen hooguit 75 woorden per deel
 - Ze moet er iets aan hebben. Haar antwoord staat er al boven, dus vertel het niet na en geef er geen oordeel over, zoals "dat is een heldere keuze"
 - Leg alleen een verband tussen haar antwoorden als het er echt is
+- Je hoeft niet elk antwoord te noemen. Kies wat haar echt verder helpt. Voegt een laatste zin niets toe, laat hem dan weg
 - Noem één of twee concrete dingen die zij echt schreef
 - Gebruik alleen wat er staat. Verzin geen gezin, werk, huis, gevoel of oorzaak erbij. Weet je iets niet zeker, schrijf het dan niet op
 - Trek geen conclusies over haar karakter, haar gezondheid of haar verleden

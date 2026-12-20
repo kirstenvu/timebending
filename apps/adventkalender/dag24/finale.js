@@ -379,7 +379,9 @@ const los = e => {
   if (performance.now() - n.t > 450 || (ver > 30 && !SC[bezig].veeg)) return; /* vasthouden is kijken, loslaten gaat rustig door */ stapje(e.clientX - T.getBoundingClientRect().left < W * .33 && bezig > 0 && bezig < ix('draai') ? -1 : 1);
 };
 /* terugbladeren: met de pijltjes, links op het scherm, of met je vinger over de gouden lijn bovenaan. Wie terugkijkt, houdt zelf het tempo. */
-function spring(i) { if (i < 0 || i === bezig) return; Muziek.start(); if (bezig >= ix('draai')) uitKompas(); om = null; naar(i); }
+function spring(i) { if (i < 0 || i === bezig) return; Muziek.start(); if (bezig >= ix('draai')) i > ix('draai') ? draaiAf() : uitKompas(); om = null; naar(i); }
+/* doortikken terwijl de jurk nog draait: dan staat het kompas er meteen */
+function draaiAf() { if (draai == null) return; draai = null; jurkAan = true; Object.assign(Rok.S, { foto: 0, op: 1, wijd: 1, roos: 1, kijk: Math.PI / 2, spin: Math.PI, lag: 0, gloed: 0 }); $('#foto').className = ''; ['#gl', '#stralen', '#roos', '#wijzer'].forEach(x => $(x).classList.add('aan')); }
 function terug() { spring(kompas ? ix('stap') : bezig >= ix('draai') ? ix('foto') : bezig - 1); }
 $('#nt').onclick = terug; $('#nv').onclick = () => { if (is('foto')) richt = 1; spring(bezig + 1); };
 { const g = $('#greep'); let k = -1; const waar = e => { const r = balk.getBoundingClientRect(); return kl(Math.floor((e.clientX - r.left) / r.width * balk.children.length), 0, ix('foto')); }, wijs = i => [...balk.children].forEach((b, j) => b.classList.toggle('hier', j === i));
