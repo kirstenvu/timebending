@@ -14,7 +14,7 @@ const lang = false, EIGEN = {}, VRAGEN = [], HAAR = {};
   HAAR.klok = !min.length ? null : gem < 50 ? ['De Haastige Klok', 'Jouw minuten lopen voor op de klok.'] : gem <= 70 ? ['De Vriend van de Klok', 'Jij en de klok lopen gelijk op.'] : ['De Rekbare Minuut', 'Jouw minuten rekken op als het mag.'];
   HAAR.perfect = min.filter(x => Math.round(x * 10) === 600).length;
   HAAR.berg = rij(o(S.berg).vlaggen);
-  HAAR.kaart = net(S.post5);
+  HAAR.kaart = net(S.post5) || net(S.post5klad);
   const kw = Object.values(o(S.kernwaarden)).find(k => k && k.done && Array.isArray(k.woorden) && k.woorden.length) || {};
   HAAR.waarden = rij(kw.woorden).slice(0, 10); HAAR.zin = net(kw.zin); HAAR.geheugen = net(kw.geheugen) || HAAR.waarden[0] || '';
   const k1 = rij(o(S.kompas1).kaart), k3 = rij(o(S.kompas3).kaart), los = rij(S.kaart);

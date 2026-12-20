@@ -328,20 +328,20 @@ function extra(n) {
 function naarKompas() {
   Muziek.start(); Object.assign(Rok.S, { foto: 0, op: 1, wijd: 1, roos: 1, kijk: Math.PI / 2, spin: Math.PI, lag: 0, gloed: 0 }); draai = null; jurkAan = true; ['#gl', '#stralen', '#roos', '#wijzer'].forEach(x => $(x).classList.add('aan')); naald.aan = true; naald.h = 2; naald.v = 4; $('#naald').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'forwards' }); $('#terug').classList.remove('aan'); naar(ix('kompas')); $('#knoppen').classList.add('aan');
 }
-/* de cadeaus die ze nog niet uitpakte, opgelicht in de jurk. Na elk cadeau komt ze hier terug, en na het laatste in de wrap. */
+/* de cadeaus die ze nog niet uitpakte, opgelicht in de jurk. Na elk cadeau komt ze hier terug. Na het laatste begint de wrap opnieuw, zodat alles wat ze net invulde erin zit. */
 const DOOS = {1:[616,572,685,721],2:[544,942,677,1099],3:[687,831,757,911],4:[363,565,444,721],5:[438,1180,499,1313],6:[218,765,337,906],7:[708,1205,797,1311],8:[274,1025,337,1094],9:[545,622,622,721],10:[790,984,889,1091],11:[440,737,627,913],12:[131,1125,286,1301],13:[795,1175,950,1299],14:[680,664,780,721],15:[341,992,547,1099],16:[745,763,844,906],17:[300,639,368,719],18:[506,1115,707,1315],19:[676,927,792,1096],20:[335,772,437,911],21:[278,1157,430,1311],22:[440,582,544,721],23:[185,915,282,1089],24:[623,744,691,911]};
 function overKaart() {
   const n = over.length, plaat = $('#over .jurk');
-  $('#over h2').textContent = n === 1 ? 'Dit cadeau wacht nog op jou' : 'Deze cadeaus wachten nog op jou'; $('#over p').textContent = n === 1 ? 'Tik erop en pak het uit. Daarna kijk je vanzelf verder.' : 'Tik er een aan en pak het uit. Daarna sta je vanzelf weer hier.';
+  $('#over h2').textContent = n === 1 ? 'Dit cadeau wacht nog op jou' : 'Deze cadeaus wachten nog op jou'; $('#over p').textContent = n === 1 ? 'Tik erop en pak het uit. Daarna begint je terugblik opnieuw, helemaal compleet.' : 'Tik er een aan en pak het uit. Daarna sta je vanzelf weer hier.';
   $('#overdicht').textContent = n === 1 ? 'Verder kijken zonder dit cadeau' : 'Verder kijken zonder deze cadeaus';
   plaat.querySelectorAll('button').forEach(b => b.remove());
   over.forEach((d, i) => { const [x, y, r, o] = DOOS[d], w = r - x, h = o - y, b = el('button'); b.type = 'button'; b.setAttribute('aria-label', 'Cadeau ' + d); b.style.cssText = 'left:' + x / 10.8 + '%;top:' + y / 16.2 + '%;width:' + w / 10.8 + '%;height:' + h / 16.2 + '%;animation-delay:' + (.3 + i * .12) + 's'; const v = el('i'); v.style.cssText = 'background-size:' + 1080 / w * 100 + '% auto;background-position:' + x / (1080 - w) * 100 + '% ' + y / (1620 - h) * 100 + '%'; b.append(v); b.onclick = () => { Muziek.bel(5, .12); D24.open(d, true); }; plaat.append(b); });
   $('#over').classList.add('aan'); $('#weg').classList.add('aan');
 }
 $('#vul').onclick = () => { Muziek.start(); overKaart(); };
-$('#overdicht').onclick = () => { Muziek.start(); $('#over').classList.remove('aan'); naar(ix('licht') + 1); };
+$('#overdicht').onclick = () => { Muziek.start(); $('#over').classList.remove('aan'); naar(D24 && D24.ronde ? 0 : ix('licht') + 1); };
 function welkomTerug() {
-  if (D24 && D24.ronde) { if (over.length) overKaart(); else { Muziek.start(); naar(ix('licht')); } return true; }
+  if (D24 && D24.ronde) { if (over.length) overKaart(); else naar(0); return true; }
   let n = ''; try { n = localStorage.getItem(PLEK) || ''; } catch (e) { } if (!n || (n !== 'kompas' && ix(n) < 3)) return false;
   $('#terug h2').textContent = n === 'kompas' ? 'Je kompas ligt klaar' : 'Fijn dat je er weer bent'; $('#tv').hidden = n === 'kompas'; $('#terug').classList.add('aan');
   $('#tv').onclick = () => { Muziek.start(); strooi(.5, .3); $('#terug').classList.remove('aan'); naar(ix(n)); }; $('#tk').onclick = naarKompas; $('#to').onclick = () => { $('#terug').classList.remove('aan'); naar(0); }; return true;

@@ -50,6 +50,7 @@ let today = gastKaart ? 8 : guest ? 1 : preview ? 24 : realDay();
    Gasten (gedeelde links) bewaren niets. */
 /* het voorbeeld in jouw bouwversie heeft een eigen plek, zodat jouw eigen antwoorden blijven staan */
 const VOORBEELD_KEY = { deels: 'ak_stand_voorbeeld_v1', vol: 'ak_stand_voorbeeld_vol_v1' }, vbParam = new URLSearchParams(location.search).get('voorbeeld'), voorbeeld = preview && vbParam ? (vbParam === 'vol' ? 'vol' : 'deels') : '';
+const GAL_KEY = voorbeeld ? 'tbk-galerij-voorbeeld-' + voorbeeld : 'tbk-galerij-v1';
 const SAVE_KEY = guest ? null : voorbeeld ? VOORBEELD_KEY[voorbeeld] : preview ? 'ak_stand_bouw_v1' : 'ak_stand_v1';
 let lastSaved = '';
 function bewaar() {
@@ -381,7 +382,7 @@ function closeSheet(wissel) {
     endUnwrap(); sheet.classList.remove('is-result'); refreshDoors(); bewaar(); lastDoor = d24; buildSheet(24); return;
   }
   cleanups.splice(0).forEach(f => { try { f(); } catch (e) { } });
-  endUnwrap();
+  endUnwrap(); terugKnop(0); schermAan(false);
   sheet.classList.remove('show');
   world.inert = false; document.body.style.overflow = '';
   refreshDoors(); bewaar();
@@ -389,7 +390,36 @@ function closeSheet(wissel) {
   if (lastDoor) lastDoor.focus({ preventScroll: true });
 }
 
+/* Het scherm blijft aan zolang een luikje open is, ook als je je ogen dicht hebt. Na tien minuten zonder aanraking mag de telefoon weer slapen. Dag 24 regelt dit zelf. */
+const schermAan = (() => {
+  let slot = null, wil = false, bezig = false, rust = 0;
+  const los = () => { if (slot) slot.release().catch(() => { }); slot = null; };
+  async function vraag() {
+    if (!wil || slot || bezig || document.hidden || !navigator.wakeLock) return;
+    bezig = true;
+    try { const s = await navigator.wakeLock.request('screen'); slot = s; s.addEventListener('release', () => { if (slot === s) slot = null; }); if (!wil) los(); } catch (e) { }
+    bezig = false;
+  }
+  const tik = () => { clearTimeout(rust); rust = setTimeout(los, 600000); vraag(); };
+  addEventListener('pointerdown', () => { if (wil) tik(); }, true);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && wil) tik(); });
+  return aan => { wil = aan; if (aan) tik(); else { clearTimeout(rust); los(); } };
+})();
+/* Sluit ze een luikje zonder op de knop te tikken, dan blijft wat ze typte toch bewaard */
+function vangOp(ctx, ta, doe) {
+  let nieuw = false; ta.addEventListener('input', () => { nieuw = true; });
+  ctx.onClose(() => { const v = ta.value.trim(); if (nieuw && v && doe(v) !== false) { bewaar(); toast('Je woorden zijn bewaard.'); } });
+}
+/* zolang ze vanuit de finale cadeaus uitpakt, blijft de terugknop altijd in beeld */
+function terugKnop(d) {
+  const oud = $('.r24', sheet.parentNode); if (oud) oud.remove();
+  sheet.classList.toggle('met24', !!ronde24 && d !== 24 && d > 0);
+  if (!ronde24 || !d || d === 24) return;
+  const b = h('button', 'r24'); b.type = 'button'; b.textContent = '← Klaar, ga verder';
+  b.addEventListener('click', () => closeSheet()); sheet.parentNode.appendChild(b);
+}
 function buildSheet(d) {
+  terugKnop(d); schermAan(d !== 24);
   const D = DAYS[d];
   sheet.scrollTop = 0;
   sheet.innerHTML =
@@ -1234,8 +1264,10 @@ size();addEventListener('resize',size);raf=requestAnimationFrame(frame);
     io.observe($('.dw19-slot', root)); ctx.onClose(() => io.disconnect());
   } else klaarmee();
   ta.addEventListener('input', vol); tb.addEventListener('input', vol);
+  const nu19 = () => ({ zin: zin16 || ta.value.trim(), verschuift: zin16 ? ta.value.trim() : '', stap: tb.value.trim() });
+  [ta, tb].forEach(x => vangOp(ctx, x, () => { const n = nu19(); if (state.twee && state.twee.stap === n.stap && state.twee.zin === n.zin && state.twee.verschuift === n.verschuift) return false; state.twee = n; }));
   zet.addEventListener('click', () => {
-    state.twee = { zin: zin16 || ta.value.trim(), verschuift: zin16 ? ta.value.trim() : '', stap: tb.value.trim() }; bewaar();
+    state.twee = nu19(); bewaar();
     ta.blur(); tb.blur(); spiraal(false);
     li.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' });
   });
@@ -1368,6 +1400,8 @@ ENG.zonnewende = (root, ctx) => {
   const zicht=()=>{if(fase==='dicht')return;if(document.hidden){au&&au.suspend()}else{wakker();au&&!stilte&&au.resume()}};document.addEventListener('visibilitychange',zicht);stop.push(()=>document.removeEventListener('visibilitychange',zicht));
   el('zit').onclick=()=>{el('start').classList.add('weg');el('titel').classList.add('weg');kaart.classList.add('stil');later(()=>{el('start').hidden=true},1700);fase='roeren';kaart.classList.add('roer');later(()=>{if(!geroerd)el('vinger').hidden=false;zeg('Roer eens. Heel langzaam.',9000)},1900);vuur();wakker();kaart.scrollIntoView({behavior:rust?'auto':'smooth',block:'center'})};
   el('kwam').oninput=()=>{el('zet').disabled=!el('kwam').value.trim()};
+  if(state.zon&&state.zon.tekst){el('kwam').value=state.zon.tekst;el('zet').disabled=false}
+  vangOp(ctx,el('kwam'),v=>{if(state.zon&&state.zon.tekst===v)return false;state.zon={tekst:v}});
   el('f').addEventListener('submit',e=>{e.preventDefault();const v=el('kwam').value.trim();if(!v)return;el('kwam').blur();el('f').classList.add('weg');kaart.classList.add('stil');el('mijn').textContent=v;state.zon={tekst:v};bewaar();klaarmee();
    later(()=>{el('f').hidden=true;el('mijn').classList.add('op')},1200);
    const slot=(x,ms)=>later(()=>{const s=el('start');s.classList.add('weg');later(()=>{s.innerHTML='<p class="groot" style="animation:none"></p>';s.firstChild.textContent=x;s.hidden=false;s.offsetWidth;s.classList.remove('weg')},1700)},ms);
@@ -1531,7 +1565,7 @@ ENG.verjaardag = (root, ctx) => {
     document.body.appendChild(a); a.click(); a.remove(); klaar();
   };
   /* alleen in Kirstens bouwversie: nog een keer vanaf het begin kunnen kijken */
-  if (preview) {
+  if (preview && !voorbeeld) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'lnk'; b.textContent = 'Bouwversie: begin opnieuw';
     b.onclick = () => { delete V.code; delete V.op; delete V.dag; V.klad = ''; bewaar(); q('.tot').classList.remove('na'); q('.zeg').textContent = ''; naar('open'); };
     q('.s18-why').after(b);
@@ -1594,7 +1628,7 @@ void main(){vec2 u=vec2((p.x-.5)*asp,.5-p.y)*1.25;float cp=cos(pit),sp=sin(pit),
 ENG.stap = (root, ctx) => {
   let alive = true, raf = 0, au = null, duw = false, auto = false, bewaard = false, stand = '', korrel = 0, ziet = true;
   const rust = reduce, tijden = [], later = (f, ms) => tijden.push(setTimeout(() => { if (alive) f(); }, ms));
-  const S = state.stap23 && state.stap23.tekst ? state.stap23 : null;
+  const S = state.stap23 && state.stap23.tekst && !state.stap23.klad ? state.stap23 : null; /* klad: wel getypt, nog niet gezet */
   /* het babystapje van dag 19 komt hier terug */
   const oud19 = state.twee && state.twee.stap ? String(state.twee.stap).trim() : '';
   const gelopen = Math.max(3, Object.keys(state.opened || {}).filter(d => +d < 23 && state.opened[d]).length);
@@ -1638,7 +1672,8 @@ ENG.stap = (root, ctx) => {
   q('.om').onclick = () => { laag(''); ga({ yaw: 3.14159, pit: -.3, hg: 1.75 }, 3800); later(() => laag('achter'), rust ? 0 : 3300); };
   q('.vooruit').onclick = vraag;
   const kan = () => { ok.disabled = !ta.value.trim(); };
-  ta.value = S ? S.tekst : oud19.slice(0, 140); kan(); ta.oninput = kan;
+  ta.value = state.stap23 && state.stap23.tekst || oud19.slice(0, 140); kan(); ta.oninput = kan;
+  vangOp(ctx, ta, v => { if (state.stap23 && state.stap23.tekst === v) return false; state.stap23 = { tekst: v, dag: ctx.day, klad: true }; });
   q('.vraag').onsubmit = e => { e.preventDefault(); if (!ta.value.trim()) return; ta.blur(); cam.dep = cam.lic = 0; bewaard = false; laag(''); ga(Object.assign({}, NEER), 1900); later(() => laag('zet'), rust ? 0 : 1500); };
   anders.onclick = () => { ga({ lic: 0, dep: 0, pit: VOORUIT.pit, hg: VOORUIT.hg, yaw: 0 }, 1600); laag(''); later(() => laag('vraag'), rust ? 0 : 1400); };
   q('.nog .btn').onclick = () => ctx.sheet.scrollTo({ top: 0, behavior: rust ? 'auto' : 'smooth' });
@@ -1792,6 +1827,8 @@ ENG.intentie = (root, ctx) => {
   const wb = $('.in15-why .why-btn', root), wy = $('.in15-wy', root);
   wb.addEventListener('click', () => { wy.hidden = !wy.hidden; wb.setAttribute('aria-expanded', String(!wy.hidden)); });
   if (oud) { ta.value = oud.voornemen || ''; go.disabled = !ta.value.trim(); toonUitkomst(oud.voornemen || '', oud.tekst); }
+  else if (state.intentieklad) { ta.value = state.intentieklad; go.disabled = false; }
+  vangOp(ctx, ta, v => { if (state.intentie && state.intentie.voornemen === v) return false; state.intentieklad = v; });
   toon();
 };
 
@@ -1898,6 +1935,8 @@ ENG.weerstand = (root, ctx) => {
   const wb = $('.in15-why .why-btn', root), wy = $('.in15-wy', root);
   wb.addEventListener('click', () => { wy.hidden = !wy.hidden; wb.setAttribute('aria-expanded', String(!wy.hidden)); });
   if (ws.om) { ta.value = ws.stem || ''; go.disabled = !ta.value.trim(); toonUitkomst(ws.stem || '', ws.om, ws.stap); }
+  else if (ws.klad) { ta.value = ws.klad; go.disabled = false; }
+  vangOp(ctx, ta, v => { if (ws.om && ws.stem === v) return false; ws.klad = v; });
   teken();
 };
 
@@ -2222,6 +2261,7 @@ ENG.sfeer = (root, ctx) => {
   const toonKaart = v => { $('.w', card).textContent = v; card.classList.remove('on'); void card.offsetWidth; card.classList.add('on'); };
   if (SF.woorden) { ta.value = SF.woorden; btn.disabled = false; toonKaart(SF.woorden); }
   ta.addEventListener('input', () => { btn.disabled = !ta.value.trim(); });
+  vangOp(ctx, ta, v => { if (SF.woorden === v) return false; SF.woorden = v; SF.dag = ctx.day; });
   btn.addEventListener('click', () => {
     const v = ta.value.trim(); if (!v) return;
     SF.woorden = v; SF.dag = ctx.day; bewaar();
@@ -2927,7 +2967,7 @@ ENG.droom = (root, ctx) => {
 };
 
 ENG.galerij = (root, ctx) => {
-  const KEY = 'tbk-galerij-v1';
+  const KEY = GAL_KEY;
   const MAANDEN = ['Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni', 'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December'];
   let S = { route: null, per: 1, items: {} };
   try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && typeof o === 'object') S = Object.assign(S, o); } catch (e) { }
@@ -4011,7 +4051,7 @@ function postStage(host, o) {
 }
 
 ENG.post = (root, ctx) => {
-  const sent = !!state.post5 && !bouwmodus;
+  const sent = !!state.post5 && (!bouwmodus || !!voorbeeld);
   root.innerHTML =
     '<div class="pk">' +
     '<p class="pk-lbl">Bericht aan de toekomst</p>' +
@@ -4029,6 +4069,8 @@ ENG.post = (root, ctx) => {
   const q = s => $(s, root);
   if (sent) { postStage(q('.pk-host'), { mode: 'sealed', text: state.post5 }); ctx.finish(''); return; }
   const st = postStage(q('.pk-host'), { mode: 'write' });
+  if (state.post5klad) { st.ta.value = state.post5klad; st.fit(); }
+  let weg5 = false; ctx.onClose(() => { const v = st.ta.value.trim(); if (!weg5 && v && v !== state.post5klad) { state.post5klad = v; bewaar(); toast('Je woorden zijn bewaard.'); } });
   const opts = $$('.pk-opt', root), err = q('.pk-err'), list = q('.pk-list'), insp = q('.pk-insp');
   insp.addEventListener('click', () => { const op = list.classList.toggle('open'); insp.classList.toggle('open', op); insp.setAttribute('aria-expanded', String(op)); });
   opts.forEach(b => b.addEventListener('click', () => {
@@ -4048,7 +4090,7 @@ ENG.post = (root, ctx) => {
   q('.pk-b2').addEventListener('click', async () => {
     if (st.isBusy()) return;
     q('.pk-p2').hidden = true;
-    state.post5 = st.ta.value.trim(); bewaar();
+    weg5 = true; state.post5 = st.ta.value.trim(); delete state.post5klad; bewaar();
     await st.sealAndSend();
     q('.pk-done').hidden = false;
     ctx.finish('');
@@ -4059,9 +4101,9 @@ ENG.post = (root, ctx) => {
    Hij bouwt zich op uit wat iemand echt gedaan heeft (dag24/echt.js leest deze toestand). Wat ze niet speelde, komt er niet in. */
 ENG.finale = (root, ctx) => {
   const vergeten = Object.keys(DAYS).map(Number).filter(d => d < 24 && !DAYS[d].loose && !state.opened[d] && d <= today).map(d => [d, DAYS[d].title.replace(/\.$/, '')]);
-  let gal = {}; try { gal = (JSON.parse(localStorage.getItem('tbk-galerij-v1') || 'null') || {}).items || {}; } catch (e) { }
+  let gal = {}; try { gal = (JSON.parse(localStorage.getItem(GAL_KEY) || 'null') || {}).items || {}; } catch (e) { }
   const MND = ['Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni', 'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December'];
-  const fotos = voorbeeld ? (voorbeeld === 'vol' ? [['Februari', 'blij'], ['Mei', 'licht'], ['Juli', 'thuis'], ['Oktober', 'verb'], ['December', 'vieren']].map(x => [x[0], '/adventkalender/dag24/img/' + x[1] + '.jpg']) : []) : MND.flatMap((m, i) => ['a', 'b'].map(k => gal['m' + (i + 1) + k]).filter(x => x && /^data:image\//.test(x.img || '')).map(x => [m, x.img]));
+  const fotos = MND.flatMap((m, i) => ['a', 'b'].map(k => gal['m' + (i + 1) + k]).filter(x => x && /^(data:image\/|\/adventkalender\/dag24\/img\/)/.test(x.img || '')).map(x => [m, x.img]));
   let papier = null;
   const opruimen = () => { if (papier) { papier.forEach(e => e.remove()); papier = null; } };
   /* printen gaat vanaf de kalender zelf, zodat er ook op een telefoon alleen het kompas uit de printer komt */
@@ -4104,17 +4146,28 @@ $('#testch').addEventListener('click', () => {
 /* twee voorbeeldklanten: de een vulde alles in, bij de ander zijn o.a. Je intentie en Wheel of Life nog leeg */
 const voorbeeldStand = vol => {
   const ja = d => Object.fromEntries(d.map(x => [x, true])), gedaan = vol ? Array.from({ length: 23 }, (_, i) => i + 1) : [1, 2, 3, 5, 6, 7, 8, 9, 11, 12, 13, 16, 18, 19, 20, 23];
-  const rest = vol ? { intentie: { voornemen: 'Minder werken', tekst: 'Ik leef mijn dagen in een tempo dat bij mij past.' }, zon: { tekst: 'Dat ik de piano mis.' }, verjaardag: { code: 'voorbeeld', dag: '14 juni', op: '2027-06-14' }, kompas3: { kaart: ['Terugtrekken', 'Thuis', 'Licht'], note: '', dag: 8 },
-    wiel: { soort: 'prive', laatst: 'prive', prive: { namen: ['Gezondheid', 'Financiën', 'Relaties', 'Mindset', 'Emoties', 'Doel & missie', 'Passie', 'Zingeving', 'Verbondenheid'], s1: [6, 7, 8, 7, 6, 7, 3, 7, 6], s2: [7, 7, 8, 8, 6, 7, 4, 7, 7], dag: 10 } } } : {};
+  const rest = vol ? { intentie: { voornemen: 'Minder werken', tekst: 'Ik leef mijn dagen in een tempo dat bij mij past.', dag: 15 }, zon: { tekst: 'Dat ik de piano mis.' }, kompas3: { kaart: ['Terugtrekken', 'Thuis', 'Licht'], note: '', dag: 8 },
+    wiel: { soort: 'life', laatst: 'life', life: { namen: ['Gezondheid', 'Financiën', 'Relaties', 'Mindset', 'Emoties', 'Doel en Missie', 'Passie', 'Zingeving', 'Spiritualiteit en Verbondenheid'], s1: [6, 7, 8, 7, 6, 7, 3, 7, 6], s2: [7, 7, 8, 8, 6, 7, 4, 7, 7], dag: 10 } },
+    uitnodiging: { days: ['24', '26'], mood: 'mensen', masks: [0, 2], tijden: {}, sent: true } } : {};
   return { ...rest, opened: ja(gedaan.concat(10)), done: ja(gedaan), minute: [57.2, 60.02], berg: { vlaggen: ['Verhuisd', 'Elke week gewandeld', 'Om hulp gevraagd'], klaar: true }, post5: 'Lieve jij, je hebt het goed gedaan. Geniet van vanavond.',
-    kernwaarden: { 7: { done: true, woorden: ['Gezondheid', 'Vrijheid', 'Liefde', 'Rust', 'Plezier', 'Vertrouwen', 'Verbinding', 'Eerlijkheid', 'Groei', 'Creativiteit'], zin: 'Met gezondheid, vrijheid en liefde krijg je rust, plezier en vertrouwen.', geheugen: 'GeVeL' } },
+    kernwaarden: { 7: { done: true, woorden: ['Gezondheid', 'Vrijheid', 'Liefde', 'Rust', 'Plezier', 'Vertrouwen', 'Verbinding', 'Eerlijkheid', 'Groei', 'Creativiteit'], zin: 'Met gezondheid, vrijheid en liefde krijg je rust, plezier en vertrouwen. Dat leidt tot verbinding, eerlijkheid en groei, en dat levert jou creativiteit op.', geheugen: 'GeVeL' } },
     kompas1: { kaart: ['Vieren'], note: '', dag: 8 }, beweging: { stof: 'fluweel', woorden: 'Dat het vanzelf met me meebeweegt.', dag: 11 }, droomwoord: 'Vrijheid', droomnote: 'Een huis met land eromheen, en elke ochtend eerst naar buiten.',
     weerstand: { fav: [2], stem: 'Straks vinden ze me egoïstisch.', om: 'Als ik goed voor mezelf zorg, hebben zij daar ook iets aan.', stap: '' }, sfeer: { code: 'Cocktail', woorden: 'Op vrijdag weer schilderen, aan de keukentafel.', dag: 18 },
-    twee: { zin: '', verschuift: '', stap: 'Op woensdag de telefoon in de la.' }, stap23: { tekst: 'De piano laten stemmen.', dag: 23 } };
+    twee: { zin: 'Als ik goed voor mezelf zorg, hebben zij daar ook iets aan.', verschuift: 'Dan plan ik mijn eigen tijd als eerste in.', stap: 'Op woensdag de telefoon in de la.' }, stap23: { tekst: 'De piano laten stemmen.', dag: 23 } };
 };
 (() => {
   const k = $('#voorb'), k2 = $('#voorbvol'), u = new URL(location.href); if (!k || !k2 || !preview) return;
-  const start = soort => { try { localStorage.setItem(VOORBEELD_KEY[soort], JSON.stringify(voorbeeldStand(soort === 'vol'))); localStorage.removeItem('ak_dag24_plek_voorbeeld_' + soort); } catch (e) { } u.searchParams.set('preview', 'kirsten-bouwt'); u.searchParams.set('voorbeeld', soort); location.href = u.href; };
+  const start = async soort => {
+    const vol = soort === 'vol', st = voorbeeldStand(vol); k.disabled = k2.disabled = true;
+    /* de verjaardagsbrief wordt echt verzegeld, net als bij een klant */
+    if (vol) try { const a = await fetch('/api/adventkalender-brief', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tekst: 'Lieve ik, gefeliciteerd. Ik ben trots op je.', dag: 14, maand: 6 }) }), d = await a.json(); if (d.code) st.verjaardag = { code: d.code, op: d.op, dag: d.dag, klad: '' }; } catch (e) { }
+    try {
+      localStorage.setItem(VOORBEELD_KEY[soort], JSON.stringify(st)); localStorage.removeItem('ak_dag24_plek_voorbeeld_' + soort);
+      const it = {}; if (vol) [[2, 'blij', 'De eerste sneeuw'], [5, 'licht', 'Een avond buiten'], [7, 'thuis', 'Thuis'], [10, 'verb', 'Even samen'], [12, 'vieren', 'Proost op dit jaar']].forEach(([m, b, z]) => { it['m' + m + 'a'] = { img: '/adventkalender/dag24/img/' + b + '.jpg', line: z }; });
+      localStorage.setItem('tbk-galerij-voorbeeld-' + soort, JSON.stringify({ route: vol ? 'jaar' : null, per: 1, items: it }));
+    } catch (e) { }
+    u.searchParams.set('preview', 'kirsten-bouwt'); u.searchParams.set('voorbeeld', soort); location.href = u.href;
+  };
   const KNOP = { vol: 'Voorbeeld: alles ingevuld', deels: 'Voorbeeld: niet alles ingevuld' };
   if (voorbeeld) { k.textContent = 'Terug naar mijn eigen antwoorden'; k2.textContent = KNOP[voorbeeld === 'vol' ? 'deels' : 'vol']; setTimeout(() => toast('Het voorbeeld staat klaar. Tik op luikje 24.'), 900); }
   k.addEventListener('click', () => { if (voorbeeld) { u.searchParams.delete('voorbeeld'); location.href = u.href; } else start('deels'); });
