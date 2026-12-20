@@ -49,8 +49,8 @@ let today = gastKaart ? 8 : guest ? 1 : preview ? 24 : realDay();
    Er gaat niets naar een server. Jouw bouwversie bewaart apart, zodat jouw testen nooit door een klantstand loopt.
    Gasten (gedeelde links) bewaren niets. */
 /* het voorbeeld in jouw bouwversie heeft een eigen plek, zodat jouw eigen antwoorden blijven staan */
-const VOORBEELD_KEY = 'ak_stand_voorbeeld_v1', voorbeeld = preview && new URLSearchParams(location.search).has('voorbeeld');
-const SAVE_KEY = guest ? null : voorbeeld ? VOORBEELD_KEY : preview ? 'ak_stand_bouw_v1' : 'ak_stand_v1';
+const VOORBEELD_KEY = { deels: 'ak_stand_voorbeeld_v1', vol: 'ak_stand_voorbeeld_vol_v1' }, vbParam = new URLSearchParams(location.search).get('voorbeeld'), voorbeeld = preview && vbParam ? (vbParam === 'vol' ? 'vol' : 'deels') : '';
+const SAVE_KEY = guest ? null : voorbeeld ? VOORBEELD_KEY[voorbeeld] : preview ? 'ak_stand_bouw_v1' : 'ak_stand_v1';
 let lastSaved = '';
 function bewaar() {
   if (!SAVE_KEY) return;
@@ -373,9 +373,13 @@ function unwrap(d, door) {
 
 /* Vanuit de finale een cadeau alsnog uitpakken: sluit je het luikje, dan sta je vanzelf weer in de finale */
 let ronde24 = false;
-function closeSheet() {
+function closeSheet(wissel) {
   if (!sheet.classList.contains('show')) return;
-  if (ronde24) setTimeout(() => { const door = $('.box[data-day="24"]', grid); if (ronde24 && door && !busy && !sheet.classList.contains('show')) openDay(24, door, true); }, 820);
+  const d24 = $('.box[data-day="24"]', grid);
+  if (ronde24 && d24 && wissel !== 'door') { /* meteen door naar de finale, zonder de kalender er even tussen */
+    cleanups.splice(0).forEach(f => { try { f(); } catch (e) { } });
+    endUnwrap(); sheet.classList.remove('is-result'); refreshDoors(); bewaar(); lastDoor = d24; buildSheet(24); return;
+  }
   cleanups.splice(0).forEach(f => { try { f(); } catch (e) { } });
   endUnwrap();
   sheet.classList.remove('show');
@@ -2347,7 +2351,7 @@ ENG.rad = (root, ctx) => {
     '</div>' +
     '</div>';
   const terug2 = root.querySelector('.dr-dag2');
-  if (terug2) terug2.addEventListener('click', () => { closeSheet(); setTimeout(() => { const door = $('.box[data-day="2"]', grid); if (door) openDay(2, door); }, 750); });
+  if (terug2) terug2.addEventListener('click', () => { closeSheet('door'); setTimeout(() => { const door = $('.box[data-day="2"]', grid); if (door) openDay(2, door); }, 750); });
 
   const wrap = $('#dr-wrap', root), wlist = $('#dr-wlist', root), res = $('.dr-res', root);
   const editor = $('#dr-editor', root), edittoggle = $('#dr-edittoggle', root);
@@ -4057,7 +4061,7 @@ ENG.finale = (root, ctx) => {
   const vergeten = Object.keys(DAYS).map(Number).filter(d => d < 24 && !DAYS[d].loose && !state.opened[d] && d <= today).map(d => [d, DAYS[d].title.replace(/\.$/, '')]);
   let gal = {}; try { gal = (JSON.parse(localStorage.getItem('tbk-galerij-v1') || 'null') || {}).items || {}; } catch (e) { }
   const MND = ['Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni', 'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December'];
-  const fotos = voorbeeld ? [] : MND.flatMap((m, i) => ['a', 'b'].map(k => gal['m' + (i + 1) + k]).filter(x => x && /^data:image\//.test(x.img || '')).map(x => [m, x.img]));
+  const fotos = voorbeeld ? (voorbeeld === 'vol' ? [['Februari', 'blij'], ['Mei', 'licht'], ['Juli', 'thuis'], ['Oktober', 'verb'], ['December', 'vieren']].map(x => [x[0], '/adventkalender/dag24/img/' + x[1] + '.jpg']) : []) : MND.flatMap((m, i) => ['a', 'b'].map(k => gal['m' + (i + 1) + k]).filter(x => x && /^data:image\//.test(x.img || '')).map(x => [m, x.img]));
   let papier = null;
   const opruimen = () => { if (papier) { papier.forEach(e => e.remove()); papier = null; } };
   /* printen gaat vanaf de kalender zelf, zodat er ook op een telefoon alleen het kompas uit de printer komt */
@@ -4076,7 +4080,7 @@ ENG.finale = (root, ctx) => {
     });
   };
   window.__dag24 = {
-    state: state, fotos: fotos, vergeten: vergeten, proef: voorbeeld ? 'voorbeeld' : preview ? 'bouw' : '', print: print,
+    state: state, fotos: fotos, vergeten: vergeten, proef: voorbeeld ? 'voorbeeld_' + voorbeeld : preview ? 'bouw' : '', print: print,
     klaar() { state.done[24] = true; bewaar(); },
     dicht() { closeSheet(); },
     ronde: ronde24,
@@ -4097,23 +4101,24 @@ $('#testch').addEventListener('click', () => {
   setTimeout(() => { const door = $('.box[data-day="1"]'); if (door) openDay(1, door); }, 150);
   toast('Zo ziet iemand dag 1 die door een vriendin met 72 punten is uitgedaagd.');
 });
-/* een klant die niet alles invulde: Je intentie en Wheel of Life zijn nog leeg */
-const voorbeeldStand = () => {
-  const ja = d => Object.fromEntries(d.map(x => [x, true])), gedaan = [1, 2, 3, 5, 6, 7, 8, 9, 11, 12, 13, 16, 18, 19, 20, 23];
-  return { opened: ja(gedaan.concat(10)), done: ja(gedaan), minute: [57.2, 60.02], berg: { vlaggen: ['Verhuisd', 'Elke week gewandeld', 'Om hulp gevraagd'], klaar: true }, post5: 'Lieve jij, je hebt het goed gedaan. Geniet van vanavond.',
+/* twee voorbeeldklanten: de een vulde alles in, bij de ander zijn o.a. Je intentie en Wheel of Life nog leeg */
+const voorbeeldStand = vol => {
+  const ja = d => Object.fromEntries(d.map(x => [x, true])), gedaan = vol ? Array.from({ length: 23 }, (_, i) => i + 1) : [1, 2, 3, 5, 6, 7, 8, 9, 11, 12, 13, 16, 18, 19, 20, 23];
+  const rest = vol ? { intentie: { voornemen: 'Minder werken', tekst: 'Ik leef mijn dagen in een tempo dat bij mij past.' }, zon: { tekst: 'Dat ik de piano mis.' }, verjaardag: { code: 'voorbeeld', dag: '14 juni', op: '2027-06-14' }, kompas3: { kaart: ['Terugtrekken', 'Thuis', 'Licht'], note: '', dag: 8 },
+    wiel: { soort: 'prive', laatst: 'prive', prive: { namen: ['Gezondheid', 'Financiën', 'Relaties', 'Mindset', 'Emoties', 'Doel & missie', 'Passie', 'Zingeving', 'Verbondenheid'], s1: [6, 7, 8, 7, 6, 7, 3, 7, 6], s2: [7, 7, 8, 8, 6, 7, 4, 7, 7], dag: 10 } } } : {};
+  return { ...rest, opened: ja(gedaan.concat(10)), done: ja(gedaan), minute: [57.2, 60.02], berg: { vlaggen: ['Verhuisd', 'Elke week gewandeld', 'Om hulp gevraagd'], klaar: true }, post5: 'Lieve jij, je hebt het goed gedaan. Geniet van vanavond.',
     kernwaarden: { 7: { done: true, woorden: ['Gezondheid', 'Vrijheid', 'Liefde', 'Rust', 'Plezier', 'Vertrouwen', 'Verbinding', 'Eerlijkheid', 'Groei', 'Creativiteit'], zin: 'Met gezondheid, vrijheid en liefde krijg je rust, plezier en vertrouwen.', geheugen: 'GeVeL' } },
     kompas1: { kaart: ['Vieren'], note: '', dag: 8 }, beweging: { stof: 'fluweel', woorden: 'Dat het vanzelf met me meebeweegt.', dag: 11 }, droomwoord: 'Vrijheid', droomnote: 'Een huis met land eromheen, en elke ochtend eerst naar buiten.',
     weerstand: { fav: [2], stem: 'Straks vinden ze me egoïstisch.', om: 'Als ik goed voor mezelf zorg, hebben zij daar ook iets aan.', stap: '' }, sfeer: { code: 'Cocktail', woorden: 'Op vrijdag weer schilderen, aan de keukentafel.', dag: 18 },
     twee: { zin: '', verschuift: '', stap: 'Op woensdag de telefoon in de la.' }, stap23: { tekst: 'De piano laten stemmen.', dag: 23 } };
 };
 (() => {
-  const k = $('#voorb'), u = new URL(location.href); if (!k || !preview) return;
-  if (voorbeeld) { k.textContent = 'Terug naar mijn eigen antwoorden'; setTimeout(() => toast('Het voorbeeld staat klaar. Tik op luikje 24.'), 900); }
-  k.addEventListener('click', () => {
-    if (voorbeeld) u.searchParams.delete('voorbeeld');
-    else { try { localStorage.setItem(VOORBEELD_KEY, JSON.stringify(voorbeeldStand())); localStorage.removeItem('ak_dag24_plek_voorbeeld'); } catch (e) { } u.searchParams.set('preview', 'kirsten-bouwt'); u.searchParams.set('voorbeeld', '1'); }
-    location.href = u.href;
-  });
+  const k = $('#voorb'), k2 = $('#voorbvol'), u = new URL(location.href); if (!k || !k2 || !preview) return;
+  const start = soort => { try { localStorage.setItem(VOORBEELD_KEY[soort], JSON.stringify(voorbeeldStand(soort === 'vol'))); localStorage.removeItem('ak_dag24_plek_voorbeeld_' + soort); } catch (e) { } u.searchParams.set('preview', 'kirsten-bouwt'); u.searchParams.set('voorbeeld', soort); location.href = u.href; };
+  const KNOP = { vol: 'Voorbeeld: alles ingevuld', deels: 'Voorbeeld: niet alles ingevuld' };
+  if (voorbeeld) { k.textContent = 'Terug naar mijn eigen antwoorden'; k2.textContent = KNOP[voorbeeld === 'vol' ? 'deels' : 'vol']; setTimeout(() => toast('Het voorbeeld staat klaar. Tik op luikje 24.'), 900); }
+  k.addEventListener('click', () => { if (voorbeeld) { u.searchParams.delete('voorbeeld'); location.href = u.href; } else start('deels'); });
+  k2.addEventListener('click', () => start(voorbeeld === 'vol' ? 'deels' : 'vol'));
 })();
 $('#to24').addEventListener('click', () => { setToday(24); toast('Het is 24 december. Het overzicht staat klaar.'); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });

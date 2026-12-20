@@ -354,7 +354,7 @@ function vanzelf(dt) {
 const balk = $('#balk'), balkMaak = n => { balk.textContent = ''; for (let i = 0; i < n; i++) balk.append(el('i')); }; balkMaak(ix('kompas'));
 function naar(i) {
   if (i < 0 || i >= SC.length) return; halo = null; T.classList.remove('kringt'); klokken.splice(0).forEach(clearTimeout); if (bezig >= 0 && SC[bezig].uit) SC[bezig].uit(); hint('');
-  if (i < 2) $('#post').className = ''; else $('#post').className = 'open om weg';
+  if (i < 2) document.documentElement.classList.remove('stil'); if (i < 2) $('#post').className = ''; else $('#post').className = 'open om weg';
   bezig = i; sinds = performance.now(); zet('#kiezen', 'aan', i === 0); zet('#weg', 'aan', i > 0 && i < ix('kompas')); zet('#uit', 'aan', i === 0 || i === ix('kompas')); if (D24 && i === ix('kompas')) D24.klaar(); if (i === 0 || i >= ix('kompas')) Wakker.uit(); else Wakker.aan(); zet('#lang', 'aan', i === 0); $('#nav').className = (i > 0 ? 'aan' : '') + (i === ix('kompas') ? ' k' : ''); loopt = 0; duur = DUUR[i](); if (i < ix('kompas') && balk.children.length !== ix('kompas')) balkMaak(ix('kompas')); [...balk.children].forEach((b, k) => { b.classList.toggle('b', k < i); b.style.setProperty('--v', 0); }); SC[i].in(); extra(RIJ[i][0]);
 }
 

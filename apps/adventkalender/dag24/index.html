@@ -50,7 +50,7 @@ h2{font:600 clamp(27px,min(8.8vw,4.9vh),42px)/1.14 var(--kop);margin:0 0 12px;te
 #kaart div+div img{width:30px;height:30px;margin-bottom:8px}
 #post.open #env{opacity:0;transform:scale(1.15)}#post.open #zegel{transform:scale(2.4);opacity:0}
 #post.open #kaart{opacity:1;transform:none}#post.om #kaart{transform:rotateY(180deg) scale(1.04)}
-#post.weg{opacity:0;transition:opacity .5s}
+.stil #post{visibility:hidden}#post.weg{opacity:0;transition:opacity .5s}
 #tunnel{position:absolute;inset:0;perspective:760px;perspective-origin:50% 44%;pointer-events:none;opacity:0;transition:opacity .6s}#tunnel.aan{opacity:1}
 #tunnel figure{position:absolute;left:50%;top:44%;margin:-118px 0 0 -82px;width:164px;padding:7px 7px 0;background:#F7EEDB;border-radius:3px;box-shadow:0 14px 34px rgba(0,0,0,.5);will-change:transform,opacity}
 #tunnel img{display:block;width:100%;height:196px;object-fit:cover}#tunnel figcaption{font:500 15px/34px var(--kop);color:#4a2168;text-align:center}
@@ -143,7 +143,7 @@ h2{font:600 clamp(27px,min(8.8vw,4.9vh),42px)/1.14 var(--kop);margin:0 0 12px;te
 #weg svg,#geluid svg{filter:drop-shadow(0 1px 4px rgba(18,6,31,.75))}
 #weg{position:absolute;top:-3px;right:52px;width:46px;height:44px;z-index:9;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .6s}#weg svg{width:20px;fill:none;stroke:#EBCF92;stroke-width:1.8;stroke-linecap:round}#weg.aan{opacity:1;pointer-events:auto}
 #uit{position:absolute;left:12px;top:26px;z-index:9;min-height:44px;padding:0 8px;font-size:14px;color:#E4D6F1;opacity:0;pointer-events:none;transition:opacity .6s}#nav.k~#uit{left:48px}#uit.aan{opacity:1;pointer-events:auto}
-</style></head><body>
+</style><script>document.documentElement.classList.add('stil')</script></head><body>
 <main id="toneel">
 <div id="stralen"></div><div id="foto"><img src="img/kamer.jpg" alt=""><img id="echt" src="img/jurk.jpg" alt="De paarse jurk van de kalender met 24 cadeaus in de rok"></div>
 <svg id="wijzer" viewBox="-100 -100 200 200" aria-hidden="true"></svg><canvas id="gl"></canvas><div id="plaatje"><img alt=""></div><div id="tunnel"></div><div id="kaarten"></div><div id="rek"></div><canvas id="stof"></canvas>
