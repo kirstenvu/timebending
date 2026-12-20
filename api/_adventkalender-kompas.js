@@ -76,6 +76,15 @@ Zo schrijf je:
 - Schreef ze over verdriet, verlies of ziekte? Wees dan zacht en kort. Maak het niet mooier en haal er geen les uit
 - Schreef ze maar een paar woorden of iets onduidelijks? Blijf dan dicht bij die woorden
 
+De taal moet foutloos en vloeiend zijn:
+- Schrijf hele zinnen met een onderwerp en een werkwoord, zoals je het aan een vriendin vertelt. Wissel korte en langere zinnen af
+- Geen losse brokken achter elkaar, zoals "Niet de hele dag. Niet ergens anders. Maar die ochtenden."
+- Geen plechtige uitspraken, zoals "Dat is geen klein ding", "Dat is je kompas" of "wat waar is"
+- Geen zinnen over wat ze misschien nog niet voelt, ziet of weet
+- Gebruik geen dubbele punt
+- Een kleine mening of een glimlach mag, als die past bij wat ze schreef
+- Controleer aan het eind elk lidwoord (het ritme, de eerste stap), elke werkwoordsvorm en elke verwijzing. Verbeter wat niet klopt voordat je antwoordt
+
 Voorbeeld van de toon (van iemand anders, neem hier niets uit over):
 "Dat huis met land eromheen kan nog even duren. Die ochtend buiten kan morgen al, bij het huis waar je nu woont."
 "De piano laten stemmen. Het klinkt als een klusje voor een dinsdagmiddag. Maar toen je bij het vuur zat, kwam die piano vanzelf boven. Dus met dat ene telefoontje haal je iets terug wat bij jou hoort."
@@ -87,7 +96,8 @@ ${nodig.map(n => `  "${n}": ["eerste alinea", "tweede alinea"]`).join(',\n')}
 
 Geef alleen de JSON terug, geen uitleg of inleiding.`;
 
-  try {
+  /* Sonnet schrijft het mooiste Nederlands. Lukt dat niet op tijd, dan probeert Haiku het. */
+  const vraag = async (model, ms) => {
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -95,14 +105,19 @@ Geef alleen de JSON terug, geen uitleg of inleiding.`;
         'x-api-key': (process.env.ANTHROPIC_API_KEY || '').trim(),
         'anthropic-version': '2023-06-01'
       },
-      body: JSON.stringify({
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 1400,
-        messages: [{ role: 'user', content: prompt }]
-      })
+      body: JSON.stringify({ model, max_tokens: 3000, messages: [{ role: 'user', content: prompt }] }),
+      signal: AbortSignal.timeout(ms)
     });
     const data = await response.json();
-    const tekst = data?.content?.[0]?.text || '';
+    const blok = (data.content || []).find(b => b.type === 'text');
+    if (!blok || !blok.text) throw new Error(model + ': ' + ((data.error && data.error.message) || 'geen tekst'));
+    return blok.text;
+  };
+
+  try {
+    let tekst;
+    try { tekst = await vraag('claude-sonnet-5-5', 19000); }
+    catch (e) { console.error('kompas, eerste poging:', e.message || e); tekst = await vraag('claude-haiku-4-5-20251001', 9500); }
     const jsonMatch = tekst.match(/\{[\s\S]*\}/);
     if (!jsonMatch) return res.status(500).json({ error: 'Geen tekst gemaakt' });
     const uit = JSON.parse(jsonMatch[0]), klaar = {};
