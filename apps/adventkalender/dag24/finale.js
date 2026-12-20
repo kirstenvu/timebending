@@ -299,12 +299,16 @@ const knalZacht = (x, y) => P.slice(0, 260).forEach(p => { const a = Math.random
 /* volgorde van de avond: haar jaar, haar droom, haar droom in het nu, haar eerste stap, de jurk, het kompas. Achter elk scherm de rustige kijktijd in seconden. */
 const lees1 = (...t) => t.join(' ').split(/\s+/).length * .42;
 const vlagTijd = t => Math.max(1.15, .55 + t.split(/\s+/).length * .24), bergTijd = () => HAAR.berg.reduce((n, t) => n + vlagTijd(t), 1.15);
+const KRING_LOS = ['berg', 'fotos', 'waarden', 'droom', 'beweeg', 'vuur', 'kaars', 'stap'];
 const RIJ = [
   ['post', OUD[0], () => 0], ['open', OUD[1], () => 6.5 + lees1(HAAR.kaart || '')], ['licht', OUD[2], () => 11], ['minuut', OUD[3], () => 11.5], ['berg', OUD[4], () => 4.4 + bergTijd()], ['fotos', OUD[5], fotoTijd],
   ['waarden', OUD[6], () => 7 + lees1(HAAR.zin)], ['kaarten', NIEUW.kaarten, () => HAAR.k3 && HAAR.woord ? 15 : 9], ['wiel', NIEUW.wiel, () => 13], ['stof', OUD[7], () => HAAR.stofzin.length > 115 ? 60 : 11.5 + lees1(HAAR.stofzin)], ['droom', OUD[9], () => 8 + lees1(HAAR.droom)],
   ['stem', OUD[8], () => HAAR.stem ? 0 : 15.5 + lees1(HAAR.om)], ['dress', NIEUW.dress, () => 12], ['beweeg', NIEUW.beweeg, () => 8], ['twee', NIEUW.twee, () => 13], ['vuur', NIEUW.vuur, () => 12 + lees1(HAAR.stil)], ['kaars', NIEUW.kaars, () => 11], ['stap', NIEUW.stap, () => 12 + lees1(HAAR.stap)],
   ['foto', OUD[10], () => 16], ['draai', OUD[11], () => 17], ['naald', OUD[12], () => 11], ['intentie', OUD[13], () => 8.5 + lees1(HAAR.intentie)], ['kompas', OUD[14], () => 0]
-].filter(x => !D24 || D24.heeft[x[0]] !== false);
+]
+/* vulde zij een luikje niet in, dan valt haar eigen scherm weg. De gouden kring met de zin van de kalender blijft, behalve waar die zonder haar antwoord nergens op slaat. */
+  .map(x => D24 && D24.heeft[x[0]] === false && KRING_LOS.includes(x[0]) ? [x[0], { in() { later(() => inzicht(OOGOPENER[x[0]][1]()), 200); } }, () => 6.4 + lees1(OOGOPENER[x[0]][1]())] : x)
+  .filter(x => !D24 || D24.heeft[x[0]] !== false || KRING_LOS.includes(x[0]));
 const SC = RIJ.map(x => x[1]), DUUR = RIJ.map(x => x[2]), ix = n => RIJ.findIndex(x => x[0] === n), is = n => bezig >= 0 && RIJ[bezig][0] === n;
 const PLEK = D24 ? D24.plek : 'dag24-plek'; let bezig = -1, sinds = 0;
 /* Rustig vanzelf verder. Elk scherm krijgt leestijd, en een langere zin krijgt meer tijd. Vinger vasthouden = langer kijken, tikken = zelf verder. */
@@ -312,7 +316,7 @@ let loopt = 0, duur = 0;
 /* er komt iets bij: een inzicht dat past bij wat zij invulde */
 function extra(n) {
   halo = null; T.classList.remove('kringt');
-  const o = OOGOPENER[n]; if (o) { const na = (n === 'kaarten' && !(HAAR.k3 && HAAR.woord) ? (HAAR.k3 ? 8.5 : 7) : n === 'berg' ? 1.45 + bergTijd() : typeof o[0] === 'function' ? o[0]() : o[0]) + ({ droom: langer(HAAR.droom), beweeg: lees1(HAAR.beweging), twee: langer(HAAR.twee), vuur: langer(HAAR.stil), stap: langer(HAAR.stap) }[n] || 0), t = o[1](); duur = Math.max(duur, na + 5.2 + lees1(t)); later(() => { if (!is(n) || !blad) return; inzicht(t); }, na * 1000); }
+  const o = OOGOPENER[n]; if (o && !(D24 && D24.heeft[n] === false)) { const na = (n === 'kaarten' && !(HAAR.k3 && HAAR.woord) ? (HAAR.k3 ? 8.5 : 7) : n === 'berg' ? 1.45 + bergTijd() : typeof o[0] === 'function' ? o[0]() : o[0]) + ({ droom: langer(HAAR.droom), beweeg: lees1(HAAR.beweging), twee: langer(HAAR.twee), vuur: langer(HAAR.stil), stap: langer(HAAR.stap) }[n] || 0), t = o[1](); duur = Math.max(duur, na + 5.2 + lees1(t)); later(() => { if (!is(n) || !blad) return; inzicht(t); }, na * 1000); }
   const D = { minuut: 1, berg: 3, fotos: 4, waarden: 7, kaarten: 8, wiel: 10, stof: 11, droom: 12, stem: 16, dress: 18, beweeg: 18, twee: 19, vuur: 21, kaars: 22, stap: 23 }[n];
   $('#slot').classList.toggle('aan', !!D);
   try { if (bezig > 2) localStorage.setItem(PLEK, bezig >= ix('naald') ? 'kompas' : n); } catch (e) { }
