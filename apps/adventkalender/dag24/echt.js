@@ -10,6 +10,9 @@ const lang = false, EIGEN = {}, VRAGEN = [], HAAR = {};
   const S = BRON ? BRON.state : {}, net = t => String(t == null ? '' : t).replace(/\s+/g, ' ').trim(), o = x => x && typeof x === 'object' ? x : {}, rij = a => Array.isArray(a) ? a.map(net).filter(Boolean) : [];
   const min = (Array.isArray(S.minute) ? S.minute : []).map(Number).filter(x => x > 0 && isFinite(x));
   HAAR.minuut = min.length ? Math.max(1, Math.round(min.reduce((a, b) => a + b, 0) / min.length)) : 0; HAAR.vaker = min.length > 1;
+  const gem = min.reduce((a, b) => a + b, 0) / (min.length || 1);
+  HAAR.klok = !min.length ? null : gem < 50 ? ['De Haastige Klok', 'Jouw minuten lopen voor op de klok.'] : gem <= 70 ? ['De Vriend van de Klok', 'Jij en de klok lopen gelijk op.'] : ['De Rekbare Minuut', 'Jouw minuten rekken op als het mag.'];
+  HAAR.perfect = min.filter(x => Math.round(x * 10) === 600).length;
   HAAR.berg = rij(o(S.berg).vlaggen);
   HAAR.kaart = net(S.post5);
   const kw = Object.values(o(S.kernwaarden)).find(k => k && k.done && Array.isArray(k.woorden) && k.woorden.length) || {};
@@ -27,9 +30,11 @@ const lang = false, EIGEN = {}, VRAGEN = [], HAAR = {};
   HAAR.fotos = BRON ? BRON.fotos : [];
 })();
 window.DAG24 = BRON && {
-  films: '/adventkalender/media/stof/', plek: 'ak_dag24_plek' + (BRON.proef ? '_bouw' : ''), vergeten: BRON.vergeten, open: BRON.open, klaar: BRON.klaar, print: html => BRON.print(html, PAPIER_CSS), tekst: null,
+  films: '/adventkalender/media/stof/', plek: 'ak_dag24_plek' + (BRON.proef ? '_bouw' : ''), geopend: Object.keys(BRON.state.opened || {}).filter(d => +d > 0 && +d < 24 && BRON.state.opened[d]).length, open: BRON.open, klaar: BRON.klaar, print: html => BRON.print(html, PAPIER_CSS), tekst: null,
   heeft: { minuut: !!HAAR.minuut, berg: !!HAAR.berg.length, fotos: !!HAAR.fotos.length, waarden: !!HAAR.waarden.length, kaarten: !!(HAAR.woord || HAAR.k3), wiel: !!HAAR.wiel.length, stof: !!HAAR.stof, droom: !!HAAR.droom, stem: !!HAAR.om, dress: !!HAAR.dress, beweeg: !!HAAR.beweging, twee: !!HAAR.twee, vuur: !!HAAR.stil, kaars: !!HAAR.jarig, stap: !!HAAR.stap, intentie: !!HAAR.intentie }
 };
+/* luikjes die iets aan het kompas toevoegen en nog leeg zijn, ook als ze wel open gingen. In de volgorde van het kompas. */
+if (BRON) { const H = DAG24.heeft; DAG24.mist = [[15, 'Je intentie', H.intentie], [3, 'Jouw berg van 2026', H.berg], [7, 'Jouw kernwaarden', H.waarden], [8, 'Kies een kaart', H.kaarten], [10, 'Wheel of Life', H.wiel], [11, 'Jouw droomanker', H.stof], [12, 'Durf groot te dromen', H.droom], [16, 'Verzacht de weerstand', H.stem], [23, 'Je eerste stap', H.stap], [19, 'Haast je langzaam', H.twee], [18, 'Welke sfeer breng jij mee?', H.beweeg]].filter(x => !x[2]); }
 /* De persoonlijke tekst bij het kompas wordt geschreven terwijl zij naar de wrap kijkt, en daarna bewaard op haar telefoon. Lukt het niet, dan staat de vaste tekst er. */
 if (BRON) (() => {
   const vraag = { vlaggen: HAAR.berg, waarden: HAAR.waarden.slice(0, 3), droom: HAAR.droom, gevoel: HAAR.stofzin, woord: HAAR.woord || HAAR.k3, om: HAAR.om, aandacht: HAAR.aandacht, stap: HAAR.stap, twee: HAAR.twee, beweging: HAAR.beweging, stil: HAAR.stil };

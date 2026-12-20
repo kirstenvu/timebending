@@ -168,13 +168,16 @@ const tril = v => { try { navigator.vibrate && navigator.vibrate(v); } catch (e)
 /* ---------- de scènes ---------- */
 const bergT = f => { const s = W * .9 / 134, ox = W * .05 - 36 * s, oy = H * .38 - 55 * s; return f(s, ox, oy); };
 let bergloop = null, tunnel = null, zijde = 0, jurkAan = false, draai = null, kompas = false;
+const geopend = window.DAG24 ? DAG24.geopend : 23;
 const OUD = [
   { in() { strooi(.8, .12); P.forEach(p => { p.x = Math.random() * W; p.y = Math.random() * H; }); $('#post').className = ''; toon('', [['h2', '', 'Het is kerstavond'], ['p', '', 'En er is post voor je.']]); blad.style.paddingTop = '13vh'; hint('Tik op het zegel'); Muziek.niveau(0); } },
   { in() { Muziek.start(); $('#post').className = 'open'; flits(.7); knal(W / 2, H * .53, 520, 500); strooi(.9, .3); tril(20); Muziek.bel(2); later(() => { $('#post').className = 'open om'; }, 1500); later(() => toon('on', [['p', 'cit', HAAR.kaart ? 'Van jou, voor jou.' : 'Voor jou.']]), 2400); blad.classList.remove('aan'); }, min: 2600 },
-  { in() { $('#post').className = 'open om weg'; Muziek.niveau(1); P.forEach(p => { p.x = W / 2 + (Math.random() - .5) * 300; p.y = H * .51 + (Math.random() - .5) * 200; p.a = .9; p.vx = (Math.random() - .5) * 240; p.vy = -Math.random() * 260; }); strooi(1, 1); toon('on', [['h2', '', 'Elke ochtend stak je een lichtje aan.'], ['p', '', 'Kijk wat er gebeurt als ze samen gaan stralen.']], 700); } },
+  { in() { $('#post').className = 'open om weg'; Muziek.niveau(1); P.forEach(p => { p.x = W / 2 + (Math.random() - .5) * 300; p.y = H * .51 + (Math.random() - .5) * 200; p.a = .9; p.vx = (Math.random() - .5) * 240; p.vy = -Math.random() * 260; }); strooi(1, 1); toon('on', [['h2', '', 'Elke ochtend stak je een lichtje aan.'], ...(geopend ? [['p', '', 'Je opende ' + geopend + ' van de 23 cadeaus.']] : []), ['p', '', 'Kijk wat er gebeurt als ze samen gaan stralen.']], 700); } },
   { in() {
     strooi(.5, .1); blaas(300); klok = { t: nu, m: HAAR.minuut, klaar: false }; toon('on', [['h2', '', 'Een minuut duurt zo lang als jij hem ervaart.']], 500);
-    later(() => { if (is('minuut')) toon('on', [['h2', '', 'Die van jou duurde ' + (HAAR.vaker ? 'gemiddeld ' : '') + HAAR.minuut + ' seconden.']]); }, 6200);
+    later(() => { if (is('minuut')) toon('on', [['h2', '', 'Die van jou duurde ' + (HAAR.vaker ? 'gemiddeld ' : '') + HAAR.minuut + ' seconden.'], ...(HAAR.klok ? [['p', 'cit', HAAR.klok[0]], ['p', '', HAAR.klok[1]]] : [])]); }, 6200);
+    /* wie de minuut precies raakte, krijgt daar haar eigen moment voor */
+    if (HAAR.perfect) later(() => { if (!is('minuut')) return; toon('on', [['h2', '', HAAR.vaker ? 'En ' + (HAAR.perfect === 1 ? 'één keer' : HAAR.perfect + ' keer') + ' raakte je hem precies.' : 'Je raakte hem precies.'], ['p', 'cit', '60,0 seconden'], ['p', '', 'Jouw gevoel en de klok tikten als één.']]); vorm(woord('60', H * .33, Math.min(150, Math.min(W * .36, H * .235) * 1.15)), .95); strooi(1, .8); Muziek.bel(9, .15); tril(30); }, 12200);
   }, uit() { klok = null; } },
   { in() {
     Muziek.niveau(2); blaas(260);
@@ -301,7 +304,7 @@ const lees1 = (...t) => t.join(' ').split(/\s+/).length * .42;
 const vlagTijd = t => Math.max(1.15, .55 + t.split(/\s+/).length * .24), bergTijd = () => HAAR.berg.reduce((n, t) => n + vlagTijd(t), 1.15);
 const KRING_LOS = ['berg', 'fotos', 'waarden', 'droom', 'beweeg', 'vuur', 'kaars', 'stap'];
 const RIJ = [
-  ['post', OUD[0], () => 0], ['open', OUD[1], () => 6.5 + lees1(HAAR.kaart || '')], ['licht', OUD[2], () => 11], ['minuut', OUD[3], () => 11.5], ['berg', OUD[4], () => 4.4 + bergTijd()], ['fotos', OUD[5], fotoTijd],
+  ['post', OUD[0], () => 0], ['open', OUD[1], () => 6.5 + lees1(HAAR.kaart || '')], ['licht', OUD[2], () => 13], ['minuut', OUD[3], () => 11.5], ['berg', OUD[4], () => 4.4 + bergTijd()], ['fotos', OUD[5], fotoTijd],
   ['waarden', OUD[6], () => 7 + lees1(HAAR.zin)], ['kaarten', NIEUW.kaarten, () => HAAR.k3 && HAAR.woord ? 15 : 9], ['wiel', NIEUW.wiel, () => 13], ['stof', OUD[7], () => HAAR.stofzin.length > 115 ? 60 : 11.5 + lees1(HAAR.stofzin)], ['droom', OUD[9], () => 8 + lees1(HAAR.droom)],
   ['stem', OUD[8], () => HAAR.stem ? 0 : 15.5 + lees1(HAAR.om)], ['dress', NIEUW.dress, () => 12], ['beweeg', NIEUW.beweeg, () => 8], ['twee', NIEUW.twee, () => 13], ['vuur', NIEUW.vuur, () => 12 + lees1(HAAR.stil)], ['kaars', NIEUW.kaars, () => 11], ['stap', NIEUW.stap, () => 12 + lees1(HAAR.stap)],
   ['foto', OUD[10], () => 16], ['draai', OUD[11], () => 17], ['naald', OUD[12], () => 11], ['intentie', OUD[13], () => 8.5 + lees1(HAAR.intentie)], ['kompas', OUD[14], () => 0]

@@ -36,7 +36,7 @@
       "maxDuration": 30
     },
     "api/nummer.js": {
-      "maxDuration": 30
+      "maxDuration": 60
     }
   },
   "rewrites": [

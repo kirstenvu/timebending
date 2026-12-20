@@ -105,7 +105,7 @@ Geef alleen de JSON terug, geen uitleg of inleiding.`;
         'x-api-key': (process.env.ANTHROPIC_API_KEY || '').trim(),
         'anthropic-version': '2023-06-01'
       },
-      body: JSON.stringify({ model, max_tokens: 3000, messages: [{ role: 'user', content: prompt }] }),
+      body: JSON.stringify({ model, max_tokens: 6000, messages: [{ role: 'user', content: prompt }] }),
       signal: AbortSignal.timeout(ms)
     });
     const data = await response.json();
@@ -116,7 +116,7 @@ Geef alleen de JSON terug, geen uitleg of inleiding.`;
 
   try {
     let tekst;
-    try { tekst = await vraag('claude-sonnet-5-5', 19000); }
+    try { tekst = await vraag('claude-sonnet-5-5', 45000); }
     catch (e) { console.error('kompas, eerste poging:', e.message || e); tekst = await vraag('claude-haiku-4-5-20251001', 9500); }
     const jsonMatch = tekst.match(/\{[\s\S]*\}/);
     if (!jsonMatch) return res.status(500).json({ error: 'Geen tekst gemaakt' });

@@ -55,7 +55,7 @@ const INZETTEN = { t: 'Je kompas in 2027', tekst: [
 const fotoTijd = () => Math.max(12, Math.min(26, HAAR.fotos.length * 1.5 + 3));
 /* Het tweede moment van een scherm: alles wordt stil, het goud vormt een kring en daarin staat één zin. */
 const OOGOPENER = {
-  minuut: [10.5, () => 'Tijd staat niet vast. Je hebt het zelf gevoeld.'], berg: [0, () => 'Een jaar duurt zo lang als jij het je herinnert.'], fotos: [() => fotoTijd() - 4, () => 'Jij maakt het de moeite waard.'],
+  minuut: [() => 10.5 + (HAAR.klok ? 2 : 0) + (HAAR.perfect ? 6 : 0), () => 'Tijd staat niet vast. Je hebt het zelf gevoeld.'], berg: [0, () => 'Een jaar duurt zo lang als jij het je herinnert.'], fotos: [() => fotoTijd() - 4, () => 'Jij maakt het de moeite waard.'],
   waarden: [11, () => 'Je kernwaarden kiezen al je hele leven met je mee.'], kaarten: [14, () => (KAARTEN[HAAR.woord || HAAR.k3] || KAARTEN.Nu)[1].replace(/([^?.!])$/, '$1.')],
   wiel: [11.5, () => 'Het verschil zit niet in hoe hard je duwt. Het zit in je wiel.'], droom: [12.5, () => 'Je toekomst fluistert al.'],
   beweeg: [7, () => 'Wees die druppel in het water en laat de rimpeling doorwerken.'], twee: [13, () => 'Dat is 2%. En die werkt door.'],
