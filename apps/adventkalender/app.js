@@ -4169,6 +4169,8 @@ const voorbeeldStand = vol => {
     u.searchParams.set('preview', 'kirsten-bouwt'); u.searchParams.set('voorbeeld', soort); location.href = u.href;
   };
   const KNOP = { vol: 'Voorbeeld: alles ingevuld', deels: 'Voorbeeld: niet alles ingevuld' };
+  /* het voorbeeld vult zichzelf altijd helemaal, ook als je het via een link opent of het nog van eerder bewaard staat */
+  if (voorbeeld) { let mist = false; try { mist = !localStorage.getItem(VOORBEELD_KEY[voorbeeld]) || !localStorage.getItem('tbk-galerij-voorbeeld-' + voorbeeld) || localStorage.getItem('ak_voorbeeld_versie_' + voorbeeld) !== '2'; if (mist && !sessionStorage.getItem('ak_vb_bezig')) { sessionStorage.setItem('ak_vb_bezig', '1'); localStorage.setItem('ak_voorbeeld_versie_' + voorbeeld, '2'); start(voorbeeld); return; } sessionStorage.removeItem('ak_vb_bezig'); } catch (e) { } }
   if (voorbeeld) { k.textContent = 'Terug naar mijn eigen antwoorden'; k2.textContent = KNOP[voorbeeld === 'vol' ? 'deels' : 'vol']; setTimeout(() => toast('Het voorbeeld staat klaar. Tik op luikje 24.'), 900); }
   k.addEventListener('click', () => { if (voorbeeld) { u.searchParams.delete('voorbeeld'); location.href = u.href; } else start('deels'); });
   k2.addEventListener('click', () => start(voorbeeld === 'vol' ? 'deels' : 'vol'));

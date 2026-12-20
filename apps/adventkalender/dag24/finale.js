@@ -218,7 +218,6 @@ const OUD = [
     toon('', []); lampjes = null; $('#foto').className = 'aan'; $('#echt').style.visibility = 'hidden'; strooi(.9, .12); Muziek.niveau(3); tril([30, 60, 30]);
     draai = nu; jurkAan = true; $('#gl').classList.add('nu', 'aan'); Object.assign(Rok.S, { foto: 1, op: 0, diep: 0, vel: 0, rand: 0, roos: 0, wijd: 0, gloed: 0, lag: 0, spin: Math.PI });
     bijt = [
-      [.25, () => toon('on', [['h2', '', 'Kijk goed naar haar rok.']], 100) || (blad.style.paddingBottom = '34px')],
       [.9, () => { $('#foto').className = 'weg'; }],
       [1.6, () => Muziek.zwiep()],
       [2.5, () => { $('#foto').className = ''; Muziek.niveau(4); $('#stralen').classList.add('aan'); }],
@@ -230,7 +229,7 @@ const OUD = [
     draaiBeeld(0); if (Rok.ok) Rok.teken(true);
   }, uit() { bijt = []; }, min: 10400 },
   { in() {
-    Muziek.niveau(3); naald.aan = true; naald.h = Math.PI * 1.15; naald.v = 9; $('#naald').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'forwards' });
+    Muziek.niveau(3); strooi(0); /* het kompas staat rustig, zonder band lichtjes */ naald.aan = true; naald.h = Math.PI * 1.15; naald.v = 9; $('#naald').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'forwards' });
     toon('on', [['h2', '', 'Een kompas wijst naar het noorden. Dat van jou wijst naar jou.']], 1500); blad.style.paddingBottom = 'max(66px,12vh)';
   }, min: 3200 },
   { in() { toon('on', [['p', '', 'De naald is je intentie'], ['p', 'cit', '“' + HAAR.intentie + '”']], 200); blad.style.paddingBottom = 'max(62px,12vh)'; Muziek.bel(6); }, min: 1500 },
@@ -326,7 +325,7 @@ function extra(n) {
 }
 /* terugkomen zonder opnieuw te hoeven beginnen */
 function naarKompas() {
-  Muziek.start(); Object.assign(Rok.S, { foto: 0, op: 1, wijd: 1, roos: 1, kijk: Math.PI / 2, spin: Math.PI, lag: 0, gloed: 0 }); draai = null; jurkAan = true; ['#gl', '#stralen', '#roos', '#wijzer'].forEach(x => $(x).classList.add('aan')); naald.aan = true; naald.h = 2; naald.v = 4; $('#naald').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'forwards' }); $('#terug').classList.remove('aan'); naar(ix('kompas')); $('#knoppen').classList.add('aan');
+  Muziek.start(); strooi(0); Object.assign(Rok.S, { foto: 0, op: 1, wijd: 1, roos: 1, kijk: Math.PI / 2, spin: Math.PI, lag: 0, gloed: 0 }); draai = null; jurkAan = true; ['#gl', '#stralen', '#roos', '#wijzer'].forEach(x => $(x).classList.add('aan')); naald.aan = true; naald.h = 2; naald.v = 4; $('#naald').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'forwards' }); $('#terug').classList.remove('aan'); naar(ix('kompas')); $('#knoppen').classList.add('aan');
 }
 /* de cadeaus die ze nog niet uitpakte, opgelicht in de jurk. Na elk cadeau komt ze hier terug. Na het laatste begint de wrap opnieuw, zodat alles wat ze net invulde erin zit. */
 const DOOS = {1:[616,572,685,721],2:[544,942,677,1099],3:[687,831,757,911],4:[363,565,444,721],5:[438,1180,499,1313],6:[218,765,337,906],7:[708,1205,797,1311],8:[274,1025,337,1094],9:[545,622,622,721],10:[790,984,889,1091],11:[440,737,627,913],12:[131,1125,286,1301],13:[795,1175,950,1299],14:[680,664,780,721],15:[341,992,547,1099],16:[745,763,844,906],17:[300,639,368,719],18:[506,1115,707,1315],19:[676,927,792,1096],20:[335,772,437,911],21:[278,1157,430,1311],22:[440,582,544,721],23:[185,915,282,1089],24:[623,744,691,911]};
