@@ -53,7 +53,9 @@ const VOORBEELD_KEY = { deels: 'ak_stand_voorbeeld_v1', vol: 'ak_stand_voorbeeld
 const GAL_KEY = voorbeeld ? 'tbk-galerij-voorbeeld-' + voorbeeld : 'tbk-galerij-v1';
 const SAVE_KEY = guest ? null : voorbeeld ? VOORBEELD_KEY[voorbeeld] : preview ? 'ak_stand_bouw_v1' : 'ak_stand_v1';
 let lastSaved = '';
+let nietBewaren = false; /* even uit terwijl het voorbeeld opnieuw gevuld wordt, anders schrijft de oude stand eroverheen */
 function bewaar() {
+  if (nietBewaren) return;
   if (!SAVE_KEY) return;
   try { const s = JSON.stringify(state); if (s !== lastSaved) { localStorage.setItem(SAVE_KEY, s); lastSaved = s; } } catch (e) { }
 }
@@ -4149,7 +4151,7 @@ const voorbeeldStand = vol => {
   const rest = vol ? { intentie: { voornemen: 'Minder werken', tekst: 'Ik leef mijn dagen in een tempo dat bij mij past.', dag: 15 }, zon: { tekst: 'Dat ik de piano mis.' }, kompas3: { kaart: ['Terugtrekken', 'Thuis', 'Licht'], note: '', dag: 8 },
     wiel: { soort: 'life', laatst: 'life', life: { namen: ['Gezondheid', 'Financiën', 'Relaties', 'Mindset', 'Emoties', 'Doel en Missie', 'Passie', 'Zingeving', 'Spiritualiteit en Verbondenheid'], s1: [6, 7, 8, 7, 6, 7, 3, 7, 6], s2: [7, 7, 8, 8, 6, 7, 4, 7, 7], dag: 10 } },
     uitnodiging: { days: ['24', '26'], mood: 'mensen', masks: [0, 2], tijden: {}, sent: true } } : {};
-  return { ...rest, opened: ja(gedaan.concat(10)), done: ja(gedaan), minute: [57.2, 60.02], berg: { vlaggen: ['Verhuisd', 'Elke week gewandeld', 'Om hulp gevraagd'], klaar: true }, post5: 'Lieve jij, je hebt het goed gedaan. Geniet van vanavond.',
+  return { ...rest, opened: ja(gedaan.concat(10)), done: ja(gedaan), minute: [57.2, 60.02], berg: { vlaggen: vol ? ['Verhuisd naar het huis bij het bos', 'Elke week gewandeld', 'Om hulp gevraagd', 'Nee gezegd tegen een klus die niet paste', 'Mijn eerste workshop gegeven', 'Weer piano gespeeld', 'Een week vakantie zonder laptop'] : ['Verhuisd', 'Elke week gewandeld', 'Om hulp gevraagd'], klaar: true }, post5: 'Lieve jij, je hebt het goed gedaan. Geniet van vanavond.',
     kernwaarden: { 7: { done: true, woorden: ['Gezondheid', 'Vrijheid', 'Liefde', 'Rust', 'Plezier', 'Vertrouwen', 'Verbinding', 'Eerlijkheid', 'Groei', 'Creativiteit'], zin: 'Met gezondheid, vrijheid en liefde krijg je rust, plezier en vertrouwen. Dat leidt tot verbinding, eerlijkheid en groei, en dat levert jou creativiteit op.', geheugen: 'GeVeL' } },
     kompas1: { kaart: ['Vieren'], note: '', dag: 8 }, beweging: { stof: 'fluweel', woorden: 'Dat het vanzelf met me meebeweegt.', dag: 11 }, droomwoord: 'Vrijheid', droomnote: 'Een huis met land eromheen, en elke ochtend eerst naar buiten.',
     weerstand: { fav: [2], stem: 'Straks vinden ze me egoïstisch.', om: 'Als ik goed voor mezelf zorg, hebben zij daar ook iets aan.', stap: '' }, sfeer: { code: 'Cocktail', woorden: 'Op vrijdag weer schilderen, aan de keukentafel.', dag: 18 },
@@ -4161,16 +4163,17 @@ const voorbeeldStand = vol => {
     const vol = soort === 'vol', st = voorbeeldStand(vol); k.disabled = k2.disabled = true;
     /* de verjaardagsbrief wordt echt verzegeld, net als bij een klant */
     if (vol) try { const a = await fetch('/api/adventkalender-brief', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tekst: 'Lieve ik, gefeliciteerd. Ik ben trots op je.', dag: 14, maand: 6 }) }), d = await a.json(); if (d.code) st.verjaardag = { code: d.code, op: d.op, dag: d.dag, klad: '' }; } catch (e) { }
+    nietBewaren = true;
     try {
       localStorage.setItem(VOORBEELD_KEY[soort], JSON.stringify(st)); localStorage.removeItem('ak_dag24_plek_voorbeeld_' + soort);
-      const it = {}; if (vol) [[2, 'blij', 'De eerste sneeuw'], [5, 'licht', 'Een avond buiten'], [7, 'thuis', 'Thuis'], [10, 'verb', 'Even samen'], [12, 'vieren', 'Proost op dit jaar']].forEach(([m, b, z]) => { it['m' + m + 'a'] = { img: '/adventkalender/dag24/img/' + b + '.jpg', line: z }; });
+      const it = {}; if (vol) [[1, 'blij', 'De eerste sneeuw'], [2, 'licht', 'Een avond buiten'], [3, 'thuis', 'Thuis'], [4, 'verb', 'Even samen'], [5, 'vieren', 'Proost op dit jaar'], [6, 'magie', 'Lichtjes in de tuin'], [7, 'rust', 'Een ochtend zonder haast'], [8, 'nu', 'Gewoon nu'], [9, 'kamer', 'Mijn plek'], [10, 'liefde', 'Samen op de bank'], [11, 'ritme', 'Elke dinsdag wandelen'], [12, 'vuur', 'Bij het vuur']].forEach(([m, b, z]) => { it['m' + m + 'a'] = { img: '/adventkalender/dag24/img/' + b + '.jpg', line: z }; });
       localStorage.setItem('tbk-galerij-voorbeeld-' + soort, JSON.stringify({ route: vol ? 'jaar' : null, per: 1, items: it }));
     } catch (e) { }
-    u.searchParams.set('preview', 'kirsten-bouwt'); u.searchParams.set('voorbeeld', soort); location.href = u.href;
+    nietBewaren = true; u.searchParams.set('preview', 'kirsten-bouwt'); u.searchParams.set('voorbeeld', soort); location.href = u.href;
   };
   const KNOP = { vol: 'Voorbeeld: alles ingevuld', deels: 'Voorbeeld: niet alles ingevuld' };
   /* het voorbeeld vult zichzelf altijd helemaal, ook als je het via een link opent of het nog van eerder bewaard staat */
-  if (voorbeeld) { let mist = false; try { mist = !localStorage.getItem(VOORBEELD_KEY[voorbeeld]) || !localStorage.getItem('tbk-galerij-voorbeeld-' + voorbeeld) || localStorage.getItem('ak_voorbeeld_versie_' + voorbeeld) !== '2'; if (mist && !sessionStorage.getItem('ak_vb_bezig')) { sessionStorage.setItem('ak_vb_bezig', '1'); localStorage.setItem('ak_voorbeeld_versie_' + voorbeeld, '2'); start(voorbeeld); return; } sessionStorage.removeItem('ak_vb_bezig'); } catch (e) { } }
+  if (voorbeeld) { let mist = false; try { mist = !localStorage.getItem(VOORBEELD_KEY[voorbeeld]) || !localStorage.getItem('tbk-galerij-voorbeeld-' + voorbeeld) || localStorage.getItem('ak_voorbeeld_versie_' + voorbeeld) !== '3'; if (mist && !sessionStorage.getItem('ak_vb_bezig')) { sessionStorage.setItem('ak_vb_bezig', '1'); localStorage.setItem('ak_voorbeeld_versie_' + voorbeeld, '3'); start(voorbeeld); return; } sessionStorage.removeItem('ak_vb_bezig'); } catch (e) { } }
   if (voorbeeld) { k.textContent = 'Terug naar mijn eigen antwoorden'; k2.textContent = KNOP[voorbeeld === 'vol' ? 'deels' : 'vol']; setTimeout(() => toast('Het voorbeeld staat klaar. Tik op luikje 24.'), 900); }
   k.addEventListener('click', () => { if (voorbeeld) { u.searchParams.delete('voorbeeld'); location.href = u.href; } else start('deels'); });
   k2.addEventListener('click', () => start(voorbeeld === 'vol' ? 'deels' : 'vol'));

@@ -255,7 +255,7 @@ const NIEUW = {
     Muziek.niveau(2); const n = HAAR.wiel.length, R = W * .034, V = HAAR.wiel.map((v, i) => { const a = i / n * TAU; return [Math.cos(a) * v * R, Math.sin(a) * v * R]; }), pt = [];
     for (let i = 0; i < N; i++) { const z = Math.random(); if (z < .62) { const k = Math.random() * n | 0, f = Math.random(), A = V[k], B = V[(k + 1) % n]; pt.push([mix(A[0], B[0], f), mix(A[1], B[1], f), k + f]); } else if (z < .92) { const k = Math.random() * n | 0, f = Math.random(); pt.push([V[k][0] * f, V[k][1] * f, k]); } else { const a = Math.random() * TAU; pt.push([Math.cos(a) * 7 * Math.random(), Math.sin(a) * 7 * Math.random(), -9]); } }
     const laag = HAAR.laag; P.forEach((p, i) => { const q = pt[i]; p.los = false; p.rx = q[0]; p.ry = q[1]; p.ta = .5 + Math.random() * .5; p.s = .9 + Math.random() * .6; p.k = 2.4; p.x = -W * .5 + q[0]; p.y = H * .36 + q[1]; p.vx = p.vy = 0; p.dicht = Math.abs(q[2] - laag) < .45 || q[2] > n - .45 && laag === 0; });
-    draaiwiel = { t: 0, V, grond: H * .36 + 10 * R, eind: -Math.PI / 2 * -1 - laag / n * TAU - Math.PI };
+    draaiwiel = { t: 0, V, grond: H * .36 + 10 * R, eind: Math.random() * TAU }; /* het wiel rolt binnen en stopt waar het stopt; het laagste gebied licht op, waar dat ook zit */
     toon('on', [['h2', '', 'Zo rolde jouw wiel.']], 500);
     later(() => { if (!is('wiel')) return; toon('on', [['p', '', 'Hier mag het in 2027 ronder worden:'], ['h2', 'naam', HAAR.aandacht]]); Muziek.bel(5, .13); tril(15); }, 6600);
   }, uit() { draaiwiel = null; P.forEach(p => p.dicht = false); } },
