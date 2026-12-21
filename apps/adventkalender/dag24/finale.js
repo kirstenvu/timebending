@@ -260,7 +260,7 @@ const NIEUW = {
     later(() => { if (!is('wiel')) return; toon('on', [['p', '', 'Hier mag het in 2027 ronder worden:'], ['h2', 'naam', HAAR.aandacht]]); Muziek.bel(5, .13); tril(15); }, 6600);
   }, uit() { draaiwiel = null; P.forEach(p => p.dicht = false); } },
   twee: { in() {
-    Muziek.niveau(1); P.forEach(p => { p.los = true; p.ta = 0; }); lijn = { t: 0 }; toon('on', [['h2', '', 'Het begon met één lichtje.']], 700); for (let i = 0; i < 7; i++) later(() => Muziek.bel(i, .05 + i * .01), 1400 + i * 850);
+    Muziek.niveau(1); P.forEach(p => { p.los = true; p.ta = 0; }); lijn = { t: 0 }; toon('on', [['h2', '', 'Het begint met één lichtje.']], 700); for (let i = 0; i < 7; i++) later(() => Muziek.bel(i, .05 + i * .01), 1400 + i * 850);
     later(() => { if (is('twee')) toon('on', [['p', '', 'Dit is jouw eerste 2%:'], ['p', 'cit', '“' + HAAR.twee + '”']]); }, 5400);
   }, uit() { lijnLos(); } },
   vuur: { in() {
