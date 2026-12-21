@@ -893,7 +893,7 @@ ENG.card = (root, ctx) => {
 };
 
 ENG.contrast = (root, ctx) => {
-  const BLOG_URL = 'https://www.meavia.nu/contrast';
+  const BLOG_URL = 'https://meavia.nu/contrast/';
   const PAIRS = [['Verdriet', 'geluk'], ['Somber', 'blij'], ['Druk', 'rust'], ['Saai', 'inspirerend'], ['Makkelijk', 'moeilijk'], ['Snel', 'langzaam']];
   const END = 'Jij maakt het de moeite waard.';
   let alive = true, timers = [], busy = false, finished = false;
@@ -1005,7 +1005,7 @@ ENG.whitney = (root, ctx) => {
 };
 
 ENG.context = (root, ctx) => {
-  const BLOG_URL = 'https://www.meavia.nu/context';
+  const BLOG_URL = 'https://meavia.nu/context/';
   const LINES = ['Je handen om een warme mok.', 'Dezelfde plek, hetzelfde licht.', 'Je hebt nog niets gedaan,', 'en toch ben je er al.'];
   const END = 'Jij kiest het teken, je lijf doet de rest.';
   let alive = true, timers = [], busy = false, finished = false;
@@ -1042,7 +1042,7 @@ ENG.context = (root, ctx) => {
 };
 
 ENG.overgave = (root, ctx) => {
-  const BLOG_URL = 'https://www.meavia.nu/overgave';
+  const BLOG_URL = 'https://meavia.nu/overgave/';
   const LINES = ['Je weet waar je naartoe wilt.', 'Je voelt wat klopt.', 'En je neemt actie.', 'Maar hoe het precies loopt, laat je los.'];
   const END = 'Zonder te duwen of te trekken kan alles ontstaan.';
   let alive = true, timers = [], busy = false, finished = false;
@@ -2861,7 +2861,7 @@ ENG.luister = (root, ctx) => {
 
 ENG.les = (root, ctx) => {
   const YT_ID = 'En3JN18aH0s';
-  const BLOG_URL = 'https://meavia.nu/sta-jezelf-toe-om-weer-te-dromen'; /* TODO: vervang door de echte link zodra de blog live staat */
+  const BLOG_URL = 'https://meavia.nu/sta-jezelf-toe-om-weer-te-dromen/';
   root.innerHTML =
     '<div class="ls">' +
     '<div class="ls-hero ls-r1"><h3 class="ls-title">Sta jezelf toe om weer te dromen</h3></div>' +
