@@ -187,7 +187,8 @@ const OUD = [
   }, uit() { lampjes = null; } },
   { in() {
     strooi(.9, .35); blaas(420); const d = $('#tunnel'); d.textContent = ''; d.classList.add('aan');
-    const F2 = HAAR.fotos.slice(); while (F2.length && F2.length < 4) F2.push(...HAAR.fotos); tunnel = F2.map(([m, f], i) => { const e = el('figure'), im = el('img'); im.src = /^data:|^\//.test(f) ? f : 'img/' + f + '.jpg'; im.alt = ''; e.append(im, el('figcaption', '', m)); d.append(e); return { e, i }; });
+    /* de foto's komen één voor één van ver achteren, met de maand en haar eigen zin eronder. Elke foto komt één keer langs; daarna sluiten ze achteraan weer aan */
+    tunnel = { t0: nu, rij: HAAR.fotos.map(([m, f, zin], i) => { const e = el('figure'), im = el('img'); im.src = /^data:|^\//.test(f) ? f : 'img/' + f + '.jpg'; im.alt = ''; const c = el('figcaption', '', m); if (zin) c.append(el('small', '', zin)); e.append(im, c); e.style.opacity = 0; d.append(e); return { e, i }; }) };
     toon('on', [['h2', '', 'Dit was jouw 2026.']], 700);
   }, uit() { tunnel = null; $('#tunnel').classList.remove('aan'); } },
   { in() { vorm(woord(HAAR.geheugen, H * .33, 160), 1.1); Muziek.bel(5); toon('on', [['h2', '', 'Hier sta jij voor.'], ['p', '', HAAR.zin]], 900); blad.style.paddingBottom = '17vh'; } },
@@ -496,7 +497,12 @@ function stapTijd(dt) {
     if (naald.aan) { naald.v += -naald.h * 26 * dt; naald.v *= Math.pow(.16, dt); naald.h += naald.v * dt; const [x, y] = Rok.midden(), s = Rok.straal() / 205; $('#naald').style.transform = 'translate(' + x + 'px,' + y + 'px) rotate(' + naald.h + 'rad) scale(' + s.toFixed(3) + ')'; }
   }
   if (Rok.ok && (jurkAan || S.zij > .003)) Rok.teken(jurkAan);
-  if (tunnel) tunnel.forEach(({ e, i }) => { const n = tunnel.length, f = ((nu * Math.min(.13, 1.04 / n) + i / n) % 1 + 1) % 1, z = -1500 + f * 1560, a = i * 2.4; e.style.transform = 'translate3d(' + (Math.cos(a) * W * .3).toFixed(1) + 'px,' + (Math.sin(a) * H * .07 - H * .12).toFixed(1) + 'px,' + z.toFixed(0) + 'px) rotateY(' + (Math.cos(a) * -16).toFixed(1) + 'deg) rotateZ(' + (Math.sin(a * 2) * 5).toFixed(1) + 'deg)'; e.style.opacity = Math.min(1, f * 5, (1 - f) * 7).toFixed(2); });
+  if (tunnel) { const n = tunnel.rij.length, R = FOTO_REIS, G = fotoGat(n), ronde = n * G, t = nu - tunnel.t0;
+    tunnel.rij.forEach(({ e, i }) => { let f = -1; for (let k = 0; k < 3; k++) { const s = t - i * G - k * Math.max(ronde, R + G); if (s >= 0 && s < R) { f = s / R; break; } }
+      if (f < 0) { e.style.opacity = 0; return; }
+      const z = -1600 + f * 2050, a = i * 2.4, x = Math.cos(a) * W * .14 * f, y = (Math.sin(a) * .05 - .06) * H * f;
+      e.style.zIndex = Math.round(f * 100); e.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,' + z.toFixed(0) + 'px) rotateY(' + (Math.cos(a) * -12 * f).toFixed(1) + 'deg) rotateZ(' + (Math.sin(a * 2) * 4).toFixed(1) + 'deg)';
+      e.style.opacity = Math.min(1, f * 6, (1 - f) * 6).toFixed(2); }); }
   tekenStof(dt);
 }
 function kaarttekst() { $('#kaarttekst').textContent = HAAR.kaart || 'Fijn dat je er bent!'; $('#kaarttekst').style.fontSize = HAAR.kaart.length > 130 ? '18px' : HAAR.kaart.length > 70 ? '22px' : ''; } kaarttekst(); Rok.zijde('img/' + (HAAR.stof || 'zijde') + '.jpg'); laadFilm();

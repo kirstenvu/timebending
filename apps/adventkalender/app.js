@@ -4103,7 +4103,7 @@ ENG.finale = (root, ctx) => {
   const vergeten = Object.keys(DAYS).map(Number).filter(d => d < 24 && !DAYS[d].loose && !state.opened[d] && d <= today).map(d => [d, DAYS[d].title.replace(/\.$/, '')]);
   let gal = {}; try { gal = (JSON.parse(localStorage.getItem(GAL_KEY) || 'null') || {}).items || {}; } catch (e) { }
   const MND = ['Januari', 'Februari', 'Maart', 'April', 'Mei', 'Juni', 'Juli', 'Augustus', 'September', 'Oktober', 'November', 'December'];
-  const fotos = MND.flatMap((m, i) => ['a', 'b'].map(k => gal['m' + (i + 1) + k]).filter(x => x && /^(data:image\/|\/adventkalender\/dag24\/img\/)/.test(x.img || '')).map(x => [m, x.img]));
+  const fotos = MND.flatMap((m, i) => ['a', 'b'].map(k => gal['m' + (i + 1) + k]).filter(x => x && /^(data:image\/|\/adventkalender\/dag24\/img\/)/.test(x.img || '')).map(x => [m, x.img, String(x.line || '').trim()]));
   let papier = null;
   const opruimen = () => { if (papier) { papier.forEach(e => e.remove()); papier = null; } };
   /* printen gaat vanaf de kalender zelf, zodat er ook op een telefoon alleen het kompas uit de printer komt */

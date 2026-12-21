@@ -35,7 +35,7 @@ function VERDIEPING() {
       ai: ['Lees die zin nog eens, en dan hardop. Jij zorgt goed voor jezelf en de mensen om je heen krijgen daar iets van mee. Zo werkt het ook. Verander je iets bij jezelf, dan beweegt de rest met je mee.', 'Passie krijgt in 2027 meer ruimte, en bij jou heeft dat met de piano te maken. Met deze zin kun je gewoon gaan zitten spelen, ook als er nog was ligt. Ze krijgen er iemand voor terug die weer muziek maakt.'],
       vast: HAAR.om ? ['Lees die zin nog eens, en dan hardop. Hij is van jou, en hij wordt sterker elke keer dat je hem zegt.', HAAR.aandacht ? 'Je kunt hem overal gebruiken, en het meest bij ' + HAAR.aandacht.toLowerCase() + '. Daar wil je in 2027 iets zien veranderen. Verander je daar iets bij jezelf, dan beweegt de rest met je mee.' : 'Je kunt hem overal gebruiken. Verander je iets bij jezelf, dan beweegt de rest met je mee.']
         : ['Bij ' + HAAR.aandacht.toLowerCase() + ' wil je in 2027 iets zien veranderen. Verander je daar iets bij jezelf, dan beweegt de rest met je mee.'],
-      zo: HAAR.om ? 'Vraagt iemand iets van je en voel je jezelf al knikken? Zeg dan eerst in gedachten deze zin. Geef daarna pas antwoord.' : 'Geef ' + HAAR.aandacht.toLowerCase() + ' in januari het eerste stukje van je dag, ook als het maar klein is.' },
+      zo: HAAR.om ? 'Hoor je in 2027 weer dat “ja, maar…”? Zeg dan in gedachten: “' + HAAR.om.replace(/[.!?…\s]+$/, '') + '”, zodat jij vol vertrouwen de volgende stap kunt zetten.' : 'Geef ' + HAAR.aandacht.toLowerCase() + ' in januari het eerste stukje van je dag, ook als het maar klein is.' },
     { t: 'Wat jij in beweging brengt', n: 4, ant: [[23, 'Hier begin jij mee in januari', HAAR.stap], [19, 'Jouw 2%', HAAR.twee], [18, 'Dit breng jij in beweging', HAAR.beweging]],
       ai: ['De piano laten stemmen. Het klinkt als een klusje voor een dinsdagmiddag. Maar toen je bij het vuur zat, kwam die piano vanzelf boven. Dus met dat ene telefoontje haal je iets terug wat bij jou hoort.', 'Op woensdag ligt je telefoon in de la, dan is er meteen tijd om te spelen. En die praktijk aan huis begint misschien wel daar: in een huis waar jij je eigen plek weer inneemt.'],
       vast: [HAAR.stap && HAAR.beweging ? 'Je stap ziet er misschien klein uit. Leg hem eens naast wat je in 2027 in beweging wilt brengen. Het één maakt ruimte voor het ander.' : HAAR.stap ? 'Je stap ziet er misschien klein uit. Toch maakt hij ruimte voor alles wat erna komt.' : 'Het begint klein, en precies daarom gaat het werken.'].concat(HAAR.twee ? ['En die 2% werkt ondertussen gewoon door, ook in de weken dat je er niet aan denkt.'] : []),
@@ -52,10 +52,12 @@ const INZETTEN = { t: 'Je kompas in 2027', tekst: [
   'Geef het een plek waar je het vaak tegenkomt. Naast de spiegel bijvoorbeeld, of aan de binnenkant van een kastdeur, waar alleen jij het ziet.',
   'In januari is alles nog vers. Laat je intentie dan het eerste zijn wat je ’s ochtends leest, nog voor de wereld iets van je wil. Na een tijdje ken je haar vanzelf uit je hoofd.',
   'Er komen dagen waarop je twijfelt, of waarop het jaar heel anders loopt dan je dacht. Ook dan staat hier nog steeds waar je voor staat en waar je naartoe gaat.'] };
-const fotoTijd = () => Math.max(12, Math.min(26, HAAR.fotos.length * 1.5 + 3));
+/* elke foto vliegt in FOTO_REIS seconden langs; om de fotoGat seconden komt er een bij. Alles komt één keer voorbij */
+const FOTO_REIS = 6, fotoGat = n => n > 1 ? Math.min(1.8, 16 / (n - 1)) : 1.8;
+const fotoTijd = () => { const n = HAAR.fotos.length; return n ? Math.max(9, (n - 1) * fotoGat(n) + FOTO_REIS + 1.5) : 12; };
 /* Het tweede moment van een scherm: alles wordt stil, het goud vormt een kring en daarin staat één zin. */
 const OOGOPENER = {
-  minuut: [() => 10.5 + (HAAR.klok ? 2 : 0) + (HAAR.perfect ? 6 : 0), () => 'Tijd staat niet vast. Je hebt het zelf gevoeld.'], berg: [0, () => 'Een jaar duurt zo lang als jij het je herinnert.'], fotos: [() => fotoTijd() - 4, () => 'Jij maakt het de moeite waard.'],
+  minuut: [() => 10.5 + (HAAR.klok ? 2 : 0) + (HAAR.perfect ? 6 : 0), () => 'Tijd staat niet vast. Je hebt het zelf gevoeld.'], berg: [0, () => 'Een jaar duurt zo lang als jij het je herinnert.'], fotos: [() => fotoTijd() - 2, () => 'Jij maakt het de moeite waard.'],
   waarden: [11, () => 'Je kernwaarden kiezen al je hele leven met je mee.'], kaarten: [14, () => (KAARTEN[HAAR.woord || HAAR.k3] || KAARTEN.Nu)[1].replace(/([^?.!])$/, '$1.')],
   wiel: [11.5, () => 'Het verschil zit niet in hoe hard je duwt. Het zit in je wiel.'], droom: [12.5, () => 'Je toekomst fluistert al.'],
   beweeg: [7, () => 'Wees die druppel in het water en laat de rimpeling doorwerken.'], twee: [13, () => 'Dat is 2%. En die werkt door.'],
